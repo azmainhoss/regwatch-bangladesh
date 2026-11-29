@@ -33,7 +33,7 @@ _YEAR_IN_DATE = re.compile(r"\b((?:19|20)\d{2})\b")
 # the English form the library is filed under ("brpd circular no-11/2022"). Spellings counted on the archive's
 # image-read pages on 14 Nov 2026, including frequent misreadings of BRPD, SMESPD and DOS.
 _BANGLA_DEPARTMENTS = {
-    "brpd": ("বিআরপিডি", "বিআরিপিডি", "বিআর্পিডি", "বিএআরপিডি", "বিএরিপিডি", "বিঅরপিডি"),
+    "brpd": ("বিআরপিডি", "বিআরিপিডি", "বিআর্পিডি", "বিএআরপিডি", "বিএরিপিডি", "বিঅরপিডি", "বিআইপিডি"),
     "fepd": ("এফইপিডি",),
     "feod": ("এফইওডি",),
     "fe": ("এফই",),

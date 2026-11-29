@@ -122,7 +122,7 @@ ENTITIES: Dict[str, Tuple[str, ...]] = {
     "SPECIALIZED_BANK": ("specialized bank", "specialised bank", "specialized banks", "specialised banks", "বিশেষায়িত ব্যাংক"),
     "NBFI": ("non-bank financial institution", "non-bank financial institutions", "non bank financial institution",
              "non bank financial institutions", "nbfi", "nbfis", "financial institution", "financial institutions", "আর্থিক প্রতিষ্ঠান",
-             "finance company", "finance companies", "ফাইন্যান্স কোম্পানি", "ফাইন্যান্স কোম্পানী", "ফাইনান্স কোম্পানি"),
+             "finance company", "finance companies", "ফাইন্যান্স কোম্পানি", "ফাইন্যান্স কোম্পানী", "ফাইনান্স কোম্পানি", "ফাইন্যাস কোম্পানি", "ফাইনান্স কোম্পান"),
     "AUTHORIZED_DEALER": ("authorized dealer", "authorised dealer", "authorized dealers", "authorised dealers", "ad branch",
                           "ad branches", "অনুমোদিত ডিলার", "অথরাইজড ডিলার"),
     "MONEY_CHANGER": ("money changer", "money changers", "moneychanger", "মানি চেঞ্জার", "মানিচেঞ্জার"),
