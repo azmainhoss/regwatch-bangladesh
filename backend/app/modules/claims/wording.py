@@ -48,6 +48,8 @@ DUTY_WORDS: Dict[str, Tuple[str, ...]] = {
                   "advised to", "are advised", "is advised", "requested to",
                   # Mined from 11,264 archive pages (dev and test circulars left out), 14 Nov 2026:
                   "instructed to", "directed to", "obliged to",
+                  # Holiday and closure lists: "holidays to be followed by the scheduled banks ... for necessary action".
+                  "to be followed", "necessary action",
                   "করতে হবে", "হবে", "হবেন", "করবে", "করিবে", "থাকবে", "বাধ্যতামূলক", "নিশ্চিত", "আবশ্যক",
                   "পরামর্শ প্রদান করা যাচ্ছে", "অনুরোধ করা যাচ্ছে",
                   # "You are instructed to follow ...", "... shall be followed" (manual archive analysis, 14 Nov 2026).
@@ -64,7 +66,7 @@ DUTY_WORDS: Dict[str, Tuple[str, ...]] = {
     "APPROVAL": ("approval", "approve", "prior permission", "consent", "অনুমোদন", "অনুমতি", "সম্মতি"),
     "RECORD_RETENTION": ("preserve", "maintain", "retain", "keep", "সংরক্ষণ"),
     "DISCLOSURE": ("disclose", "publish", "display", "inform", "প্রকাশ", "প্রদর্শন", "তথ্য প্রদান", "অবহিত"),
-    "CONDITIONAL": ("if", "where", "in case", "provided", "subject to", "unless", "only after",
+    "CONDITIONAL": ("if", "where", "in case", "provided", "subject to", "unless", "only after", "only applicable",
                     "যদি", "ক্ষেত্রে", "শর্তে", "সাপেক্ষে"),
     "RECOMMENDATION": ("should", "encouraged", "advised", "উৎসাহিত", "পরামর্শ"),
 }
