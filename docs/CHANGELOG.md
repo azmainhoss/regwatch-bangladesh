@@ -5,6 +5,14 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 29 November 2026: yearly lists link year to year and end on their own
+
+- Holiday lists (one per year, separate series for banks and for finance companies) are no longer treated as
+  replacing each other: each one covers only its own year. Each list now shows its previous and next year's list
+  ("Holiday list 2026 / Holiday list 2028") on the circular page.
+- Once its year is over (Dhaka time) a list shows **Ended** instead of In force, linking to next year's list. The
+  2026 lists stay In force until 31 December 2026. Compliance change alerts ignore Ended (nothing changed the rule).
+
 ## 28 November 2026: two much-searched BRPD circulars now on the site
 
 - **BRPD Circular No. 15/2024** (Master Circular: Loan Classification and Provisioning, about 140 searches a

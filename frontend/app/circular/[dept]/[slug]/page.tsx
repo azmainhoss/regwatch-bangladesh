@@ -6,6 +6,7 @@ import { SITE_URL, serverApi } from "@/services/serverApi";
 import { bnRef, getRelated, getTopicsOf, refLabel } from "@/services/publicApi";
 import { entityLabel } from "@/services/claimWords";
 import { AppliesBar } from "@/components/ForYou";
+import YearLinks from "@/components/YearLinks";
 import { Breadcrumbs, CircularRows } from "@/components/seo/CircularHub";
 
 /**
@@ -157,6 +158,7 @@ export default async function CircularPage({ params }: Params) {
           </p>
         )}
         <AppliesBar documentId={c.id} />
+        <YearLinks documentId={c.id} />
         <div className="flex flex-wrap gap-3 pt-1">
           <Link href={reader} className="btn-primary h-11 px-5 text-[15px]">
             <FileText className="h-4 w-4" aria-hidden /> Open with source pages

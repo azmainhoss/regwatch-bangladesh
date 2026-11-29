@@ -38,6 +38,7 @@ import Backtrail, { type BackLink } from "./Backtrail";
 import MindMap, { buildBranches, type MindLeaf } from "./MindMap";
 import ShareModal from "./ShareModal";
 import { AppliesBar } from "./ForYou";
+import YearLinks from "./YearLinks";
 
 export interface QaResponse {
   answer: string;
@@ -1073,6 +1074,7 @@ export default function CircularDetail(props: Props) {
           <span>Bangladesh Bank</span>
         </div>
         <Backtrail documentId={doc.id} status={relStatus} back={backLinks} />
+        <YearLinks documentId={doc.id} />
         <AppliesBar documentId={doc.id} />
         {/* Actions (audit 2026-11-25): primary first (source pages, mind map, history, assign), then save and email;
             Original PDF, compare and add-to-register sit under "More". Phones show the first two and Save. */}

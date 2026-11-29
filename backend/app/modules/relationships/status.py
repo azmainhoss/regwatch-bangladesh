@@ -22,6 +22,8 @@ IN_FORCE = "IN_FORCE"
 AMENDED = "AMENDED"
 REPLACED = "REPLACED"
 REPEALED = "REPEALED"
+# A yearly list (holidays for one year) whose year is over: not changed by anything, simply finished (series.py).
+ENDED = "ENDED"
 
 # What an incoming link of each type does to the circular it points at.
 STATUS_BY_TYPE = {"AMENDS": AMENDED, "SUPERSEDES": REPLACED, "REPLACES": REPLACED, "REPEALS": REPEALED}
@@ -92,6 +94,14 @@ async def bulk_in_force(db: AsyncSession, doc_ids: Iterable[UUID], user: Optiona
             if status in per_status:
                 result[key] = InForce(status=status, by=per_status[status])
                 break
+    # Yearly lists whose year is over: "Ended", pointing at next year's list when there is one.
+    from backend.app.modules.relationships.series import ended_with_next
+
+    still = [k for k, v in result.items() if v.status == IN_FORCE]
+    if still:
+        docs = (await db.execute(select(Document).where(Document.id.in_([UUID(k) for k in still])))).scalars().all()
+        for key, nxt in (await ended_with_next(db, docs, visible_to(Document, user))).items():
+            result[key] = InForce(status=ENDED, by=nxt)
     return result
 
 

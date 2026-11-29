@@ -65,6 +65,29 @@ async def get_in_force_status(
     return await build_status(db, doc, current_user)
 
 
+@router.get("/document/{document_id}/series")
+async def get_year_series(
+    document_id: UUID,
+    current_user: Optional[User] = Depends(get_document_reader),
+    db: AsyncSession = Depends(get_async_db),
+):
+    """For a yearly list (e.g. the holidays of one year): its year, whether that year is over, and the previous and
+    next year's lists of the same series. Empty for other circulars."""
+    from backend.app.modules.relationships.series import has_ended, neighbours
+
+    doc = await get_visible_document(db, document_id, current_user)
+    item, prev, nxt = await neighbours(db, doc, visible_to(Document, current_user))
+    if item is None:
+        return {"series": None}
+
+    def ref(d):
+        if d is None:
+            return None
+        return {"id": str(d.id), "reference_number": d.reference_number, "year": item.year - 1 if d is prev else item.year + 1}
+
+    return {"series": item.label, "year": item.year, "ended": has_ended(item), "previous": ref(prev), "next": ref(nxt)}
+
+
 @router.get("/pending", response_model=PendingLinksRead)
 async def list_pending_links(
     limit: int = Query(50, ge=1, le=200),

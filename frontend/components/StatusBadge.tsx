@@ -3,6 +3,7 @@ import Tip from "./Tip";
 import {
   AlertTriangle,
   Ban,
+  CalendarX,
   Check,
   CheckCircle2,
   CircleDashed,
@@ -160,6 +161,8 @@ const IN_FORCE_SPEC: Record<string, { label: string; verb: string; tone: Tone; i
   AMENDED: { label: "Amended", verb: "Amended by", tone: "info", icon: PenLine, hint: "Still in force, but changed by a later circular" },
   REPLACED: { label: "Replaced", verb: "Replaced by", tone: "warn", icon: Replace, hint: "A later circular replaces this one" },
   REPEALED: { label: "Repealed", verb: "Repealed by", tone: "bad", icon: ShieldOff, hint: "A later circular repeals this one" },
+  // Yearly lists (holidays of one year): finished, not replaced. Links to next year's list when there is one.
+  ENDED: { label: "Ended", verb: "Next year:", tone: "muted", icon: CalendarX, hint: "This list covered one year, and that year is over" },
 };
 
 export interface InForceView {
@@ -187,7 +190,7 @@ export function InForceBadge({ info, size = "md", plain = false, blip = false }:
     );
   }
   const Icon = spec.icon;
-  const named = info.status !== "IN_FORCE" && info.status !== "AMENDED" && info.byRef ? `${spec.verb} ${info.byRef}` : spec.label;
+  const named = info.status !== "IN_FORCE" && info.status !== "AMENDED" && info.status !== "ENDED" && info.byRef ? `${spec.verb} ${info.byRef}` : spec.label;
   const title = info.byRef && info.status !== "IN_FORCE" ? `${spec.verb} ${info.byRef}. ${spec.hint}` : spec.hint;
   const cls = `inline-flex max-w-full shrink-0 items-center gap-1 whitespace-nowrap rounded-full font-semibold ring-1 ring-inset ${TONE_CLASS[spec.tone]} ${
     size === "sm" ? "px-1.5 py-px text-2xs" : "px-2 py-0.5 text-xs"
