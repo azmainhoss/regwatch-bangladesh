@@ -80,7 +80,7 @@ fun AuthScreen(model: AppModel, go: Nav, startMode: String) {
     fun submit() {
         if (busy) return
         error = null
-        val e = email.trim()
+        val e = cleanEmail(email)
         when (mode) {
             "signin" -> if (e.isBlank() || password.isBlank()) { error = "Enter your email and password."; return }
             "register" -> {
@@ -93,7 +93,7 @@ fun AuthScreen(model: AppModel, go: Nav, startMode: String) {
         scope.launch {
             try {
                 when (mode) {
-                    "signin" -> { model.signedIn(model.api.login(e, password)); go.back() }
+                    "signin" -> { model.signedIn(signIn(model.api, e, password)); go.back() }
                     "register" -> { model.signedIn(model.api.register(e, password, name.trim())); mode = "details" }
                     "details" -> {
                         model.api.updateProfile(phone.trim(), company.trim(), designation.trim())
@@ -191,3 +191,25 @@ private fun Field(
         keyboardOptions = KeyboardOptions(keyboardType = type, imeAction = ImeAction.Next),
     )
 }
+
+
+// Zero-width and byte-order characters ride along when text is copied through chat apps or notes.
+private val invisible = Regex("[\\u200B-\\u200D\\u2060\\uFEFF]")
+
+/** An email never holds spaces or invisible characters, so they are always dropped. */
+internal fun cleanEmail(raw: String): String = raw.replace(invisible, "").replace(Regex("[\\s\\u00A0]"), "")
+
+/** The password with invisible characters dropped, non-breaking spaces made plain and the ends trimmed. */
+internal fun cleanPassword(raw: String): String = raw.replace(invisible, "").replace('\u00A0', ' ').trim()
+
+/**
+ * Signs in with the password exactly as typed, like the website. If the server says no and the password carried
+ * spaces at its ends or hidden characters (picked up when copying it to the phone), it tries once more without them.
+ */
+private suspend fun signIn(api: com.amarcircular.app.data.Api, email: String, password: String) =
+    try {
+        api.login(email, password)
+    } catch (x: ApiError) {
+        val cleaned = cleanPassword(password)
+        if (x.status == 401 && cleaned.isNotEmpty() && cleaned != password) api.login(email, cleaned) else throw x
+    }

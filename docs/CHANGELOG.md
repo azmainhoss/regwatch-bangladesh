@@ -26,6 +26,12 @@ is in the commits (`git log`) and the linked documents.
   alike). The app is now linked to amarcircular.com (`/.well-known/assetlinks.json`), so the phone's password
   manager offers the password saved for the website, the same one Chrome fills in. Line breaks picked up when
   pasting a password are dropped.
+- The real cause, from the live sign-in log: the website signed in with the saved password while the phone was
+  refused with the same one. Text copied over to a phone often carries a space at the end or an invisible
+  character, which the server rightly counts as part of the password. The app now drops spaces and invisible
+  characters from the email, and if a sign-in is refused it tries once more with the password's end spaces and
+  invisible characters removed (a password that really has them still works first time). Tested on the phone
+  with a password of the same kind, pasted with a trailing space: refused before, signed in now.
 - Not yet on Google Play: it needs a release signing key first (see `android/README.md`).
 
 ## 29 November 2026: yearly lists link year to year and end on their own
