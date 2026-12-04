@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.get_login_creds"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.amarcircular.app",
+      "sha256_cert_fingerprints": ["25:99:CF:65:B8:9A:BC:76:B4:CB:C9:12:8D:46:17:45:CA:6E:9D:7E:7A:54:21:57:BA:9D:C2:A7:2B:4B:73:9C"]
+    }
+  }
+]

@@ -22,6 +22,10 @@ is in the commits (`git log`) and the linked documents.
   developer check, kept only in test builds).
 - A sign-in that failed with "wrong email or password" was made on the earlier test build, which talked to a copy
   of the server on the Mac that does not have that account. The live build signs in against amarcircular.com.
+- Signing in on the phone could still fail when a long saved password was typed by hand (O and 0, l and I look
+  alike). The app is now linked to amarcircular.com (`/.well-known/assetlinks.json`), so the phone's password
+  manager offers the password saved for the website, the same one Chrome fills in. Line breaks picked up when
+  pasting a password are dropped.
 - Not yet on Google Play: it needs a release signing key first (see `android/README.md`).
 
 ## 29 November 2026: yearly lists link year to year and end on their own

@@ -46,6 +46,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -127,9 +130,10 @@ fun AuthScreen(model: AppModel, go: Nav, startMode: String) {
             Spacer(Modifier.height(4.dp))
             if (mode == "register") Field(name, { name = it }, "Full name", Icons.Outlined.Person)
             if (mode != "details") {
-                Field(email, { email = it }, "Email", Icons.Outlined.Email, KeyboardType.Email)
+                Field(email, { email = it.replace("\n", "") }, "Email", Icons.Outlined.Email, KeyboardType.Email, ContentType.Username + ContentType.EmailAddress)
                 OutlinedTextField(
-                    value = password, onValueChange = { password = it }, label = { Text("Password") },
+                    // Line breaks only ever come from pasting; the website's field cannot hold them either.
+                    value = password, onValueChange = { password = it.replace("\n", "").replace("\r", "") }, label = { Text("Password") },
                     leadingIcon = { Icon(Icons.Outlined.Key, null) },
                     trailingIcon = {
                         IconButton(onClick = { show = !show }) {
@@ -139,7 +143,11 @@ fun AuthScreen(model: AppModel, go: Nav, startMode: String) {
                     visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    // Lets the phone's password manager fill the password saved for amarcircular.com.
+                    modifier = Modifier.fillMaxWidth().semantics {
+                        contentType = if (mode == "register") ContentType.NewPassword else ContentType.Password
+                    },
                     supportingText = if (mode == "register") ({ Text("At least 8 characters") }) else null,
                 )
             } else {
@@ -172,10 +180,14 @@ fun AuthScreen(model: AppModel, go: Nav, startMode: String) {
 }
 
 @Composable
-private fun Field(value: String, onChange: (String) -> Unit, label: String, icon: ImageVector, type: KeyboardType = KeyboardType.Text) {
+private fun Field(
+    value: String, onChange: (String) -> Unit, label: String, icon: ImageVector,
+    type: KeyboardType = KeyboardType.Text, autofill: ContentType? = null,
+) {
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) }, leadingIcon = { Icon(icon, null) },
-        singleLine = true, modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().then(if (autofill != null) Modifier.semantics { contentType = autofill } else Modifier),
         keyboardOptions = KeyboardOptions(keyboardType = type, imeAction = ImeAction.Next),
     )
 }
