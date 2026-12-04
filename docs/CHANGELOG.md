@@ -14,7 +14,9 @@ is in the commits (`git log`) and the linked documents.
   tapping it opens the circular. Readers can limit alerts to circulars that apply to them.
 - Tested on a real phone: every tab and screen, light and dark, large text, landscape (side rail), notifications
   and their links. The phone's Wi-Fi had no internet, so testing used a copy of the server on the Mac; the
-  build for amarcircular.com is in `android/dist/AmarCircular.apk` and still needs one check on live data.
+  build for amarcircular.com is in `android/dist/AmarCircular.apk`.
+- 5 December: checked on the phone against the live site: feed, a circular with its History and Dates, search,
+  and a live alert that opens its circular. Dates in points now read "3 Dec 2026" instead of "2026-12-03".
 - Not yet on Google Play: it needs a release signing key first (see `android/README.md`).
 
 ## 29 November 2026: yearly lists link year to year and end on their own

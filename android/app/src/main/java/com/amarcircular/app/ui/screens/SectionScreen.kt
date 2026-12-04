@@ -82,6 +82,7 @@ import com.amarcircular.app.ui.niceDate
 import com.amarcircular.app.ui.shortRef
 import com.amarcircular.app.ui.shortTitle
 import com.amarcircular.app.ui.splitHeading
+import com.amarcircular.app.ui.readableDates
 import kotlinx.coroutines.launch
 
 /** One part of a circular per page; swipe or tap an icon to move between parts. */
@@ -162,7 +163,7 @@ private fun PointsPage(s: Section, l: Loaded, go: Nav) {
 
 @Composable
 private fun PointCard(s: Section, i: Int, p: Point, l: Loaded, go: Nav) {
-    val (head, body) = splitHeading(p.text)
+    val (head, body) = splitHeading(readableDates(p.text))
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp)) {
             Box(

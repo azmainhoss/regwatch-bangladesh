@@ -58,6 +58,11 @@ fun audienceName(code: String): String = when (code.uppercase()) {
     else -> code.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
 }
 
+private val isoDay = Regex("""\b(\d{4}-\d{2}-\d{2})\b""")
+
+/** "2026-12-03" inside point text reads as "3 Dec 2026". */
+fun readableDates(text: String): String = isoDay.replace(text) { fullDate(it.value) }
+
 /** Splits "Do this: details" into a bold heading and the rest. */
 fun splitHeading(text: String): Pair<String?, String> {
     val i = text.indexOf(": ")
