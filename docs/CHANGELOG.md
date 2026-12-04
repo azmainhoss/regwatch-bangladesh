@@ -17,6 +17,11 @@ is in the commits (`git log`) and the linked documents.
   build for amarcircular.com is in `android/dist/AmarCircular.apk`.
 - 5 December: checked on the phone against the live site: feed, a circular with its History and Dates, search,
   and a live alert that opens its circular. Dates in points now read "3 Dec 2026" instead of "2026-12-03".
+- Home now opens with the same four cards as the website (Today, This week, This month, All circulars) in the same
+  colours; tapping one filters the list and turns it green. "Send a test alert" is gone from the app (it was a
+  developer check, kept only in test builds).
+- A sign-in that failed with "wrong email or password" was made on the earlier test build, which talked to a copy
+  of the server on the Mac that does not have that account. The live build signs in against amarcircular.com.
 - Not yet on Google Play: it needs a release signing key first (see `android/README.md`).
 
 ## 29 November 2026: yearly lists link year to year and end on their own

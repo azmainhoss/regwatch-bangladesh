@@ -33,7 +33,7 @@ out of git (`*.jks` and `keystore.properties` are ignored) and add a `signingCon
 WorkManager checks `/feed` every 30 minutes when online. The first check only remembers the newest circular. Later
 checks post one notification per new circular, grouped as "N new circulars"; tapping one opens it
 (`amarcircular://circular/<id>`). With "Only what applies to me" on (signed in), only For you circulars alert.
-"Send a test alert" on the Me tab shows the newest circular.
+In debug builds, "Send a test alert" on the Me tab shows the newest circular.
 
 Debug builds can replay the last N circulars as new:
 

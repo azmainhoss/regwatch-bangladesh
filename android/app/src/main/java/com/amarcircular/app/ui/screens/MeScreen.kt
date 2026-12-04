@@ -130,7 +130,8 @@ fun MeScreen(model: AppModel, go: Nav) {
                 Switch(checked = settings.alertsForYouOnly, onCheckedChange = { model.setAlertsForYou(it) })
             }
         }
-        if (alertsOn) Row_(Icons.Outlined.NotificationAdd, "Send a test alert", "Shows the newest circular", onClick = {
+        // Developer check only: release builds never show it.
+        if (BuildConfig.DEBUG && alertsOn) Row_(Icons.Outlined.NotificationAdd, "Send a test alert", "Shows the newest circular", onClick = {
             Alerts.checkNow(context, test = true)
             scope.launch { snack.showSnackbar("Test alert on its way") }
         })

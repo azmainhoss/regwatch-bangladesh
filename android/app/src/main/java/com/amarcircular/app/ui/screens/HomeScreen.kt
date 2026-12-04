@@ -32,9 +32,15 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -71,7 +77,6 @@ import com.amarcircular.app.ui.components.SkeletonRows
 import com.amarcircular.app.ui.deptLook
 import kotlinx.coroutines.launch
 
-private val periods = listOf(null to "All", "today" to "Today", "week" to "Week", "month" to "Month")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -149,26 +154,7 @@ fun HomeScreen(model: AppModel, go: Nav) {
                 }
             }
             item(key = "periods") {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    periods.forEachIndexed { i, (code, label) ->
-                        val n = when (code) { "today" -> counts?.today; "week" -> counts?.week; "month" -> counts?.month; else -> null }
-                        SegmentedButton(
-                            selected = period == code,
-                            onClick = { period = code },
-                            shape = SegmentedButtonDefaults.itemShape(i, periods.size),
-                            icon = {},
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(label, maxLines = 1)
-                                    if (n != null && n > 0) {
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("$n", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                    }
-                                }
-                            },
-                        )
-                    }
-                }
+                PeriodCards(period, counts) { period = it }
             }
             item(key = "depts") {
                 val depts = counts?.departments?.take(12).orEmpty()
@@ -212,6 +198,55 @@ fun HomeScreen(model: AppModel, go: Nav) {
                     }
                 }
             }
+        }
+    }
+}
+
+
+/** Today / This week / This month / All circulars, tinted like the website's cards. The chosen one turns solid green. */
+@Composable
+private fun PeriodCards(period: String?, counts: FeedCounts?, onPick: (String?) -> Unit) {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    fun c(light: Int, night: Int) = Color(if (dark) night else light)
+    val cards = listOf(
+        PeriodCard("today", "Today", counts?.today, c(0xFFFCE9E7.toInt(), 0xFF381A19.toInt()), c(0xFFB02626.toInt(), 0xFFEE8078.toInt())),
+        PeriodCard("week", "This week", counts?.week, c(0xFFE8EFFB.toInt(), 0xFF182339.toInt()), c(0xFF2456A6.toInt(), 0xFF84ACEC.toInt())),
+        PeriodCard("month", "This month", counts?.month, c(0xFFFBF2DC.toInt(), 0xFF322711.toInt()), c(0xFF925C00.toInt(), 0xFFE4B058.toInt())),
+        PeriodCard(null, "All circulars", counts?.library, c(0xFFE5F4EB.toInt(), 0xFF172C20.toInt()), c(0xFF157345.toInt(), 0xFF6EC48E.toInt())),
+    )
+    val wide = LocalConfiguration.current.screenWidthDp >= 600
+    val rows = if (wide) listOf(cards) else cards.chunked(2)
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        rows.forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { card -> PeriodTile(card, period == card.code, Modifier.weight(1f)) { onPick(card.code) } }
+            }
+        }
+    }
+}
+
+private class PeriodCard(val code: String?, val label: String, val count: Int?, val tint: Color, val accent: Color)
+
+@Composable
+private fun PeriodTile(card: PeriodCard, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val bg = if (selected) scheme.primary else card.tint
+    val fg = if (selected) scheme.onPrimary else scheme.onSurface
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(60.dp).semantics { this.selected = selected },
+        shape = RoundedCornerShape(14.dp),
+        color = bg,
+        border = if (selected) null else BorderStroke(1.dp, card.accent.copy(alpha = 0.18f)),
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(card.label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(
+                card.count?.let { "%,d".format(it) } ?: "–",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = if (selected) fg else card.accent,
+            )
         }
     }
 }
