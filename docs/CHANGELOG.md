@@ -5,6 +5,18 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 4 December 2026: Android app
+
+- A native Android app (folder `android/`) shows everything the website does: the circular feed with Today /
+  Week / Month and department filters, For you, the circular map and its sections, the page viewer, search, Ask,
+  Read later, sign in / create account and institution type. Screens lead with icons and pictures, one idea each.
+- **Phone alerts**: the app checks for new circulars every 30 minutes and shows a notification for each one;
+  tapping it opens the circular. Readers can limit alerts to circulars that apply to them.
+- Tested on a real phone: every tab and screen, light and dark, large text, landscape (side rail), notifications
+  and their links. The phone's Wi-Fi had no internet, so testing used a copy of the server on the Mac; the
+  build for amarcircular.com is in `android/dist/AmarCircular.apk` and still needs one check on live data.
+- Not yet on Google Play: it needs a release signing key first (see `android/README.md`).
+
 ## 29 November 2026: yearly lists link year to year and end on their own
 
 - Holiday lists (one per year, separate series for banks and for finance companies) are no longer treated as
