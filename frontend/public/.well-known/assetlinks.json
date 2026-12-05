@@ -4,7 +4,7 @@
     "target": {
       "namespace": "android_app",
       "package_name": "com.amarcircular.app",
-      "sha256_cert_fingerprints": ["25:99:CF:65:B8:9A:BC:76:B4:CB:C9:12:8D:46:17:45:CA:6E:9D:7E:7A:54:21:57:BA:9D:C2:A7:2B:4B:73:9C"]
+      "sha256_cert_fingerprints": ["E0:5C:D7:0F:C1:C1:9E:F2:7E:9D:FD:E9:14:28:3F:AF:98:C9:A7:7D:8F:91:20:7A:4C:37:90:81:76:EC:AF:2A"]
     }
   }
 ]

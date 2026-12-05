@@ -25,8 +25,14 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 `-PapiBase=http://localhost:8000/api/v1` points a build at a local backend (use `adb reverse tcp:8000 tcp:8000`).
 Cleartext is only allowed for localhost.
 
-The release build is signed with the debug key for now. Before Google Play: create a release keystore, keep it
-out of git (`*.jks` and `keystore.properties` are ignored) and add a `signingConfigs.release` that reads it.
+Release builds are signed with the Amar Circular release key when `android/keystore.properties` exists (never
+committed; `*.jks` and `keystore.properties` are ignored). It names the keystore, kept outside the repo in
+`../android-signing/` with a copy of the properties file. Back both up: an app signed with a different key can
+not update this one. Without the file, release builds fall back to the debug key (local testing only).
+
+Release key SHA-256: `E0:5C:D7:0F:C1:C1:9E:F2:7E:9D:FD:E9:14:28:3F:AF:98:C9:A7:7D:8F:91:20:7A:4C:37:90:81:76:EC:AF:2A`
+(also in `frontend/public/.well-known/assetlinks.json`). If the app goes on Google Play with Play App Signing, add
+Play's key fingerprint there too.
 
 ## How alerts work
 

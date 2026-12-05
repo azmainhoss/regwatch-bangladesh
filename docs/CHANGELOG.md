@@ -35,6 +35,8 @@ is in the commits (`git log`) and the linked documents.
 - Still refused: the phone's password box held a zero where the saved password has the letter O (7th character),
   so the server was right to say no. Shown passwords (eye button) now use a monospace face with digits in green
   and symbols in red, as password managers do, so 0 and O, l and I can no longer pass for each other.
+- The app is now signed with its own release key (kept off GitHub, backed up outside the code) and published as a
+  download on GitHub Releases. Phones with an earlier test copy need it uninstalled once before installing.
 - Not yet on Google Play: it needs a release signing key first (see `android/README.md`).
 
 ## 29 November 2026: yearly lists link year to year and end on their own

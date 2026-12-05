@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -7,6 +9,11 @@ plugins {
 
 // The API the app talks to. Override for local testing: ./gradlew installDebug -PapiBase=http://localhost:8000/api/v1
 val apiBase: String = (project.findProperty("apiBase") as String?) ?: "https://amarcircular.com/api/v1"
+
+// Release signing key: android/keystore.properties (never committed) points at the keystore kept outside the repo.
+val keystoreProps = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
 
 android {
     namespace = "com.amarcircular.app"
@@ -22,13 +29,22 @@ android {
         buildConfigField("String", "WEB_BASE", "\"https://amarcircular.com\"")
     }
 
+    signingConfigs {
+        if (keystoreProps.getProperty("storeFile") != null) create("release") {
+            storeFile = file(keystoreProps.getProperty("storeFile"))
+            storePassword = keystoreProps.getProperty("storePassword")
+            keyAlias = keystoreProps.getProperty("keyAlias")
+            keyPassword = keystoreProps.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the debug key until a release key exists (see android/README.md).
-            signingConfig = signingConfigs.getByName("debug")
+            // The release key when keystore.properties is present; otherwise the debug key (local builds only).
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {
