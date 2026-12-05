@@ -32,6 +32,9 @@ is in the commits (`git log`) and the linked documents.
   characters from the email, and if a sign-in is refused it tries once more with the password's end spaces and
   invisible characters removed (a password that really has them still works first time). Tested on the phone
   with a password of the same kind, pasted with a trailing space: refused before, signed in now.
+- Still refused: the phone's password box held a zero where the saved password has the letter O (7th character),
+  so the server was right to say no. Shown passwords (eye button) now use a monospace face with digits in green
+  and symbols in red, as password managers do, so 0 and O, l and I can no longer pass for each other.
 - Not yet on Google Play: it needs a release signing key first (see `android/README.md`).
 
 ## 29 November 2026: yearly lists link year to year and end on their own

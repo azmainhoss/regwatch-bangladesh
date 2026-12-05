@@ -46,6 +46,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.autofill.ContentType
@@ -131,6 +142,8 @@ fun AuthScreen(model: AppModel, go: Nav, startMode: String) {
             if (mode == "register") Field(name, { name = it }, "Full name", Icons.Outlined.Person)
             if (mode != "details") {
                 Field(email, { email = it.replace("\n", "") }, "Email", Icons.Outlined.Email, KeyboardType.Email, ContentType.Username + ContentType.EmailAddress)
+                val digitColor = MaterialTheme.colorScheme.primary
+                val symbolColor = MaterialTheme.colorScheme.error
                 OutlinedTextField(
                     // Line breaks only ever come from pasting; the website's field cannot hold them either.
                     value = password, onValueChange = { password = it.replace("\n", "").replace("\r", "") }, label = { Text("Password") },
@@ -140,7 +153,9 @@ fun AuthScreen(model: AppModel, go: Nav, startMode: String) {
                             Icon(if (show) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, if (show) "Hide password" else "Show password")
                         }
                     },
-                    visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
+                    visualTransformation = if (show) remember(digitColor, symbolColor) { ShownPassword(digitColor, symbolColor) } else PasswordVisualTransformation(),
+                    // Shown passwords use a monospace face, where zero and O, and l and I, look different.
+                    textStyle = if (show) LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace) else LocalTextStyle.current,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
                     singleLine = true,
@@ -213,3 +228,20 @@ private suspend fun signIn(api: com.amarcircular.app.data.Api, email: String, pa
         val cleaned = cleanPassword(password)
         if (x.status == 401 && cleaned.isNotEmpty() && cleaned != password) api.login(email, cleaned) else throw x
     }
+
+
+/** A shown password with digits in green and symbols in red, as password managers do, so 0 never passes for O. */
+private class ShownPassword(private val digit: Color, private val symbol: Color) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val styled = buildAnnotatedString {
+            text.text.forEach { ch ->
+                when {
+                    ch.isDigit() -> withStyle(SpanStyle(color = digit, fontWeight = FontWeight.SemiBold)) { append(ch) }
+                    !ch.isLetter() -> withStyle(SpanStyle(color = symbol)) { append(ch) }
+                    else -> append(ch)
+                }
+            }
+        }
+        return TransformedText(styled, OffsetMapping.Identity)
+    }
+}
