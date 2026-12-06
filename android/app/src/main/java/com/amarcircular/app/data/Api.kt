@@ -81,14 +81,16 @@ class Api(private val token: () -> String?) {
 
     suspend fun feed(
         period: String? = null, department: String? = null, forYou: Boolean = false,
-        saved: String? = null, limit: Int = 30, offset: Int = 0,
+        saved: String? = null, limit: Int = 30, offset: Int = 0, topic: String? = null,
     ): FeedPage = get(
         "/feed",
-        mapOf("period" to period, "department" to department, "for_you" to if (forYou) "true" else null,
+        mapOf("period" to period, "department" to department, "topic" to topic, "for_you" to if (forYou) "true" else null,
             "saved" to saved, "limit" to limit, "offset" to offset),
     )
 
     suspend fun counts(): FeedCounts = get("/feed/counts")
+    /** This year's circulars with who they apply to and their latest deadline (the website's home grid). */
+    suspend fun grid(): GridOut = get("/public/grid")
     suspend fun pathOf(id: String): PathEntry = get("/public/circulars/by-id/$id")
     /** [path] is the web address, "/circular/<dept>/<slug>"; the API serves it at /public/circulars/<dept>/<slug>. */
     suspend fun circularAt(path: String): Circular = get("/public/circulars/" + path.removePrefix("/").removePrefix("circular/"))

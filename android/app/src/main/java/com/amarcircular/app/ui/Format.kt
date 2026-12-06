@@ -38,6 +38,12 @@ fun niceDate(iso: String): String = runCatching {
     }
 }.getOrDefault(iso)
 
+/** "Due 15 Mar" this year, "Due 15 Mar 2027" later; null for a date already past or unreadable. */
+fun dueLabel(iso: String?): String? = runCatching {
+    val d = LocalDate.parse(iso!!.take(10))
+    if (d.isBefore(LocalDate.now())) null else "Due " + d.format(if (d.year == LocalDate.now().year) dayMonth else full)
+}.getOrNull()
+
 fun fullDate(iso: String): String = runCatching { LocalDate.parse(iso.take(10)).format(full) }.getOrDefault(iso)
 
 fun isFresh(createdAt: String?): Boolean = runCatching {

@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
@@ -94,10 +95,16 @@ fun SearchScreen(model: AppModel, go: Nav) {
         loading = false
     }
 
+    // Opened from the search icon on Home: the keyboard is ready straight away (once, not after coming back).
+    var focused by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { if (!focused) { focused = true; runCatching { focus.requestFocus() } } }
+
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+      Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { keyboard?.hide(); go.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
         OutlinedTextField(
             value = q, onValueChange = { q = it },
-            modifier = Modifier.fillMaxWidth().padding(16.dp).focusRequester(focus),
+            modifier = Modifier.weight(1f).focusRequester(focus),
             placeholder = { Text("Search or ask a question") },
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
             trailingIcon = { if (q.isNotEmpty()) IconButton(onClick = { q = "" }) { Icon(Icons.Outlined.Close, "Clear") } },
@@ -113,6 +120,7 @@ fun SearchScreen(model: AppModel, go: Nav) {
                 unfocusedBorderColor = MaterialTheme.colorScheme.surfaceContainerLow,
             ),
         )
+      }
         val t = q.trim()
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             if (t.length >= 2) item {

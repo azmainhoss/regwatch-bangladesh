@@ -5,6 +5,24 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 7 December 2026: Android app 1.1.0, thumb-first Home
+
+- **Header**: logo, an institution type pill, Search and the alerts bell. Signed in with an institution type, the pill
+  reads e.g. "Bank · 15 deadlines" and opens the institution type picker; signed out it opens sign in.
+- **One row of filter tiles** with counts: Today · This week · For you (signed in with an institution type) ·
+  Deadlines · More. Each tile filters the list; tapping the chosen one again shows all. **More** opens a bottom
+  sheet with This month, All circulars, the 12 busiest departments and every topic; while one of those is on, the More
+  tile names it.
+- **Deadlines** come from the website's applies grid (`/public/grid`): this year's circulars with a deadline today or
+  later, soonest first, and only the For you ones when an institution type is set. Feed rows show "Due 15 Mar" when a
+  circular has one. No HIGH / MED labels: circulars carry no priority data.
+- **Quick topics** row under the tiles: topics this phone opens most first, then the biggest. The feed takes a
+  `topic` filter.
+- **Bottom tabs** now read Home · Ask AI · Saved · Profile, labels always shown. Search moved to the header (back
+  arrow, keyboard up on open); the bar steps aside while the keyboard is up.
+- Signed release `android-v1.1.0` (versionCode 2) updates 1.0.0 in place. Checked on the owner's phone against the live
+  site (signed out) and against a local backend with a throwaway account (signed in, Conventional bank).
+
 ## 6 December 2026: two new circulars analysed
 
 - **FEPD-2 Circular Letter No. 04** (designated Authorized Dealers must arrange the foreign currency for import

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
@@ -30,11 +31,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -80,9 +81,9 @@ private data class Tab(val route: String, val label: String, val on: ImageVector
 
 private val tabs = listOf(
     Tab("home", "Home", Icons.Filled.Home, Icons.Outlined.Home),
-    Tab("search", "Search", Icons.Filled.Search, Icons.Outlined.Search),
+    Tab("askai", "Ask AI", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
     Tab("saved", "Saved", Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder),
-    Tab("me", "Me", Icons.Filled.Person, Icons.Outlined.Person),
+    Tab("me", "Profile", Icons.Filled.Person, Icons.Outlined.Person),
 )
 
 fun enc(s: String): String = android.net.Uri.encode(s)
@@ -96,6 +97,7 @@ class Nav(private val nav: NavHostController) {
     fun ask(docId: String? = null, ref: String? = null, q: String? = null) =
         nav.navigate("ask?doc=${docId.orEmpty()}&ref=${enc(ref.orEmpty())}&q=${enc(q.orEmpty())}")
     fun institution() = nav.navigate("institution")
+    fun search() = nav.navigate("search")
     fun back() = nav.popBackStack()
     fun tab(route: String) = nav.navigate(route) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
@@ -129,6 +131,9 @@ private fun MainNav(model: AppModel, openId: String?, onOpened: () -> Unit, snac
     val go = remember(nav) { Nav(nav) }
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
+    // The bar steps aside while the keyboard is up (typing a question on Ask AI).
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    val ime = WindowInsets.isImeVisible
     val showBar = route in tabs.map { it.route }
 
     LaunchedEffect(openId) {
@@ -140,10 +145,10 @@ private fun MainNav(model: AppModel, openId: String?, onOpened: () -> Unit, snac
     Scaffold(
         snackbarHost = {
             // Above the phone's own navigation bar when the app's bottom bar is hidden.
-            SnackbarHost(snack, if (showBar && !wide) Modifier else Modifier.navigationBarsPadding())
+            SnackbarHost(snack, if (showBar && !wide && !ime) Modifier else Modifier.navigationBarsPadding())
         },
         bottomBar = {
-            AnimatedVisibility(showBar && !wide, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+            AnimatedVisibility(showBar && !wide && !ime, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
                 NavigationBar {
                     tabs.forEach { t ->
                         val selected = route == t.route
@@ -152,7 +157,7 @@ private fun MainNav(model: AppModel, openId: String?, onOpened: () -> Unit, snac
                             onClick = { go.tab(t.route) },
                             icon = { Icon(if (selected) t.on else t.off, contentDescription = t.label) },
                             label = { Text(t.label) },
-                            alwaysShowLabel = false,
+                            alwaysShowLabel = true,
                         )
                     }
                 }
@@ -172,7 +177,7 @@ private fun MainNav(model: AppModel, openId: String?, onOpened: () -> Unit, snac
                         NavigationRailItem(
                             selected = selected, onClick = { go.tab(t.route) },
                             icon = { Icon(if (selected) t.on else t.off, contentDescription = t.label) },
-                            label = { Text(t.label) }, alwaysShowLabel = false,
+                            label = { Text(t.label) }, alwaysShowLabel = true,
                         )
                     }
                     Spacer(Modifier.weight(1f))
@@ -189,7 +194,10 @@ private fun MainNav(model: AppModel, openId: String?, onOpened: () -> Unit, snac
                 popExitTransition = { slideOutHorizontally(tween(220)) { it / 5 } + fadeOut(tween(200)) },
             ) {
                 composable("home", enterTransition = { fadeIn(tween(200)) }, exitTransition = { fadeOut(tween(150)) }) { HomeScreen(model, go) }
-                composable("search", enterTransition = { fadeIn(tween(200)) }, exitTransition = { fadeOut(tween(150)) }) { SearchScreen(model, go) }
+                composable("askai", enterTransition = { fadeIn(tween(200)) }, exitTransition = { fadeOut(tween(150)) }) {
+                    AskScreen(model, go, null, null, "", asTab = true)
+                }
+                composable("search") { SearchScreen(model, go) }
                 composable("saved", enterTransition = { fadeIn(tween(200)) }, exitTransition = { fadeOut(tween(150)) }) { SavedScreen(model, go) }
                 composable("me", enterTransition = { fadeIn(tween(200)) }, exitTransition = { fadeOut(tween(150)) }) { MeScreen(model, go) }
                 composable("circular/{id}") { CircularScreen(model, go, it.arguments!!.getString("id")!!) }

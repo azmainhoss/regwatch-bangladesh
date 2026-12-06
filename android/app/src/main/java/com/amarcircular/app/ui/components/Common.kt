@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.SwapHoriz
@@ -60,6 +61,7 @@ import com.amarcircular.app.data.Doc
 import com.amarcircular.app.ui.BrandGold
 import com.amarcircular.app.ui.LocalStatus
 import com.amarcircular.app.ui.deptLook
+import com.amarcircular.app.ui.dueLabel
 import com.amarcircular.app.ui.isFresh
 import com.amarcircular.app.ui.niceDate
 import com.amarcircular.app.ui.shortRef
@@ -113,7 +115,7 @@ fun ReadyMark(publicationStatus: String, size: Dp = 18.dp) {
 
 /** One circular in a list: department icon, plain title, short number and date, and status marks. */
 @Composable
-fun DocRow(doc: Doc, forYou: Boolean = false, onClick: () -> Unit) {
+fun DocRow(doc: Doc, forYou: Boolean = false, due: String? = null, onClick: () -> Unit) {
     val force = forceLook(doc.in_force_status)
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -138,10 +140,19 @@ fun DocRow(doc: Doc, forYou: Boolean = false, onClick: () -> Unit) {
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    shortRef(doc.reference_number, doc.department_code) + "  ·  " + niceDate(doc.publication_date),
+                    shortRef(doc.reference_number, doc.department_code) +
+                        (if (doc.publication_date.isNotBlank()) "  ·  " + niceDate(doc.publication_date) else ""),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                 )
+                dueLabel(due)?.let { label ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Event, null, tint = LocalStatus.current.warn, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text(label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = LocalStatus.current.warn, maxLines = 1)
+                    }
+                }
                 if (forYou) Icon(Icons.Filled.Star, "For you", tint = LocalStatus.current.forYou, modifier = Modifier.size(15.dp))
                 force?.let { Icon(it.icon, it.label, tint = it.color, modifier = Modifier.size(16.dp)) }
                 ReadyMark(doc.publication_status, 15.dp)

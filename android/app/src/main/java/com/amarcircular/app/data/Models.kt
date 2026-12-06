@@ -142,3 +142,18 @@ data class Flag(val for_you: Boolean = false, val reason: String = "", val mark:
 
 @Serializable
 data class SavedList(val id: String, val name: String = "", val kind: String = "", val document_ids: List<String> = emptyList())
+
+/** One of this year's circulars on the website's applies grid: who it is addressed to and its latest dated deadline. */
+@Serializable
+data class GridCircular(
+    val id: String,
+    val path: String? = null,
+    val ref: String? = null,
+    val title: String = "",
+    val published: String? = null,
+    val ents: List<String> = emptyList(),
+    val mand: Int = 0,
+    val deadline: String? = null,
+)
+
+@Serializable data class GridOut(val year: Int = 0, val library: Int = 0, val circulars: List<GridCircular> = emptyList())

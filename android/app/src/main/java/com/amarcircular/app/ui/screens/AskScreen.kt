@@ -73,7 +73,7 @@ private data class Turn(val q: String, val a: Answer? = null, val error: String?
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AskScreen(model: AppModel, go: Nav, docId: String?, ref: String?, initial: String) {
+fun AskScreen(model: AppModel, go: Nav, docId: String?, ref: String?, initial: String, asTab: Boolean = false) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val signedIn = settings?.token != null
     var input by rememberSaveable { mutableStateOf("") }
@@ -96,8 +96,8 @@ fun AskScreen(model: AppModel, go: Nav, docId: String?, ref: String?, initial: S
 
     Column(Modifier.fillMaxSize().imePadding()) {
         TopAppBar(
-            title = { Text(if (ref != null) "Ask · ${shortRef(ref, null)}" else "Ask", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            navigationIcon = { IconButton(onClick = { go.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+            title = { Text(if (ref != null) "Ask · ${shortRef(ref, null)}" else "Ask AI", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            navigationIcon = { if (!asTab) IconButton(onClick = { go.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         )
         if (!signedIn) {
@@ -113,7 +113,7 @@ fun AskScreen(model: AppModel, go: Nav, docId: String?, ref: String?, initial: S
             items(turns) { t -> TurnView(t, go) }
         }
         Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+            (if (asTab) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().navigationBarsPadding()).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             OutlinedTextField(

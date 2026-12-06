@@ -5,13 +5,14 @@ Native Android app (Kotlin, Jetpack Compose, Material 3) for the same API the we
 
 ## What it does
 
-- **Home**: every circular, newest first, with All / Today / Week / Month and department chips (icons). Signed-in
-  readers with an institution type also get a **For you** chip (blue star).
+- **Home**: a header with the institution type pill (with its deadline count), Search and the alerts bell; one row of
+  filter tiles (Today · This week · For you · Deadlines · More, where More opens a sheet with month, all, departments
+  and topics); a quick topics row; then every circular, newest first, with its due date when it has one.
 - **Circular**: a map of the circular (Gist, To do, Dates, Who, Changes, Exempt, History, Pages). Tap a node to read
   that section; swipe between sections. Every point links to the page it came from (page viewer with zoom).
-- **Search** with highlighted matches; **Ask** (AI answer with the circulars it used).
+- **Search** (header icon) with highlighted matches; **Ask AI** tab (answer with the circulars it used).
 - **Saved**: the Read later list, shared with the website.
-- **Me**: sign in / create account, institution type, alerts, theme.
+- **Profile**: sign in / create account, institution type, alerts, theme.
 - **Alerts**: a phone notification when a new circular is published (see below).
 
 ## Build

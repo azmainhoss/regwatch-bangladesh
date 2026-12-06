@@ -84,5 +84,6 @@ class AppModel : ViewModel() {
     fun setTheme(t: String) = viewModelScope.launch { prefs.setTheme(t) }
     fun setAlerts(on: Boolean) = viewModelScope.launch { prefs.setAlerts(on) }
     fun setAlertsForYou(on: Boolean) = viewModelScope.launch { prefs.setAlertsForYou(on) }
+    fun noteTopics(codes: List<String>) = viewModelScope.launch { prefs.noteTopics(codes) }
     fun setOnboarded() = viewModelScope.launch { prefs.setOnboarded() }
 }
