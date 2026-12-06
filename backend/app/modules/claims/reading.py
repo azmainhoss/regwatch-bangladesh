@@ -225,7 +225,8 @@ def fold_spelling(text: str) -> str:
 
 # A paragraph number the strip catches at the start of the line ("২। আসন্ন ...", "3. The ...") while our sentence
 # starts after it (the number is a sentence of its own). Dropped from a reading only when ours has none.
-_LIST_NUMBER = re.compile(r"^\s*\(?[0-9০-৯]{1,2}\s*[।.)]\s+")
+# Readers often give the danda after the number as a straight bar ("৩| ..."): the same mark.
+_LIST_NUMBER = re.compile(r"^\s*\(?[0-9০-৯]{1,2}\s*[।.)|]\s+")
 # Memo / file numbers (০৫.০০.০০০০.১৭৫.০৮.০০২০.২৫-২৮): readers drop or add zeros and whole zero groups. Such a code
 # (2+ dots, 4+ groups) is compared by its non-zero digits in order. Amounts (১,০০,০০,০০০) have no dots and are
 # never touched; every other figure is still compared exactly.

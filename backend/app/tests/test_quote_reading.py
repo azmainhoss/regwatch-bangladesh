@@ -840,6 +840,11 @@ def test_bangla_variants_are_the_same_reading():
     # A paragraph number the strip catches at the line start; ya-phala; spacing in a section number.
     ours = "ফাইনান্স কোম্পানি আইন, ২০২৩ এর ৪১(২) (ঘ) ধারায় প্রদত্ত ক্ষমতাবলে এ নির্দেশনা জারি করা হলো।"
     assert same(ours, "৩। ফাইন্যান্স কোম্পানি আইন, ২০২৩ এর ৪১(২)(ঘ) ধারায় প্রদত্ত ক্ষমতাবলে এ নির্দেশনা জারি করা হলো।")
+    # The danda after a paragraph number read as a bar (SDAD Circular Letter No. 27, 6 Dec 2026).
+    ours = "৩। এক্ষণে চাহিদা মোতাবেক উক্ত তথ্যের হার্ডকপি সংগ্রহ করা হবে বিধায় এফআইসিএল বিবরণীর কপি সিডি মারফত দাখিলের আবশ্যকতা নেই।"
+    assert same(ours, ours.replace("৩।", "৩|"))
+    assert same(ours.replace("৩।", "৩|"), ours)
+    assert not same(ours, ours.replace("৩।", "৪|"))
     # Memo numbers with more or fewer zero groups.
     ours = "জনপ্রশাসন মন্ত্রণালয় এর ০৮ মার্চ ২০২৬ তারিখের স্মারক নং- ০৫.০০.০০০০.১৭৫.০৮.০০২০.২৫-২৮ (কপি সংযুক্ত) এর প্রতি"
     assert same(ours, "জনপ্রশাসন মন্ত্রণালয় এর ০৮ মার্চ ২০২৬ তারিখের স্মারক নং- ০৫.০০.০০০০০.১৭৫.০৮.০০২০.২৫-২৮ (কপি সংযুক্ত) এর প্রতি")

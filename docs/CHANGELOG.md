@@ -5,6 +5,21 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 6 December 2026: two new circulars analysed
+
+- **FEPD-2 Circular Letter No. 04** (designated Authorized Dealers must arrange the foreign currency for import
+  payments and outward remittances themselves; no more "corporate deals" sending customers to other banks):
+  4 duties, all 15 points passed the checks, shows as Ready. Bangladesh Bank's list gave it no subject, so its
+  title read only "FEPD-2 Circular Letter No. 04:"; the subject from the circular itself was added.
+- **SDAD Circular Letter No. 27** (finance companies no longer send the Excel copy of their FICL statements on CD
+  each quarter under ISMD Circular No. 01 of 2020; hard copies are collected on request): no new duties, the
+  change is recorded as amending that circular. Its page was read from the image, and the second reading hid 8 of
+  its points: the reader gave the "।" after the paragraph numbers ("৩।") as a straight bar ("৩|"), so the
+  stray number counted as an extra figure. A bar after a paragraph number now counts the same as "।"
+  (`claims/reading.py`); once deployed, the stored readings are judged again with
+  `backend/scripts/rejudge_readings.py --yes` (no new calls) so the points show.
+- Both were run by hand on the server with the same checks as the upload endpoint (Phase 1, manual).
+
 ## 4 December 2026: Android app
 
 - A native Android app (folder `android/`) shows everything the website does: the circular feed with Today /
