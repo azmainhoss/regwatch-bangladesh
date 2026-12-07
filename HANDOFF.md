@@ -1,3 +1,12 @@
+# START HERE (7 Dec 2026): register wall
+
+- Visitors get **2 free circulars**, then a Register wall that cannot be closed into reading. Ask, mind map, full
+  requirements and dates, source pages, PDF, email, assign, read later and lists need an account at once. The rule
+  lives only in `frontend/services/freeViews.ts` (the 24 Nov "7 days open, then 5 more" rule and the older
+  "full-page sign-in" note below are out of date). Public circular page: `components/seo/MeteredBody.tsx`.
+- Sign-up step 1 (email + password) is the only blocking step; 2 and 3 can be skipped.
+- Watch in PostHog: `gate_shown`, `gate_signup_started`, `gate_signup_completed`, `gate_signin_completed`, `signed_up`.
+
 # START HERE (26 Nov 2026): SEO live
 
 - What was built is in `docs/CHANGELOG.md` (26 Nov) and the keyword research in `docs/seo/KEYWORDS.md`.

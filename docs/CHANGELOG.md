@@ -5,6 +5,23 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 7 December 2026: register to keep reading
+
+- PostHog showed about 500 visitors in two weeks but only 3 sign-ups, so the free reading is much shorter now.
+- **Two free circulars.** A visitor without an account can open 2 circulars in full. The 3rd opens "Register free to
+  keep reading". It cannot be closed into reading; Sign in and the circular list stay on it. The 7-day open period
+  is gone.
+- **Need an account from the start:** Ask, the mind map, the full requirements and dates in the reader, the source
+  pages, the PDF panel, email, assign, read later and lists. Each shows a short "Register free to ..." card.
+- **Shorter sign-up.** Only step 1 (email and password) is needed. Steps 2 and 3 have "Skip for now" and can be
+  finished later from "Finish your details" in the account dialog.
+- **Opens at once.** Registering or signing in unlocks the page you are on straight away, with no reload.
+- **Search engines see the same page as before.** The circular lists and the summary on each circular page are
+  still sent in full by the server; the count runs only in the browser and skips search engines. The circular page
+  carries the standard markup for content that is free with registration.
+- **New PostHog events:** `gate_shown` (wall or feature), `gate_signup_started`, `gate_signup_completed`,
+  `gate_signin_completed`, and `signed_up` now says where it came from.
+
 ## 7 December 2026: Android app 1.1.0, thumb-first Home
 
 - **Header**: logo, an institution type pill, Search and the alerts bell. Signed in with an institution type, the pill

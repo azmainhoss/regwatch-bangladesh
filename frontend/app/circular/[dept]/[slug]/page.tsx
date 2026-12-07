@@ -8,11 +8,14 @@ import { entityLabel } from "@/services/claimWords";
 import { AppliesBar } from "@/components/ForYou";
 import YearLinks from "@/components/YearLinks";
 import { Breadcrumbs, CircularRows } from "@/components/seo/CircularHub";
+import MeteredBody from "@/components/seo/MeteredBody";
 
 /**
  * A circular's public page: rendered on the server so search engines and shared links see the real content
  * (SEO, approved 2026-11-24). The interactive reader (source pages with highlights, Ask, mind map) stays at
  * /dashboard?doc=<id>; every point here links to its page there.
+ * Visitors: the body is metered in the browser (components/seo/MeteredBody.tsx, rule in services/freeViews.ts).
+ * The server sends the same full page to everyone, so search engines see what a first-time visitor sees.
  */
 
 interface Point {
@@ -115,6 +118,9 @@ export default async function CircularPage({ params }: Params) {
     publisher: { "@type": "Organization", name: "Amar Circular", url: SITE_URL, logo: `${SITE_URL}/icons/icon-512.png` },
     about: { "@type": "GovernmentOrganization", name: "Bangladesh Bank", url: "https://www.bb.org.bd" },
     isBasedOn: c.source_url || undefined,
+    // Metered for visitors (free with registration): the markup Google asks for, so the gate is not taken as cloaking.
+    isAccessibleForFree: false,
+    hasPart: { "@type": "WebPageElement", isAccessibleForFree: false, cssSelector: ".metered-body" },
     keywords: [ref, bn, `${c.department} circular`, "Bangladesh Bank circular", ...(topics || []).map((t) => t.name)]
       .filter(Boolean)
       .join(", "),
@@ -188,6 +194,7 @@ export default async function CircularPage({ params }: Params) {
         )}
       </header>
 
+      <MeteredBody docId={c.id}>
       {any ? (
         <div className="mt-8 space-y-8">
           {SECTIONS.filter((s) => c[s.key].length > 0).map((s) => (
@@ -224,6 +231,7 @@ export default async function CircularPage({ params }: Params) {
           </Link>
         </div>
       )}
+      </MeteredBody>
 
       {related && related.length > 0 && (
         <CircularRows

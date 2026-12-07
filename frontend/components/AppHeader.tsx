@@ -67,8 +67,11 @@ export default function AppHeader() {
     { href: "/summary", label: "Status", Icon: Activity, show: !!currentUser?.is_superuser },
   ].filter((n) => n.show);
 
-  const initials = currentUser?.full_name
-    ?.split(/\s+/)
+  // A reader who skipped the name step is shown by the start of their email.
+  const shownName = currentUser ? currentUser.full_name?.trim() || currentUser.email.split("@")[0] : "";
+  const initials = shownName
+    .split(/\s+/)
+    .filter(Boolean)
     .map((p) => p[0])
     .slice(0, 2)
     .join("")
@@ -131,7 +134,7 @@ export default function AppHeader() {
                 <span className="grid h-6 w-6 place-items-center rounded-full bg-accent-soft text-2xs font-bold text-accent">
                   {initials || "U"}
                 </span>
-                <span className="hidden max-w-[160px] truncate sm:inline">{currentUser.full_name}</span>
+                <span className="hidden max-w-[160px] truncate sm:inline">{shownName}</span>
               </button>
             ) : (
               <>

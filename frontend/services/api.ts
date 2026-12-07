@@ -397,8 +397,9 @@ export async function fetchSignups(): Promise<Signup[]> {
 
 /** Opens the "Register now" dialog from anywhere (the header button, a gated click). */
 export const OPEN_REGISTER_EVENT = "amarcircular-open-register";
-export function openRegister(view: "register" | "signin" = "register") {
-  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(OPEN_REGISTER_EVENT, { detail: view }));
+/** `reason` names the feature that needs an account (services/freeViews.ts ACCOUNT_FEATURES); it sets the dialog's words. */
+export function openRegister(view: "register" | "signin" | "details" = "register", reason?: string) {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(OPEN_REGISTER_EVENT, { detail: { view, reason } }));
 }
 
 /**

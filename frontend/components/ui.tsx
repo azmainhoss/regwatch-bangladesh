@@ -115,7 +115,8 @@ export function Modal({
   );
 }
 
-export function ModalHeader({ id, title, subtitle, onClose }: { id: string; title: string; subtitle?: string; onClose: () => void }) {
+/** Leave out onClose for a dialog that cannot be closed (no X button). */
+export function ModalHeader({ id, title, subtitle, onClose }: { id: string; title: string; subtitle?: string; onClose?: () => void }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
       <div>
@@ -124,9 +125,11 @@ export function ModalHeader({ id, title, subtitle, onClose }: { id: string; titl
         </h2>
         {subtitle && <p className="mt-0.5 text-[13px] text-ink-3">{subtitle}</p>}
       </div>
-      <button type="button" onClick={onClose} aria-label="Close" className="btn-ghost -mr-2 h-8 w-8 p-0">
-        <X className="h-4 w-4" />
-      </button>
+      {onClose && (
+        <button type="button" onClick={onClose} aria-label="Close" className="btn-ghost -mr-2 h-8 w-8 p-0">
+          <X className="h-4 w-4" />
+        </button>
+      )}
     </div>
   );
 }

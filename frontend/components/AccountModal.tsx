@@ -41,15 +41,16 @@ export default function AccountModal({ isOpen, onClose, currentUser, onUserChang
           <div className="space-y-5 px-5 py-5">
             <div className="flex items-center gap-3">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-soft text-[15px] font-bold text-accent">
-                {currentUser.full_name
+                {(currentUser.full_name?.trim() || currentUser.email)
                   .split(/\s+/)
+                  .filter(Boolean)
                   .map((p) => p[0])
                   .slice(0, 2)
                   .join("")
                   .toUpperCase()}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-[16px] font-semibold text-ink">{currentUser.full_name}</p>
+                <p className="truncate text-[16px] font-semibold text-ink">{currentUser.full_name?.trim() || currentUser.email.split("@")[0]}</p>
                 <p className="truncate text-[13.5px] text-ink-3">{currentUser.email}</p>
               </div>
             </div>
@@ -64,6 +65,19 @@ export default function AccountModal({ isOpen, onClose, currentUser, onUserChang
                 <dd className="mt-0.5 font-semibold text-ink tabular-nums">{currentUser.phone_number || "Not set"}</dd>
               </div>
             </dl>
+
+            {!currentUser.phone_number && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  openRegister("details");
+                }}
+                className="btn-secondary w-full justify-center"
+              >
+                Finish your details
+              </button>
+            )}
 
             <AccountInstitution />
 

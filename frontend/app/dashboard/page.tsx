@@ -124,6 +124,7 @@ function CircularsPageInner() {
   const openedByLink = useRef(false);
   selectedRef.current = selectedDoc;
   const userRef = useRef<AuthUser | null>(null);
+  const autoPickRef = useRef<string | null>(null);
   userRef.current = currentUser;
   pageNumberRef.current = pageNumber;
   panelOpenRef.current = pagePanelOpen;
@@ -139,8 +140,11 @@ function CircularsPageInner() {
     return () => window.removeEventListener(AUTH_CHANGED_EVENT, onAuthChanged);
   }, []);
 
-  const handleSelectDoc = async (doc: DocumentItem, version?: string | null) => {
+  const handleSelectDoc = async (doc: DocumentItem, version?: string | null, auto = false) => {
     const token = ++selectionToken.current;
+    // The newest circular opened by itself on wide screens is not counted against a visitor's free circulars.
+    if (auto) autoPickRef.current = doc.id;
+    else if (autoPickRef.current !== doc.id) autoPickRef.current = null;
     if (typeof window !== "undefined" && window.innerWidth < 1024) wantScroll.current = true;
     setSelectedDoc(doc);
     selectedDocIdRef.current = doc.id;
@@ -211,7 +215,7 @@ function CircularsPageInner() {
       seedDocuments(docs);
       setInstitutions(insts);
       if (!selectedDoc && !deepLinkRequested.current && docs.length > 0 && typeof window !== "undefined" && window.innerWidth >= 1024) {
-        handleSelectDoc(docs[0]);
+        handleSelectDoc(docs[0], null, true);
       }
     } catch (err: any) {
       if (id === feedRequest.current) setLoadError(err.message || "Failed to load circulars from the backend.");
@@ -517,6 +521,7 @@ function CircularsPageInner() {
         onAsk={handleAsk}
         currentUser={currentUser}
         onSignIn={() => setAccountOpen(true)}
+        autoPicked={autoPickRef.current === doc.id}
         onRefresh={() => refreshDocument(doc)}
         inRow={inRow}
         prevDoc={prevDoc}

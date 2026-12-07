@@ -19,8 +19,9 @@ import {
   reextractDocument,
   triggerDocumentAnalysis,
   openRegister,
+  getStoredUser,
 } from "@/services/api";
-import { FREE_LIMIT, FREE_VIEWS_EVENT, canViewFree, countFreeView, freeLeft, inOpenPeriod } from "@/services/freeViews";
+import { FREE_LIMIT, useCircularMeter, type AccountFeature } from "@/services/freeViews";
 import StatusBadge, { AwaitingReviewTag, InForceBadge, PrivateTag, Tag } from "./StatusBadge";
 import CompareButtons from "./CompareButtons";
 import { loadStatus, inForceOf, useRelState } from "@/services/relationshipsStore";
@@ -68,6 +69,8 @@ interface Props {
   onPageSaved: (page: DocumentPage) => void;
   /** Set when the pages shown are those of an older version (opened from a register item). */
   viewingVersionId?: string | null;
+  /** The circular the dashboard opened by itself (not counted against a visitor's free circulars). */
+  autoPicked?: boolean;
   /** The circulars before and after this one in the list, for stepping through them. */
   prevDoc?: { label: string; open: () => void } | null;
   nextDoc?: { label: string; open: () => void } | null;
@@ -217,6 +220,21 @@ function Placeholder({ line, onOpen }: { line: PlaceholderLine; onOpen: (page: n
   );
 }
 
+/** What a visitor sees in place of a feature that needs an account. Tapping it opens Register. */
+function LockCard({ text, feature }: { text: string; feature: AccountFeature }) {
+  return (
+    <div className="flex items-start gap-3 rounded-panel border border-line bg-sunken/60 px-4 py-4" data-testid={`lock-${feature}`}>
+      <Lock className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.75} />
+      <div>
+        <p className="max-w-prose text-[14.5px] text-ink-2">{text}</p>
+        <button type="button" onClick={() => openRegister("register", feature)} className="btn-primary mt-3">
+          Register free
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function readingLine(total: number, waiting: number, r: ReadingStatus | null) {
   const ready = `${total - waiting} of ${total} pages ready`;
   const next =
@@ -313,21 +331,19 @@ export default function CircularDetail(props: Props) {
   // The checked points of this circular: from the shared copy at once, kept fresh while the page is visible.
   const { view, error: claimsError, loading: claimsLoading, state: claimsState } = useDocClaims(doc.id, isAdmin);
 
-  // Visitors: everything is open for the first week; then FREE_LIMIT circulars in full, then register
-  // (services/freeViews.ts). No meter is shown during the open week.
-  const [freeOk, setFreeOk] = useState(true);
-  const [left, setLeft] = useState(FREE_LIMIT);
-  useEffect(() => {
-    if (currentUser) return;
-    const ok = canViewFree(doc.id);
-    setFreeOk(ok);
-    if (ok) countFreeView(doc.id);
-    setLeft(freeLeft());
-    const sync = () => setLeft(freeLeft());
-    window.addEventListener(FREE_VIEWS_EVENT, sync);
-    return () => window.removeEventListener(FREE_VIEWS_EVENT, sync);
-  }, [doc.id, currentUser]);
+  // Visitors: FREE_LIMIT circulars in full, then the Register wall (services/freeViews.ts, the one place the rule
+  // lives). Ask, the mind map, the full requirements and dates, the source pages and the PDF need an account.
+  const meter = useCircularMeter(doc.id, !!currentUser, !!props.autoPicked);
+  const freeOk = meter.ok;
+  const left = meter.left;
   const locked = !currentUser && !freeOk;
+  const needAccount = (f: AccountFeature) => openRegister("register", f);
+  useEffect(() => {
+    // A link straight to a page (from the public circular page) opens the source pages: visitors get Register instead.
+    if (!pagePanelOpen || currentUser || getStoredUser()) return;
+    setPagePanelOpen(false);
+    if (!locked) needAccount(panelTab === "pdf" ? "pdf" : "source_pages");
+  }, [pagePanelOpen, currentUser]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // In-force status, links and compare targets: shown from the shared copy at once, refreshed in the background.
   useEffect(() => {
@@ -357,6 +373,7 @@ export default function CircularDetail(props: Props) {
   }, [doc.id, waitingCount]);
 
   const openPage = (n: number, quote?: string | null, boxes?: QuoteBox[] | null) => {
+    if (!currentUser) return needAccount("source_pages");
     setPageNumber(n);
     const hasBoxes = !!boxes && boxes.length > 0;
     setHighlight(quote || hasBoxes ? { text: quote ?? "", boxes: boxes ?? null, key: `${Date.now()}` } : null);
@@ -366,6 +383,7 @@ export default function CircularDetail(props: Props) {
 
   /** Opens the side panel on one tab; a second tap on the tab already showing closes it. */
   const showPanel = (tab: "pdf" | "pages") => {
+    if (!currentUser) return needAccount(tab === "pdf" ? "pdf" : "source_pages");
     if (pagePanelOpen && panelTab === tab) {
       setPagePanelOpen(false);
       return;
@@ -594,13 +612,13 @@ export default function CircularDetail(props: Props) {
       </>
     );
 
-  const freeBar = !currentUser && freeOk && !inOpenPeriod() ? (
-    <div data-free-click className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-panel bg-accent-soft px-4 py-2.5">
+  const freeBar = !currentUser && freeOk && meter.metered ? (
+    <div data-free-click data-testid="free-bar" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-panel bg-accent-soft px-4 py-2.5">
       <p className="text-[14px] text-ink-2">
         {left > 0
           ? `You can read ${left} more circular${left === 1 ? "" : "s"} free.`
           : "This was your last free circular."}{" "}
-        Register free for unlimited access.
+        Register free to read every circular.
       </p>
       <button type="button" onClick={() => openRegister("register")} className="btn-primary h-8 px-3 text-[13px]">
         Register
@@ -627,7 +645,7 @@ export default function CircularDetail(props: Props) {
       <div className="rounded-panel bg-accent-soft px-4 py-4">
         <p className="text-[15px] font-semibold text-ink">You have read your {FREE_LIMIT} free circulars</p>
         <p className="mt-1 max-w-prose text-[14px] leading-relaxed text-ink-2">
-          Register free to keep reading: summaries, what has changed, the requirements, who it applies to and the key dates, each linked to the page it comes from.
+          Register free to keep reading. It takes 20 seconds. You get the summary, what has changed, the requirements and the key dates, each linked to the page it comes from.
         </p>
         <button type="button" data-free-click onClick={() => openRegister("register")} className="btn-primary mt-3">
           Register now
@@ -701,7 +719,11 @@ export default function CircularDetail(props: Props) {
       {branches.length > 0 && (
         <div data-testid="inline-mind-map">
           <Section id="mindmap" title="Mind map">
-            <MindMap doc={doc} branches={branches} dark={isDark} onOpenLeaf={openLeaf} full />
+            {currentUser ? (
+              <MindMap doc={doc} branches={branches} dark={isDark} onOpenLeaf={openLeaf} full />
+            ) : (
+              <LockCard feature="mind_map" text="Register free to see the whole circular as one mind map. It takes 20 seconds." />
+            )}
           </Section>
         </div>
       )}
@@ -721,6 +743,11 @@ export default function CircularDetail(props: Props) {
       </Section>
 
       <Section id="requirements" title="Requirements" count={shownOf("requirements").length || undefined}>
+        {!currentUser && shownOf("requirements").length > 0 && (
+          <div className="mb-4">
+            <LockCard feature="requirements" text="Register free to see each requirement in full: what to do, who must do it, the deadline and the page it comes from." />
+          </div>
+        )}
         {shownOf("requirements").length > 0 && (
           <ol className="divide-y divide-line">
             {shownOf("requirements").slice(0, reqList.limit).map((item, i) => {
@@ -747,17 +774,17 @@ export default function CircularDetail(props: Props) {
                       {f.obligation_type && <Tag tone="accent">{readable(f.obligation_type)}</Tag>}
                     </span>
                   </div>
-                  {f.description && (
+                  {currentUser && f.description && (
                     <Clamp lines={4} className="max-w-prose text-[15px] leading-relaxed text-ink-2">
                       {f.description}
                     </Clamp>
                   )}
-                  {item.quote && (
+                  {currentUser && item.quote && (
                     <blockquote className="quote max-w-prose" lang={hasBangla(item.quote) ? "bn" : undefined}>
                       <Clamp lines={3}>&ldquo;{item.quote}&rdquo;</Clamp>
                     </blockquote>
                   )}
-                  {foot(
+                  {currentUser && foot(
                     item,
                     <>
                       <span>Applies to: {entityLabel(f.who) || "Not stated"}</span>
@@ -799,6 +826,10 @@ export default function CircularDetail(props: Props) {
       </Section>
 
       <Section id="dates" title="Dates">
+        {!currentUser ? (
+          <LockCard feature="dates" text="Register free to see when this circular takes effect and every deadline in it." />
+        ) : (
+        <>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-3">
           <div>
             <dt className="text-[13px] text-ink-3">Issued</dt>
@@ -833,6 +864,8 @@ export default function CircularDetail(props: Props) {
         )}
         {heldPoints("dates", (i) => `${readable(i.fields.date_kind)} date: ${formatDate(i.fields.date) ?? ""}`)}
         {placeholders("dates")}
+        </>
+        )}
       </Section>
 
       <Section id="exemptions" title="Exceptions and conditions" count={shownOf("exemptions").length || undefined}>
@@ -981,15 +1014,7 @@ export default function CircularDetail(props: Props) {
             )}
           </>
         ) : (
-          <div className="flex items-start gap-3 rounded-panel border border-line bg-sunken/60 px-4 py-4">
-            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.75} />
-            <div>
-              <p className="max-w-prose text-[14.5px] text-ink-2">Register free to ask questions about this circular and get answers with the page each quote is on.</p>
-              <button type="button" onClick={onSignIn} className="btn-primary mt-3">
-                Sign in
-              </button>
-            </div>
-          </div>
+          <LockCard feature="ask" text="Register free to ask questions about this circular and get answers with the page each quote is on." />
         )}
       </Section>
     </div>
@@ -1091,7 +1116,7 @@ export default function CircularDetail(props: Props) {
               Original PDF
             </button>
           )}
-          <button type="button" onClick={() => setMapOpen(true)} className="btn-secondary" data-testid="mind-map-button">
+          <button type="button" onClick={() => (currentUser ? setMapOpen(true) : needAccount("mind_map"))} className="btn-secondary" data-testid="mind-map-button">
             <Network className="h-4 w-4" strokeWidth={1.75} />
             Mind map
           </button>
@@ -1100,16 +1125,16 @@ export default function CircularDetail(props: Props) {
               <GitBranch className="h-4 w-4" strokeWidth={1.75} />
               History &amp; links
             </Link>
-            <button type="button" className="btn-secondary" onClick={() => (currentUser ? setShareMode("assign") : props.onSignIn())}>
+            <button type="button" className="btn-secondary" onClick={() => (currentUser ? setShareMode("assign") : needAccount("assign"))}>
               <UserPlus className="h-4 w-4" strokeWidth={1.75} />
               Assign to team
             </button>
           </span>
           <span className="mx-0.5 hidden h-6 w-px bg-line sm:inline-block" aria-hidden />
-          <QuickSave documentId={doc.id} onNeedSignIn={props.onSignIn} />
+          <QuickSave documentId={doc.id} onNeedSignIn={() => needAccount("read_later")} />
           <span className="hidden sm:contents">
-            <AddToList documentId={doc.id} onNeedSignIn={props.onSignIn} />
-            <button type="button" className="btn-secondary" onClick={() => (currentUser ? setShareMode("email") : props.onSignIn())}>
+            <AddToList documentId={doc.id} onNeedSignIn={() => needAccount("lists")} />
+            <button type="button" className="btn-secondary" onClick={() => (currentUser ? setShareMode("email") : needAccount("email"))}>
               <Mail className="h-4 w-4" strokeWidth={1.75} />
               Email
             </button>
@@ -1125,12 +1150,12 @@ export default function CircularDetail(props: Props) {
                   <GitBranch className="h-4 w-4" strokeWidth={1.75} />
                   History &amp; links
                 </Link>
-                <button type="button" className="btn-secondary" onClick={() => (currentUser ? setShareMode("assign") : props.onSignIn())}>
+                <button type="button" className="btn-secondary" onClick={() => (currentUser ? setShareMode("assign") : needAccount("assign"))}>
                   <UserPlus className="h-4 w-4" strokeWidth={1.75} />
                   Assign to team
                 </button>
-                <AddToList documentId={doc.id} onNeedSignIn={props.onSignIn} />
-                <button type="button" className="btn-secondary" onClick={() => (currentUser ? setShareMode("email") : props.onSignIn())}>
+                <AddToList documentId={doc.id} onNeedSignIn={() => needAccount("lists")} />
+                <button type="button" className="btn-secondary" onClick={() => (currentUser ? setShareMode("email") : needAccount("email"))}>
                   <Mail className="h-4 w-4" strokeWidth={1.75} />
                   Email
                 </button>
@@ -1341,7 +1366,7 @@ export default function CircularDetail(props: Props) {
               className="btn-secondary"
               onClick={() => {
                 setMapOpen(false);
-                currentUser ? setShareMode("email") : props.onSignIn();
+                currentUser ? setShareMode("email") : needAccount("email");
               }}
             >
               <Mail className="h-4 w-4" /> Email with mind map

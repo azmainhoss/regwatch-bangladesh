@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
-import { AuthUser, OPEN_REGISTER_EVENT, quickRegister, updateMyProfile } from "../services/api";
+import { OPEN_REGISTER_EVENT, quickRegister, updateMyProfile } from "../services/api";
 import { fetchKinds, guessInstitution, saveInstitution, type InstitutionKind } from "../services/audienceApi";
 import { InstitutionPicker } from "./ForYou";
-import { FREE_LIMIT, FREE_VIEWS_EVENT, freeExhausted } from "../services/freeViews";
+import { ACCOUNT_FEATURES, FREE_LIMIT, useWallUp, type AccountFeature } from "../services/freeViews";
 import { setPersonDetails, track } from "../services/analytics";
 import { Modal, ModalHeader, Notice } from "./ui";
 import AuthForm from "./AuthForm";
@@ -85,18 +86,34 @@ export function RegisterSteps({
   onDone,
   onSignIn,
   onStarted,
+  onTyping,
+  onCreated,
+  startAt = 1,
 }: {
   onDone: () => void;
   onSignIn: () => void;
-  /** Called once the account exists (after step 1), so the dialog stays open for steps 2 and 3. */
+  /** Called just before the account is made (step 1), so the dialog stays open for steps 2 and 3. */
   onStarted: () => void;
+  /** Called once, when the person first types in step 1. */
+  onTyping?: () => void;
+  /** Called once the account exists. */
+  onCreated?: () => void;
+  /** 2 when a signed-in reader comes back to finish the details they skipped. */
+  startAt?: 1 | 2;
 }) {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(startAt);
+  const typed = useRef(false);
   const [v, setV] = useState({ email: "", password: "", full_name: "", phone_number: "", company: "", designation: "" });
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const set = (k: keyof typeof v) => (val: string) => setV((s) => ({ ...s, [k]: val }));
+  const set = (k: keyof typeof v) => (val: string) => {
+    if (!typed.current && (k === "email" || k === "password")) {
+      typed.current = true;
+      onTyping?.();
+    }
+    setV((s) => ({ ...s, [k]: val }));
+  };
   // Step 3: asked only when the company name is not one we recognise (owner, 2026-11-28).
   const [kinds, setKinds] = useState<InstitutionKind[] | null>(null);
   const [kind, setKind] = useState<string | null>(null);
@@ -124,7 +141,7 @@ export function RegisterSteps({
       return run(async () => {
         onStarted();
         await quickRegister({ email, password: v.password });
-        track("signed_up");
+        onCreated?.();
         setStep(2);
       });
     }
@@ -213,6 +230,18 @@ export function RegisterSteps({
       <button type="submit" disabled={loading} className="btn-primary w-full justify-center">
         {loading ? "Saving..." : step === 1 ? "Create free account" : step === 2 ? "Continue" : "Finish"}
       </button>
+      {step > 1 && (
+        <button
+          type="button"
+          onClick={() => {
+            track("signup_details_skipped", { step });
+            onDone();
+          }}
+          className="w-full text-center text-[13.5px] font-semibold text-ink-3 hover:text-ink"
+        >
+          Skip for now
+        </button>
+      )}
       {step === 1 && (
         <p className="text-center text-[13.5px] text-ink-3">
           Already registered?{" "}
@@ -225,89 +254,118 @@ export function RegisterSteps({
   );
 }
 
+type View = "register" | "signin" | "details";
+type Source = "wall" | "feature" | "header";
+
 /**
- * Visitors read freely for their first week, then up to FREE_LIMIT circulars (services/freeViews.ts). After
- * that, any click opens this dialog. The header buttons and "Register to ..." prompts open it at any time.
+ * The one Register / Sign in dialog. It opens three ways:
+ * - the wall: a visitor opens one circular more than FREE_LIMIT allows (services/freeViews.ts). It cannot be closed
+ *   into reading; Sign in and the circular list stay reachable.
+ * - a feature that needs an account (openRegister("register", feature)).
+ * - the header buttons, and "Finish your details" in the account dialog (openRegister("details")).
+ * Signing in or making the account (step 1) unlocks the page behind at once; steps 2 and 3 can be skipped.
  */
 export default function RegisterGate({ signedIn }: { signedIn: boolean }) {
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<"register" | "signin">("register");
-  const [exhausted, setExhausted] = useState(false);
+  const [view, setView] = useState<View>("register");
+  const [reason, setReason] = useState<AccountFeature | null>(null);
+  const [source, setSource] = useState<Source>("header");
   const [inSteps, setInSteps] = useState(false);
+  const wallUp = useWallUp();
+  const wall = wallUp && !signedIn;
+  const sourceRef = useRef<Source>("header");
+  sourceRef.current = source;
 
   useEffect(() => {
     const show = (e: Event) => {
-      setView((e as CustomEvent).detail === "signin" ? "signin" : "register");
+      const d = (e as CustomEvent).detail;
+      const v: View = (typeof d === "string" ? d : d?.view) || "register";
+      const r = typeof d === "object" && d?.reason && d.reason in ACCOUNT_FEATURES ? (d.reason as AccountFeature) : null;
+      setView(v);
+      setReason(r);
+      setSource(r ? "feature" : "header");
+      if (r) track("gate_shown", { gate: "feature", feature: r, path: window.location.pathname });
       setOpen(true);
     };
-    const sync = () => setExhausted(freeExhausted());
-    sync();
     window.addEventListener(OPEN_REGISTER_EVENT, show);
-    window.addEventListener(FREE_VIEWS_EVENT, sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener(OPEN_REGISTER_EVENT, show);
-      window.removeEventListener(FREE_VIEWS_EVENT, sync);
-      window.removeEventListener("storage", sync);
-    };
+    return () => window.removeEventListener(OPEN_REGISTER_EVENT, show);
   }, []);
 
   useEffect(() => {
-    if (signedIn) {
-      // Mid sign-up the account already exists after step 1: keep the dialog open for steps 2 and 3.
-      if (!inSteps) setOpen(false);
-      return;
-    }
-    if (!exhausted) return;
-    // Free circulars used up: every click asks to register. Capture phase runs before links and React handlers.
-    const gate = (e: Event) => {
-      const t = e.target as Element | null;
-      if (!t || typeof t.closest !== "function") return;
-      if (t.closest('[role="dialog"], [data-free-click]')) return;
-      e.preventDefault();
-      e.stopPropagation();
-      (document.activeElement as HTMLElement | null)?.blur?.();
-      setView("register");
-      setOpen(true);
-    };
-    document.addEventListener("click", gate, true);
-    document.addEventListener("submit", gate, true);
-    document.addEventListener("auxclick", gate, true);
-    return () => {
-      document.removeEventListener("click", gate, true);
-      document.removeEventListener("submit", gate, true);
-      document.removeEventListener("auxclick", gate, true);
-    };
-  }, [signedIn, exhausted, inSteps]);
+    if (!wall) return;
+    setView((v) => (v === "signin" ? v : "register"));
+    setReason(null);
+    setSource("wall");
+    setOpen(true);
+    track("gate_shown", { gate: "wall", path: window.location.pathname });
+  }, [wall]);
+
+  useEffect(() => {
+    // Signed in (or the account was just made): the page unlocks at once. Mid sign-up the dialog stays for steps 2 and 3.
+    if (signedIn && !inSteps && view !== "details") setOpen(false);
+  }, [signedIn, inSteps, view]);
 
   const done = () => {
     setInSteps(false);
     setOpen(false);
   };
+  const close = wall ? undefined : () => setOpen(false);
+  const fromGate = source !== "header";
+  const props = { source, ...(reason ? { feature: reason } : {}) };
+
+  const ready = inSteps && signedIn;
+  const title = view === "details" ? "Finish your details" : ready ? "Your account is ready" : wall ? "Register free to keep reading" : "Register free";
+  const subtitle =
+    view === "details"
+      ? "Your name, phone and company. It takes 20 seconds."
+      : ready
+        ? "The page behind is open now. Add a few details, or skip for now."
+        : wall
+        ? `You have read ${FREE_LIMIT} circulars free. Register to read every circular. It takes 20 seconds.`
+        : reason
+          ? `Register free to ${ACCOUNT_FEATURES[reason]}. It takes 20 seconds.`
+          : "Every Bangladesh Bank circular, with summaries, search and alerts. It takes 20 seconds.";
 
   return (
-    <Modal open={open} onClose={done} labelledBy="register-title" width="max-w-md">
-      {view === "register" ? (
+    <Modal open={open || wall} onClose={close ?? (() => undefined)} labelledBy="register-title" width="max-w-md">
+      {view === "signin" ? (
         <>
-          <ModalHeader
-            id="register-title"
-            title="Register now"
-            subtitle={
-              exhausted
-                ? `You have read your ${FREE_LIMIT} free circulars. Register free to keep reading.`
-                : "Free access to every Bangladesh Bank circular, with summaries, search and alerts."
-            }
-            onClose={() => setOpen(false)}
-          />
+          <ModalHeader id="register-title" title="Sign in" subtitle="Use the email and password you registered with." onClose={close} />
           <div className="px-5 py-5">
-            <RegisterSteps onDone={done} onSignIn={() => setView("signin")} onStarted={() => setInSteps(true)} />
+            <AuthForm
+              mode="signin"
+              onModeChange={() => setView("register")}
+              onDone={() => {
+                if (fromGate) track("gate_signin_completed", props);
+                done();
+              }}
+            />
           </div>
         </>
       ) : (
         <>
-          <ModalHeader id="register-title" title="Sign in" subtitle="Use the email and password you registered with." onClose={() => setOpen(false)} />
+          <ModalHeader id="register-title" title={title} subtitle={subtitle} onClose={inSteps ? done : close} />
           <div className="px-5 py-5">
-            <AuthForm mode="signin" onModeChange={() => setView("register")} onDone={done} />
+            <RegisterSteps
+              key={view}
+              startAt={view === "details" ? 2 : 1}
+              onDone={done}
+              onSignIn={() => setView("signin")}
+              onStarted={() => setInSteps(true)}
+              onTyping={() => track(fromGate ? "gate_signup_started" : "signup_started", props)}
+              onCreated={() => {
+                track("signed_up", props);
+                if (fromGate) track("gate_signup_completed", props);
+              }}
+            />
+            {wall && (
+              <p className="mt-4 border-t border-line pt-3 text-center text-[13px] text-ink-3">
+                Not now?{" "}
+                <Link href="/circulars" onClick={() => setOpen(false)} className="font-semibold text-accent hover:underline">
+                  Browse the circular list
+                </Link>
+              </p>
+            )}
           </div>
         </>
       )}
