@@ -4,6 +4,9 @@
   requirements and dates, source pages, PDF, email, assign, read later and lists need an account at once. The rule
   lives only in `frontend/services/freeViews.ts` (the 24 Nov "7 days open, then 5 more" rule and the older
   "full-page sign-in" note below are out of date). Public circular page: `components/seo/MeteredBody.tsx`.
+- Visitors always see what is left: a countdown card on each circular (amber on the last free one), a pill in the
+  header ("2 free circulars left" ... "Free limit reached") and a "Free limit reached" box in Register / Sign in
+  (`components/FreeMeter.tsx`, `useFreeLeft` in `freeViews.ts`). Live since commit 0074855.
 - Sign-up step 1 (email + password) is the only blocking step; 2 and 3 can be skipped.
 - Watch in PostHog: `gate_shown`, `gate_signup_started`, `gate_signup_completed`, `gate_signin_completed`, `signed_up`.
 
