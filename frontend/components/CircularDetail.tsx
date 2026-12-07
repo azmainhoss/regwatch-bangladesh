@@ -22,6 +22,7 @@ import {
   getStoredUser,
 } from "@/services/api";
 import { FREE_LIMIT, useCircularMeter, type AccountFeature } from "@/services/freeViews";
+import { FreeMeter } from "./FreeMeter";
 import StatusBadge, { AwaitingReviewTag, InForceBadge, PrivateTag, Tag } from "./StatusBadge";
 import CompareButtons from "./CompareButtons";
 import { loadStatus, inForceOf, useRelState } from "@/services/relationshipsStore";
@@ -612,19 +613,7 @@ export default function CircularDetail(props: Props) {
       </>
     );
 
-  const freeBar = !currentUser && freeOk && meter.metered ? (
-    <div data-free-click data-testid="free-bar" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-panel bg-accent-soft px-4 py-2.5">
-      <p className="text-[14px] text-ink-2">
-        {left > 0
-          ? `You can read ${left} more circular${left === 1 ? "" : "s"} free.`
-          : "This was your last free circular."}{" "}
-        Register free to read every circular.
-      </p>
-      <button type="button" onClick={() => openRegister("register")} className="btn-primary h-8 px-3 text-[13px]">
-        Register
-      </button>
-    </div>
-  ) : null;
+  const freeBar = !currentUser && freeOk && meter.metered ? <FreeMeter left={left} className="mb-4" /> : null;
 
   // The mind map's branches: drawn inline above the sections and in the larger view.
   const branches = buildBranches(doc, shownOf, entityLabel);

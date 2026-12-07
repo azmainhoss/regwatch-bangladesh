@@ -145,3 +145,26 @@ export function useCircularMeter(docId: string | null | undefined, signedIn: boo
   }, [docId, signedIn, exempt]);
   return state;
 }
+
+/**
+ * How many free circulars this visitor has left, kept live across the page (header, dialogs). null when nothing is
+ * metered: signed in, a crawler, or before the browser has read the count.
+ */
+export function useFreeLeft(signedIn: boolean): number | null {
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    if (signedIn || getStoredUser() || isCrawler()) {
+      setLeft(null);
+      return;
+    }
+    const sync = () => setLeft(freeLeft());
+    sync();
+    window.addEventListener(FREE_VIEWS_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(FREE_VIEWS_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, [signedIn]);
+  return left;
+}

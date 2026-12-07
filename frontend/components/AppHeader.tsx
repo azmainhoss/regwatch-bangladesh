@@ -9,6 +9,8 @@ import AccountModal from "./AccountModal";
 import BellButton from "./alerts/BellButton";
 import { startAlertsSync } from "../services/alertsStore";
 import { AUTH_CHANGED_EVENT, AuthUser, fetchCurrentUser, getStoredUser, openRegister } from "../services/api";
+import { useFreeLeft } from "../services/freeViews";
+import { FreeChip } from "./FreeMeter";
 
 export const SEARCH_INPUT_ID = "circular-search";
 
@@ -68,6 +70,7 @@ export default function AppHeader() {
   ].filter((n) => n.show);
 
   // A reader who skipped the name step is shown by the start of their email.
+  const freeLeftNow = useFreeLeft(!!currentUser);
   const shownName = currentUser ? currentUser.full_name?.trim() || currentUser.email.split("@")[0] : "";
   const initials = shownName
     .split(/\s+/)
@@ -138,6 +141,7 @@ export default function AppHeader() {
               </button>
             ) : (
               <>
+                {freeLeftNow !== null && <FreeChip left={freeLeftNow} />}
                 <button
                   type="button"
                   data-free-click

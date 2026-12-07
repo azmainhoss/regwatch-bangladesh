@@ -5,6 +5,17 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 7 December 2026: the free-circular count is hard to miss
+
+- **On every circular a visitor opens:** a large card with the number left, one bar per free circular and a Register
+  button: "1 free circular left / You have read 1 of 2". On the last free one it turns amber: "This is your last free
+  circular / The next circular you open needs a free account" (`components/FreeMeter.tsx`, reader and public page).
+- **In the header on every page, for visitors:** "2 free circulars left", then amber "1 free circular left", then
+  "Free limit reached" (shorter on phones). It opens Register.
+- **In Register and Sign in:** once the limit is used up, an amber "Free limit reached" box says "You have read 2 of 2
+  free circulars on this device. Register free to keep reading every circular. No card, no payment." Before that,
+  Register shows "Without an account you have N of 2 free circulars left."
+
 ## 7 December 2026: FEPD-2 Circular No. 13 analysed
 
 - New circular: every Authorized Dealer sets up a dedicated hotline / contact number for inward wage remittance

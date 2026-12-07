@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Lock } from "lucide-react";
 import { AUTH_CHANGED_EVENT, getStoredUser, openRegister } from "@/services/api";
 import { FREE_LIMIT, useCircularMeter } from "@/services/freeViews";
+import { FreeMeter } from "@/components/FreeMeter";
 
 /**
  * The body of a public circular page. The server renders it in full for everyone, search engines included. In the
@@ -27,17 +28,7 @@ export default function MeteredBody({ docId, children }: { docId: string; childr
 
   return (
     <>
-      {meter.metered && meter.ok && (
-        <div data-testid="free-bar" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-panel bg-accent-soft px-4 py-2.5">
-          <p className="text-[14px] text-ink-2">
-            {meter.left > 0 ? `You can read ${meter.left} more circular${meter.left === 1 ? "" : "s"} free.` : "This was your last free circular."}{" "}
-            Register free to read every circular.
-          </p>
-          <button type="button" onClick={() => openRegister("register")} className="btn-primary h-8 px-3 text-[13px]">
-            Register
-          </button>
-        </div>
-      )}
+      {meter.metered && meter.ok && <FreeMeter left={meter.left} className="mt-6" />}
       <div className="metered-body relative">
         <div
           aria-hidden={locked || undefined}

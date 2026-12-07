@@ -6,7 +6,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { OPEN_REGISTER_EVENT, quickRegister, updateMyProfile } from "../services/api";
 import { fetchKinds, guessInstitution, saveInstitution, type InstitutionKind } from "../services/audienceApi";
 import { InstitutionPicker } from "./ForYou";
-import { ACCOUNT_FEATURES, FREE_LIMIT, useWallUp, type AccountFeature } from "../services/freeViews";
+import { ACCOUNT_FEATURES, FREE_LIMIT, useFreeLeft, useWallUp, type AccountFeature } from "../services/freeViews";
 import { setPersonDetails, track } from "../services/analytics";
 import { Modal, ModalHeader, Notice } from "./ui";
 import AuthForm from "./AuthForm";
@@ -273,6 +273,7 @@ export default function RegisterGate({ signedIn }: { signedIn: boolean }) {
   const [inSteps, setInSteps] = useState(false);
   const wallUp = useWallUp();
   const wall = wallUp && !signedIn;
+  const freeLeftNow = useFreeLeft(signedIn);
   const sourceRef = useRef<Source>("header");
   sourceRef.current = source;
 
@@ -314,6 +315,28 @@ export default function RegisterGate({ signedIn }: { signedIn: boolean }) {
   const props = { source, ...(reason ? { feature: reason } : {}) };
 
   const ready = inSteps && signedIn;
+  // Visitors see where they stand on the free circulars: a loud banner once the limit is reached, a quiet line before.
+  const limitReached = !signedIn && !inSteps && (wall || freeLeftNow === 0);
+  const freeStatus =
+    view === "details" || inSteps || signedIn || freeLeftNow === null ? null : limitReached ? (
+      <div role="alert" data-testid="limit-banner" className="mb-4 rounded-panel border-2 border-warn bg-warn-soft px-4 py-3">
+        <p className="text-[16px] font-bold text-warn">Free limit reached</p>
+        <p className="mt-0.5 text-[14px] leading-relaxed text-ink">
+          You have read {FREE_LIMIT} of {FREE_LIMIT} free circulars on this device. Register free to keep reading every
+          circular. No card, no payment.
+        </p>
+        <div className="mt-2 flex gap-1.5" aria-hidden>
+          {Array.from({ length: FREE_LIMIT }, (_, i) => (
+            <span key={i} className="h-2 w-8 rounded-full bg-warn" />
+          ))}
+        </div>
+      </div>
+    ) : (
+      <p data-testid="free-left-line" className="mb-4 rounded-panel bg-accent-soft px-3 py-2 text-[14px] text-ink-2">
+        Without an account you have <span className="font-semibold text-accent">{freeLeftNow} of {FREE_LIMIT}</span> free
+        circulars left.
+      </p>
+    );
   const title = view === "details" ? "Finish your details" : ready ? "Your account is ready" : wall ? "Register free to keep reading" : "Register free";
   const subtitle =
     view === "details"
@@ -321,7 +344,7 @@ export default function RegisterGate({ signedIn }: { signedIn: boolean }) {
       : ready
         ? "The page behind is open now. Add a few details, or skip for now."
         : wall
-        ? `You have read ${FREE_LIMIT} circulars free. Register to read every circular. It takes 20 seconds.`
+        ? "One step: your email and a password. It takes 20 seconds."
         : reason
           ? `Register free to ${ACCOUNT_FEATURES[reason]}. It takes 20 seconds.`
           : "Every Bangladesh Bank circular, with summaries, search and alerts. It takes 20 seconds.";
@@ -332,6 +355,7 @@ export default function RegisterGate({ signedIn }: { signedIn: boolean }) {
         <>
           <ModalHeader id="register-title" title="Sign in" subtitle="Use the email and password you registered with." onClose={close} />
           <div className="px-5 py-5">
+            {limitReached && freeStatus}
             <AuthForm
               mode="signin"
               onModeChange={() => setView("register")}
@@ -346,6 +370,7 @@ export default function RegisterGate({ signedIn }: { signedIn: boolean }) {
         <>
           <ModalHeader id="register-title" title={title} subtitle={subtitle} onClose={inSteps ? done : close} />
           <div className="px-5 py-5">
+            {freeStatus}
             <RegisterSteps
               key={view}
               startAt={view === "details" ? 2 : 1}
