@@ -5,6 +5,15 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 7 December 2026: FEPD-1 Circular Letter No. 26 analysed
+
+- New circular (the USD 300 per-transaction limit for online card payments in FEPD-1 Circular No. 40/2026 covers
+  only the purchases in its paragraph 2(20); card payments with their own facilities, such as education fees, visa
+  fees, air tickets, freelancer IT costs, travel abroad and ERQ / RFCD balances, are not capped by it): 16 duties
+  and permissions, all 29 points passed the checks, shows as Ready. Recorded as clarifying FEPD-1 Circular No. 40.
+- The first upload had 5 points held back by the checks for loose wording on our side (a number or a "must not"
+  the quoted sentences did not carry); they were reworded and the analysis replaced.
+
 ## 7 December 2026: Android app 1.1.1, same register rule as the website
 
 - **Two free circulars in the app too.** Without an account the app opens 2 circulars in full (counted once per
