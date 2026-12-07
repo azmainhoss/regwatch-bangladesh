@@ -5,6 +5,12 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 7 December 2026: FEPD-2 Circular No. 13 analysed
+
+- New circular: every Authorized Dealer sets up a dedicated hotline / contact number for inward wage remittance
+  complaints, shows it prominently on its website, sends it to FEPD-2 by 31 December 2026, keeps it working and
+  resolves complaints on time. 5 duties, all 16 points passed the checks, shows as Ready.
+
 ## 7 December 2026: FEPD-1 Circular Letter No. 26 analysed
 
 - New circular (the USD 300 per-transaction limit for online card payments in FEPD-1 Circular No. 40/2026 covers
