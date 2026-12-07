@@ -65,6 +65,7 @@ import com.amarcircular.app.data.Answer
 import com.amarcircular.app.data.ApiError
 import com.amarcircular.app.ui.AppModel
 import com.amarcircular.app.ui.Nav
+import com.amarcircular.app.ui.components.RegisterState
 import com.amarcircular.app.ui.components.EmptyState
 import com.amarcircular.app.ui.shortRef
 import kotlinx.coroutines.launch
@@ -101,8 +102,9 @@ fun AskScreen(model: AppModel, go: Nav, docId: String?, ref: String?, initial: S
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         )
         if (!signedIn) {
-            EmptyState(Icons.Outlined.Lock, "Sign in to ask", "Answers come from the circulars, with the page each one is from.",
-                "Sign in", { go.auth("signin") })
+            RegisterState(Icons.Outlined.Lock, "Register free to ask",
+                "Ask questions about the circulars and get answers with the page each quote is on. It takes 20 seconds.",
+                onRegister = { go.needAccount("ask") }, onSignIn = { go.auth("signin") })
             return@Column
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

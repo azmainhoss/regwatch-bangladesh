@@ -111,19 +111,22 @@ class Api(private val token: () -> String?) {
         call("POST", "/auth/login", body = buildJsonObject { put("email", email); put("password", password) }),
     )
 
-    suspend fun register(email: String, password: String, name: String): TokenResponse = json.decodeFromString(
+    /** Step 1 of sign-up: the account is made from email and password alone (name and details come later). */
+    suspend fun register(email: String, password: String): TokenResponse = json.decodeFromString(
         call("POST", "/auth/quick-register", body = buildJsonObject {
-            put("email", email); put("password", password); put("full_name", name)
+            put("email", email); put("password", password)
         }),
     )
 
-    suspend fun updateProfile(phone: String?, company: String?, designation: String?) {
+    /** Sign-up step 2, or "Finish your details" later: only the fields filled in are sent. */
+    suspend fun updateProfile(name: String?, phone: String?, company: String?, designation: String?): User = json.decodeFromString(
         call("PATCH", "/auth/me/profile", body = buildJsonObject {
+            name?.takeIf { it.isNotBlank() }?.let { put("full_name", it) }
             phone?.takeIf { it.isNotBlank() }?.let { put("phone_number", it) }
             company?.takeIf { it.isNotBlank() }?.let { put("company", it) }
             designation?.takeIf { it.isNotBlank() }?.let { put("designation", it) }
-        })
-    }
+        }),
+    )
 
     suspend fun resetPassword(email: String) {
         call("POST", "/auth/password-reset/request", body = buildJsonObject { put("email", email) })

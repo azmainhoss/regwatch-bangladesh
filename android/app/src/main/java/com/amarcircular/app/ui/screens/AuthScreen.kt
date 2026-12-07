@@ -68,18 +68,27 @@ import com.amarcircular.app.data.ApiError
 import com.amarcircular.app.ui.AppModel
 import com.amarcircular.app.ui.LocalSnack
 import com.amarcircular.app.ui.Nav
+import com.amarcircular.app.ui.components.ACCOUNT_FEATURES
 import com.amarcircular.app.ui.components.Illustration
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
-/** Sign in, or create an account in two short steps (email and password, then phone and company, which can be skipped). */
+/**
+ * Sign in, or create an account. Sign-up step 1 is email and password only; the account exists after it and every
+ * locked screen opens at once. Step 2 (name, phone, company, designation) can be skipped and finished later from
+ * Profile ("Finish your details", mode "details"). [why] names the feature that sent the reader here.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AuthScreen(model: AppModel, go: Nav, startMode: String) {
+fun AuthScreen(model: AppModel, go: Nav, startMode: String, why: String = "") {
     var mode by rememberSaveable { mutableStateOf(startMode) } // signin | register | details
-    var name by rememberSaveable { mutableStateOf("") }
+    // True once the account was made on this screen (step 2 then says the account is ready).
+    var justMade by rememberSaveable { mutableStateOf(false) }
+    val me by model.me.collectAsStateWithLifecycle()
+    var name by rememberSaveable { mutableStateOf(me?.full_name.orEmpty()) }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
-    var phone by rememberSaveable { mutableStateOf("") }
+    var phone by rememberSaveable { mutableStateOf(me?.phone_number.orEmpty()) }
     var company by rememberSaveable { mutableStateOf("") }
     var designation by rememberSaveable { mutableStateOf("") }
     var show by rememberSaveable { mutableStateOf(false) }
@@ -88,6 +97,12 @@ fun AuthScreen(model: AppModel, go: Nav, startMode: String) {
     val scope = rememberCoroutineScope()
     val snack = LocalSnack.current
 
+    fun leaveDetails(saved: Boolean) {
+        go.back()
+        // New accounts pick their institution type next, unless it is already set.
+        if (justMade && saved && model.audience.value?.institution_type == null) go.institution()
+    }
+
     fun submit() {
         if (busy) return
         error = null
@@ -95,21 +110,18 @@ fun AuthScreen(model: AppModel, go: Nav, startMode: String) {
         when (mode) {
             "signin" -> if (e.isBlank() || password.isBlank()) { error = "Enter your email and password."; return }
             "register" -> {
-                if (name.isBlank()) { error = "Enter your name."; return }
                 if (!e.contains('@')) { error = "Enter a valid email."; return }
                 if (password.length < 8) { error = "Use at least 8 characters for the password."; return }
             }
+            "details" -> if (listOf(name, phone, company, designation).all { it.isBlank() }) { leaveDetails(false); return }
         }
         busy = true
         scope.launch {
             try {
                 when (mode) {
                     "signin" -> { model.signedIn(signIn(model.api, e, password)); go.back() }
-                    "register" -> { model.signedIn(model.api.register(e, password, name.trim())); mode = "details" }
-                    "details" -> {
-                        model.api.updateProfile(phone.trim(), company.trim(), designation.trim())
-                        go.back(); go.institution()
-                    }
+                    "register" -> { model.signedIn(model.api.register(e, password)); justMade = true; mode = "details" }
+                    "details" -> { model.saveDetails(name, phone, company, designation); leaveDetails(true) }
                 }
             } catch (x: ApiError) {
                 error = when {
@@ -133,13 +145,21 @@ fun AuthScreen(model: AppModel, go: Nav, startMode: String) {
         ) {
             Illustration(if (mode == "details") Icons.Outlined.WavingHand else Icons.Outlined.Key, size = 120.dp)
             Text(
-                when (mode) { "signin" -> "Welcome back"; "register" -> "Create your free account"; else -> "A little about you" },
+                when (mode) {
+                    "signin" -> "Welcome back"; "register" -> "Register free"
+                    else -> if (justMade) "Your account is ready" else "Finish your details"
+                },
                 style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
             )
-            if (mode == "details") Text("Helps us show what applies to you. You can skip this.",
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            val sub = when (mode) {
+                "signin" -> null
+                "register" -> ACCOUNT_FEATURES[why]?.let { "Register free to $it. It takes 20 seconds." }
+                    ?: "Every Bangladesh Bank circular, with summaries, search and alerts. It takes 20 seconds."
+                else -> if (justMade) "Everything is open now. Add a few details, or skip for now."
+                    else "Your name, phone and company. It takes 20 seconds."
+            }
+            sub?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
             Spacer(Modifier.height(4.dp))
-            if (mode == "register") Field(name, { name = it }, "Full name", Icons.Outlined.Person)
             if (mode != "details") {
                 Field(email, { email = it.replace("\n", "") }, "Email", Icons.Outlined.Email, KeyboardType.Email, ContentType.Username + ContentType.EmailAddress)
                 val digitColor = MaterialTheme.colorScheme.primary
@@ -166,6 +186,7 @@ fun AuthScreen(model: AppModel, go: Nav, startMode: String) {
                     supportingText = if (mode == "register") ({ Text("At least 8 characters") }) else null,
                 )
             } else {
+                Field(name, { name = it }, "Full name", Icons.Outlined.Person)
                 Field(phone, { phone = it }, "Phone", Icons.Outlined.Phone, KeyboardType.Phone)
                 Field(company, { company = it }, "Company", Icons.Outlined.Business)
                 Field(designation, { designation = it }, "Designation", Icons.Outlined.Badge)
@@ -173,7 +194,7 @@ fun AuthScreen(model: AppModel, go: Nav, startMode: String) {
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center) }
             Button(onClick = { submit() }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                else Text(when (mode) { "signin" -> "Sign in"; "register" -> "Create account"; else -> "Continue" })
+                else Text(when (mode) { "signin" -> "Sign in"; "register" -> "Create free account"; else -> "Save" })
             }
             when (mode) {
                 "signin" -> {
@@ -187,7 +208,7 @@ fun AuthScreen(model: AppModel, go: Nav, startMode: String) {
                     TextButton(onClick = { error = null; mode = "register" }) { Text("New here? Create an account") }
                 }
                 "register" -> TextButton(onClick = { error = null; mode = "signin" }) { Text("Have an account? Sign in") }
-                else -> TextButton(onClick = { go.back(); go.institution() }) { Text("Skip") }
+                else -> TextButton(onClick = { leaveDetails(false) }) { Text("Skip for now") }
             }
             Spacer(Modifier.height(24.dp))
         }

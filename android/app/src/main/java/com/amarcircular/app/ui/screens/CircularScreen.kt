@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,6 +77,9 @@ import com.amarcircular.app.ui.LocalStatus
 import com.amarcircular.app.ui.Nav
 import com.amarcircular.app.ui.components.DeptBadge
 import com.amarcircular.app.ui.components.ErrorState
+import com.amarcircular.app.ui.components.FreeBar
+import com.amarcircular.app.ui.components.LockCard
+import com.amarcircular.app.ui.components.RegisterWall
 import com.amarcircular.app.ui.components.ReadyMark
 import com.amarcircular.app.ui.components.forceLook
 import com.amarcircular.app.ui.components.isReady
@@ -98,6 +102,11 @@ fun CircularScreen(model: AppModel, go: Nav, id: String) {
     val snack = LocalSnack.current
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
+    val st = settings ?: return
+    val signedIn = st.token != null
+    // Visitors: AppModel.FREE_LIMIT circulars in full, then the Register wall. Read from shared state, so signing in
+    // or registering from the wall opens this circular the moment the reader comes back.
+    val canRead = model.canRead(st, id)
 
     LaunchedEffect(id, retry) {
         error = null
@@ -105,6 +114,8 @@ fun CircularScreen(model: AppModel, go: Nav, id: String) {
     }
 
     val l = loaded
+    // Counted once it has opened in full; re-opening one already counted is free.
+    LaunchedEffect(id, signedIn, l != null, canRead) { if (!signedIn && l != null && canRead) model.countFreeView(id) }
     val ref = l?.doc?.reference_number
     val webUrl = l?.circular?.path?.takeIf { it.isNotBlank() }?.let { BuildConfig.WEB_BASE + it }
 
@@ -113,10 +124,10 @@ fun CircularScreen(model: AppModel, go: Nav, id: String) {
             title = {},
             navigationIcon = { IconButton(onClick = { go.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             actions = {
-                if (l != null) {
+                if (l != null && canRead) {
                     val isSaved = id in saved
                     IconButton(onClick = {
-                        if (settings?.token == null) { go.auth("signin"); return@IconButton }
+                        if (!signedIn) { go.needAccount("read_later"); return@IconButton }
                         scope.launch {
                             val ok = model.toggleSave(id)
                             snack.currentSnackbarData?.dismiss()
@@ -139,6 +150,7 @@ fun CircularScreen(model: AppModel, go: Nav, id: String) {
                                 leadingIcon = { Icon(Icons.Outlined.PictureAsPdf, null) },
                                 onClick = {
                                     menu = false
+                                    if (!signedIn) { go.needAccount("pdf"); return@DropdownMenuItem }
                                     val url = l.doc.source_url ?: model.api.pdf(id)
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                 },
@@ -156,14 +168,22 @@ fun CircularScreen(model: AppModel, go: Nav, id: String) {
         )
 
         when {
+            !canRead -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+                if (l != null) Header(l, showPills = false)
+                RegisterWall(
+                    onRegister = { go.auth("register") }, onSignIn = { go.auth("signin") }, onBack = { go.back() },
+                )
+            }
             l == null && error != null -> ErrorState(error!!, onRetry = { retry++ })
             l == null -> Box(Modifier.fillMaxSize()) { DetailSkeleton() }
             else -> {
                 val sections = sectionsOf(l)
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
                     Header(l)
+                    if (!signedIn) FreeBar(model.freeLeft(st), onRegister = { go.auth("register") }, Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp))
                     Spacer(Modifier.height(8.dp))
-                    MindMap(l, sections) { go.section(id, it) }
+                    if (signedIn) MindMap(l, sections) { go.section(id, it) }
+                    else PartsList(l, sections, onOpen = { go.section(id, it) }, onLocked = { go.needAccount(it) })
                     l.circular?.summary?.firstOrNull()?.let { first ->
                         Surface(
                             shape = MaterialTheme.shapes.medium,
@@ -180,7 +200,7 @@ fun CircularScreen(model: AppModel, go: Nav, id: String) {
                     }
                     Spacer(Modifier.height(16.dp))
                     FilledTonalButton(
-                        onClick = { go.ask(id, ref) },
+                        onClick = { if (signedIn) go.ask(id, ref) else go.needAccount("ask") },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(52.dp),
                     ) {
                         Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(20.dp))
@@ -193,8 +213,46 @@ fun CircularScreen(model: AppModel, go: Nav, id: String) {
     }
 }
 
+/**
+ * What a visitor sees in place of the mind map: the parts of the circular as rows. The ones that need an account
+ * (dates and the source pages) carry a lock and open Register; a note says the mind map needs an account too.
+ */
 @Composable
-private fun Header(l: Loaded) {
+private fun PartsList(l: Loaded, sections: List<Section>, onOpen: (String) -> Unit, onLocked: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
+            Column {
+                sections.forEach { s ->
+                    val lockedAs = lockedFeature(s.key)
+                    val count = s.points?.size ?: if (s.key == "pages") pageCount(l) else 0
+                    Row(
+                        Modifier.fillMaxWidth().clickable { if (lockedAs != null) onLocked(lockedAs) else onOpen(s.key) }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(s.icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(14.dp))
+                        Text(partName(s), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        if (lockedAs != null) Icon(Icons.Outlined.Lock, "Needs an account", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        else if (count > 0) Text("$count", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        LockCard("Register free to see the whole circular as one mind map. It takes 20 seconds.", onRegister = { onLocked("mind_map") })
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+private fun partName(s: Section) = when (s.key) {
+    "summary" -> "Gist"; "requirements" -> "What to do"; "dates" -> "Key dates"; "who" -> "Who it applies to"
+    "changes" -> "What has changed"; "exemptions" -> "Exceptions"; "history" -> "History"; "pages" -> "Source pages"
+    else -> s.label
+}
+
+@Composable
+private fun Header(l: Loaded, showPills: Boolean = true) {
     val ref = l.doc.reference_number
     val force = forceLook(l.doc.in_force_status)
     Column(Modifier.padding(horizontal = 20.dp)) {
@@ -216,6 +274,7 @@ private fun Header(l: Loaded) {
             Spacer(Modifier.height(4.dp))
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (!showPills) return@Column
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (force != null) Pill(force.label, force.color) { Icon(force.icon, null, Modifier.size(15.dp), tint = force.color) }

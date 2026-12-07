@@ -76,7 +76,9 @@ import com.amarcircular.app.ui.Nav
 import com.amarcircular.app.ui.audienceName
 import com.amarcircular.app.ui.components.EmptyState
 import com.amarcircular.app.ui.components.ErrorState
+import com.amarcircular.app.ui.components.LockCard
 import com.amarcircular.app.ui.components.LockedState
+import com.amarcircular.app.ui.components.RegisterWall
 import com.amarcircular.app.ui.components.forceLook
 import com.amarcircular.app.ui.niceDate
 import com.amarcircular.app.ui.shortRef
@@ -93,6 +95,10 @@ fun SectionScreen(model: AppModel, go: Nav, id: String, start: String) {
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(id) { if (loaded == null) try { loaded = CircularCache.load(model.api, id) } catch (e: ApiError) { error = e.message } }
     val l = loaded
+    val st by model.settings.collectAsStateWithLifecycle()
+    val settingsNow = st ?: return
+    val signedIn = settingsNow.token != null
+    val canRead = model.canRead(settingsNow, id)
     Column(Modifier.fillMaxSize()) {
         val sectionsTop = remember(l) { l?.let { sectionsOf(it) }.orEmpty() }
         var current by remember { mutableStateOf(start) }
@@ -108,6 +114,10 @@ fun SectionScreen(model: AppModel, go: Nav, id: String, start: String) {
             navigationIcon = { IconButton(onClick = { go.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         )
+        if (!canRead) {
+            RegisterWall(onRegister = { go.auth("register") }, onSignIn = { go.auth("signin") }, onBack = { go.back() })
+            return@Column
+        }
         if (l == null) { error?.let { ErrorState(it, onRetry = {}) }; return@Column }
         val sections = remember(l) { sectionsOf(l) }
         val pager = rememberPagerState(initialPage = sections.indexOfFirst { it.key == start }.coerceAtLeast(0)) { sections.size }
@@ -127,22 +137,34 @@ fun SectionScreen(model: AppModel, go: Nav, id: String, start: String) {
         }
         HorizontalPager(pager, Modifier.fillMaxSize().navigationBarsPadding(), beyondViewportPageCount = 1, verticalAlignment = Alignment.Top) { page ->
             val s = sections[page]
-            when (s.key) {
-                "history" -> HistoryPage(model, go, id)
-                "pages" -> PagesPage(model, go, l)
-                "who" -> WhoPage(model, go, id, s.points.orEmpty(), l)
-                else -> PointsPage(s, l, go)
+            val locked = if (signedIn) null else lockedFeature(s.key)
+            when {
+                locked != null -> LockedPage(locked, go)
+                s.key == "history" -> HistoryPage(model, go, id)
+                s.key == "pages" -> PagesPage(model, go, l)
+                s.key == "who" -> WhoPage(model, go, id, s.points.orEmpty(), l, signedIn)
+                else -> PointsPage(s, l, go, signedIn)
             }
         }
     }
 }
 
+/** A part of the circular that needs an account (dates, source pages), for a visitor. */
 @Composable
-private fun PageChip(page: Int?, verified: Boolean, l: Loaded, go: Nav) {
+private fun LockedPage(feature: String, go: Nav) {
+    val text = when (feature) {
+        "dates" -> "Register free to see when this circular takes effect and every deadline in it. It takes 20 seconds."
+        else -> "Register free to open the source pages, with each point marked on the page it comes from. It takes 20 seconds."
+    }
+    Column(Modifier.fillMaxSize().padding(16.dp)) { LockCard(text, onRegister = { go.needAccount(feature) }) }
+}
+
+@Composable
+private fun PageChip(page: Int?, verified: Boolean, l: Loaded, go: Nav, signedIn: Boolean) {
     if (page == null) return
     val v = versionId(l) ?: return
     AssistChip(
-        onClick = { go.page(l.doc.id, v, page, pageCount(l)) },
+        onClick = { if (signedIn) go.page(l.doc.id, v, page, pageCount(l)) else go.needAccount("source_pages") },
         label = { Text("p. $page") },
         leadingIcon = {
             if (verified) Icon(Icons.Filled.CheckCircle, "Checked against the page", Modifier.size(16.dp), tint = LocalStatus.current.ok)
@@ -155,15 +177,26 @@ private fun PageChip(page: Int?, verified: Boolean, l: Loaded, go: Nav) {
 }
 
 @Composable
-private fun PointsPage(s: Section, l: Loaded, go: Nav) {
+private fun PointsPage(s: Section, l: Loaded, go: Nav, signedIn: Boolean) {
+    // Visitors see each requirement's heading only; the full text, its deadline and its page need an account.
+    val brief = !signedIn && s.key == "requirements"
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        itemsIndexed(s.points.orEmpty()) { i, p -> PointCard(s, i, p, l, go) }
+        if (brief) item {
+            LockCard(
+                "Register free to see each requirement in full: what to do, who must do it, the deadline and the page it comes from.",
+                onRegister = { go.needAccount("requirements") },
+            )
+        }
+        itemsIndexed(s.points.orEmpty()) { i, p -> PointCard(s, i, p, l, go, signedIn, brief) }
     }
 }
 
 @Composable
-private fun PointCard(s: Section, i: Int, p: Point, l: Loaded, go: Nav) {
-    val (head, body) = splitHeading(readableDates(p.text))
+private fun PointCard(s: Section, i: Int, p: Point, l: Loaded, go: Nav, signedIn: Boolean, brief: Boolean = false) {
+    val (head0, body0) = splitHeading(readableDates(p.text))
+    // Brief: the heading alone, or the first words of the point when it has no heading.
+    val head = if (brief) null else head0
+    val body = if (!brief) body0 else (head0 ?: body0.substringBefore(". ").let { if (it.length > 90) it.take(88).trimEnd() + "…" else it })
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp)) {
             Box(
@@ -182,15 +215,17 @@ private fun PointCard(s: Section, i: Int, p: Point, l: Loaded, go: Nav) {
                     },
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Spacer(Modifier.height(8.dp))
-                PageChip(p.page, p.verified, l, go)
+                if (!brief) {
+                    Spacer(Modifier.height(8.dp))
+                    PageChip(p.page, p.verified, l, go, signedIn)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun WhoPage(model: AppModel, go: Nav, id: String, points: List<Point>, l: Loaded) {
+private fun WhoPage(model: AppModel, go: Nav, id: String, points: List<Point>, l: Loaded, signedIn: Boolean) {
     val settings by model.settings.collectAsStateWithLifecycle()
     var flag by remember { mutableStateOf<Flag?>(null) }
     val scope = rememberCoroutineScope()
@@ -203,7 +238,7 @@ private fun WhoPage(model: AppModel, go: Nav, id: String, points: List<Point>, l
                     Icon(Icons.Outlined.Groups, null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(12.dp))
                     Text(audienceName(p.text), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    PageChip(p.page, p.verified, l, go)
+                    PageChip(p.page, p.verified, l, go, signedIn)
                 }
             }
         }
@@ -216,7 +251,7 @@ private fun WhoPage(model: AppModel, go: Nav, id: String, points: List<Point>, l
                     FilterChip(
                         selected = flag?.mark == v,
                         onClick = {
-                            if (settings?.token == null) { go.auth("signin"); return@FilterChip }
+                            if (settings?.token == null) { go.needAccount("for_you"); return@FilterChip }
                             scope.launch {
                                 try { flag = model.api.mark(id, if (flag?.mark == v) 0 else v) }
                                 catch (e: ApiError) { snack.showSnackbar(e.message ?: "Couldn't save that.") }

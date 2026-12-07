@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.BrightnessAuto
+import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Business
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
@@ -73,6 +74,7 @@ import kotlinx.coroutines.launch
 fun MeScreen(model: AppModel, go: Nav) {
     val s by model.settings.collectAsStateWithLifecycle()
     val audience by model.audience.collectAsStateWithLifecycle()
+    val me by model.me.collectAsStateWithLifecycle()
     val settings = s ?: return
     val context = LocalContext.current
     val snack = LocalSnack.current
@@ -102,8 +104,8 @@ fun MeScreen(model: AppModel, go: Nav) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Spacer(Modifier.height(20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = { go.auth("signin") }, Modifier.height(48.dp)) { Text("Sign in") }
-                    OutlinedButton(onClick = { go.auth("register") }, Modifier.height(48.dp)) { Text("Create account") }
+                    Button(onClick = { go.auth("register") }, Modifier.height(48.dp)) { Text("Register free") }
+                    OutlinedButton(onClick = { go.auth("signin") }, Modifier.height(48.dp)) { Text("Sign in") }
                 }
             }
         } else {
@@ -114,9 +116,13 @@ fun MeScreen(model: AppModel, go: Nav) {
                 }
                 Spacer(Modifier.width(16.dp))
                 Column {
-                    Text(settings.name ?: "Your account", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
+                    Text(settings.name?.takeIf { it.isNotBlank() } ?: settings.email?.substringBefore('@') ?: "Your account", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
                     Text(settings.email ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            }
+            // Sign-up details that were skipped (as on the website): shown until a phone number is saved.
+            if (me != null && me?.phone_number.isNullOrBlank()) {
+                Row_(Icons.Outlined.Badge, "Finish your details", "Your name, phone and company", onClick = { go.auth("details") })
             }
             Row_(Icons.Outlined.Business, "Institution type", audience?.institution_label ?: "Not set", onClick = { go.institution() })
         }

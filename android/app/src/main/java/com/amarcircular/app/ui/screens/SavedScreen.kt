@@ -31,6 +31,7 @@ import com.amarcircular.app.data.ApiError
 import com.amarcircular.app.data.Doc
 import com.amarcircular.app.ui.AppModel
 import com.amarcircular.app.ui.Nav
+import com.amarcircular.app.ui.components.RegisterState
 import com.amarcircular.app.ui.components.DocRow
 import com.amarcircular.app.ui.components.EmptyState
 import com.amarcircular.app.ui.components.ErrorState
@@ -58,8 +59,9 @@ fun SavedScreen(model: AppModel, go: Nav) {
         Text("Read later", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
             modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 8.dp))
         when {
-            !signedIn -> EmptyState(Icons.Outlined.Lock, "Keep circulars for later",
-                "Sign in to save circulars and find them on any device.", "Sign in", { go.auth("signin") })
+            !signedIn -> RegisterState(Icons.Outlined.Lock, "Keep circulars for later",
+                "Register free to save circulars and find them on any device. It takes 20 seconds.",
+                onRegister = { go.needAccount("read_later") }, onSignIn = { go.auth("signin") })
             docs == null && error != null -> ErrorState(error!!, onRetry = { reload++ })
             docs == null -> SkeletonRows(5)
             else -> PullToRefreshBox(refreshing, onRefresh = { refreshing = true; reload++ }, Modifier.fillMaxSize()) {

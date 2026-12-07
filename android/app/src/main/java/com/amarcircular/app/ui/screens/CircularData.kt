@@ -59,3 +59,10 @@ fun pageCount(l: Loaded): Int =
     ?: l.doc.versions.firstOrNull()?.page_count ?: 0
 
 fun versionId(l: Loaded): String? = l.doc.current_version_id ?: l.doc.versions.firstOrNull()?.id
+
+/** The account feature a section needs when the reader is signed out, or null when it is open to visitors. */
+fun lockedFeature(key: String): String? = when (key) {
+    "dates" -> "dates"
+    "pages" -> "source_pages"
+    else -> null
+}

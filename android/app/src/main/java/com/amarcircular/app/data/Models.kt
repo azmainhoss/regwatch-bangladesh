@@ -124,7 +124,7 @@ data class Answer(
     val caveats: List<String> = emptyList(),
 )
 
-@Serializable data class User(val id: String, val email: String = "", val full_name: String? = null)
+@Serializable data class User(val id: String, val email: String = "", val full_name: String? = null, val phone_number: String? = null)
 @Serializable data class TokenResponse(val access_token: String, val expires_in_seconds: Long = 0, val user: User)
 
 @Serializable data class Kind(val code: String, val label: String = "", val bank: Boolean = false)

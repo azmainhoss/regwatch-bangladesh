@@ -12,8 +12,22 @@ Native Android app (Kotlin, Jetpack Compose, Material 3) for the same API the we
   that section; swipe between sections. Every point links to the page it came from (page viewer with zoom).
 - **Search** (header icon) with highlighted matches; **Ask AI** tab (answer with the circulars it used).
 - **Saved**: the Read later list, shared with the website.
-- **Profile**: sign in / create account, institution type, alerts, theme.
+- **Profile**: register / sign in, "Finish your details" (when sign-up details were skipped), institution type,
+  alerts, theme.
 - **Alerts**: a phone notification when a new circular is published (see below).
+
+## Reading without an account
+
+Same rule as the website (`frontend/services/freeViews.ts`); in the app it lives in `ui/AppModel.kt` (`FREE_LIMIT`,
+`canRead`) and the count is kept in the app's prefs (`free_views_v1`).
+
+- 2 circulars open in full. Each circular is counted once; opening it again is free. The circular shows how many
+  free ones are left.
+- The 3rd shows the Register wall (Register, Sign in, back to the list). Back never goes into the circular.
+- Need an account from the start: Ask, the mind map (visitors get a plain list of the parts), the full requirements
+  (headings only), key dates, source pages, the PDF, Read later and "Applies to me".
+- Lists (Home, Search, filters) are free and never counted. Signed-in readers are never metered.
+- Sign-up step 1 is email and password; step 2 (name, phone, company, designation) can be skipped.
 
 ## Build
 

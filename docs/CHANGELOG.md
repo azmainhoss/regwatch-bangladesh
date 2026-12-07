@@ -5,6 +5,23 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 7 December 2026: Android app 1.1.1, same register rule as the website
+
+- **Two free circulars in the app too.** Without an account the app opens 2 circulars in full (counted once per
+  circular on the phone; opening one again is free). The circular shows "You can read 1 more circular free" or
+  "This was your last free circular", with a Register button.
+- **The 3rd circular shows "Register free to keep reading"** with Register, Sign in and "Back to the circular list".
+  It has no way into the circular; the phone's back button returns to the list.
+- **Need an account from the start:** Ask (on a circular and the Ask AI tab), the mind map, the full requirements
+  (visitors see only their headings), the key dates, the source pages, the original PDF, Read later and "Applies to
+  me". Each opens Register with a line saying what it is for. Visitors see the parts of a circular as a plain list
+  instead of the mind map.
+- **The lists stay free:** Home, Search and every filter. Opening a list is never counted.
+- **Shorter sign-up:** email and password only. Name, phone, company and designation come next with "Skip for now",
+  and can be finished later from "Finish your details" on the Profile tab.
+- **Opens at once:** registering or signing in from the wall opens the circular straight away, and Home, Profile,
+  Saved and Ask AI change with it.
+
 ## 7 December 2026: register to keep reading
 
 - PostHog showed about 500 visitors in two weeks but only 3 sign-ups, so the free reading is much shorter now.

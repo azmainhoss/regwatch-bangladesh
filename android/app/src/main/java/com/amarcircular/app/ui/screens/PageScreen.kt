@@ -39,11 +39,16 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.amarcircular.app.ui.AppModel
 import com.amarcircular.app.ui.Nav
+import com.amarcircular.app.ui.components.LockCard
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** The original page images. Swipe between pages; pinch or double-tap to zoom. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageScreen(model: AppModel, go: Nav, id: String, version: String, page: Int, count: Int) {
+    val settings by model.settings.collectAsStateWithLifecycle()
+    // The source pages need an account (as on the website).
+    val signedOut = settings?.token == null
     val pager = rememberPagerState(initialPage = (page - 1).coerceIn(0, (count - 1).coerceAtLeast(0))) { count.coerceAtLeast(1) }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
         TopAppBar(
@@ -51,6 +56,13 @@ fun PageScreen(model: AppModel, go: Nav, id: String, version: String, page: Int,
             navigationIcon = { IconButton(onClick = { go.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         )
+        if (signedOut) {
+            Column(Modifier.padding(16.dp)) {
+                LockCard("Register free to open the source pages, with each point marked on the page it comes from. It takes 20 seconds.",
+                    onRegister = { go.needAccount("source_pages") })
+            }
+            return@Column
+        }
         HorizontalPager(pager, Modifier.fillMaxSize().navigationBarsPadding()) { i ->
             var scale by remember { mutableFloatStateOf(1f) }
             var offset by remember { mutableStateOf(Offset.Zero) }

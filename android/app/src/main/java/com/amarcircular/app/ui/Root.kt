@@ -94,6 +94,8 @@ class Nav(private val nav: NavHostController) {
     fun section(id: String, name: String) = nav.navigate("section/$id/$name")
     fun page(id: String, version: String, page: Int, count: Int) = nav.navigate("page/$id/$version/$page/$count")
     fun auth(mode: String = "signin") = nav.navigate("auth/$mode")
+    /** Opens Register for a feature that needs an account (a key of ACCOUNT_FEATURES); the screen says why. */
+    fun needAccount(feature: String) = nav.navigate("auth/register?why=$feature")
     fun ask(docId: String? = null, ref: String? = null, q: String? = null) =
         nav.navigate("ask?doc=${docId.orEmpty()}&ref=${enc(ref.orEmpty())}&q=${enc(q.orEmpty())}")
     fun institution() = nav.navigate("institution")
@@ -211,7 +213,9 @@ private fun MainNav(model: AppModel, openId: String?, onOpened: () -> Unit, snac
                     val a = it.arguments!!
                     PageScreen(model, go, a.getString("id")!!, a.getString("version")!!, a.getInt("page"), a.getInt("count"))
                 }
-                composable("auth/{mode}") { AuthScreen(model, go, it.arguments!!.getString("mode")!!) }
+                composable("auth/{mode}?why={why}", arguments = listOf(navArgument("why") { defaultValue = "" })) {
+                    AuthScreen(model, go, it.arguments!!.getString("mode")!!, it.arguments!!.getString("why").orEmpty())
+                }
                 composable(
                     "ask?doc={doc}&ref={ref}&q={q}",
                     arguments = listOf(

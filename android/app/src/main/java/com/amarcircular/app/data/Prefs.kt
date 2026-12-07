@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -22,6 +23,8 @@ data class Settings(
     val onboarded: Boolean = false,
     /** How often each topic was opened on this phone, for the quick topics row. */
     val topicHits: Map<String, Int> = emptyMap(),
+    /** Circulars opened in full without an account on this phone (the free ones; see AppModel.FREE_LIMIT). */
+    val freeViews: Set<String> = emptySet(),
 )
 
 /** What the app remembers on the phone: the sign-in, alert choices, theme, and the newest circular already seen. */
@@ -36,6 +39,7 @@ class Prefs(private val context: Context) {
         val onboarded = booleanPreferencesKey("onboarded")
         val lastSeen = stringPreferencesKey("last_seen_created")
         val topicHits = stringPreferencesKey("topic_hits")
+        val freeViews = stringSetPreferencesKey("free_views_v1")
     }
 
     val settings: Flow<Settings> = context.store.data.map { p: Preferences ->
@@ -44,6 +48,7 @@ class Prefs(private val context: Context) {
             alerts = p[K.alerts] ?: true, alertsForYouOnly = p[K.forYou] ?: false,
             theme = p[K.theme] ?: "system", onboarded = p[K.onboarded] ?: false,
             topicHits = readHits(p[K.topicHits]),
+            freeViews = p[K.freeViews] ?: emptySet(),
         )
     }
 
@@ -52,7 +57,15 @@ class Prefs(private val context: Context) {
     suspend fun signIn(t: TokenResponse) = context.store.edit {
         it[K.token] = t.access_token
         it[K.email] = t.user.email
-        t.user.full_name?.let { n -> it[K.name] = n }
+        t.user.full_name?.takeIf { n -> n.isNotBlank() }?.let { n -> it[K.name] = n }
+    }
+
+    suspend fun setName(n: String) = context.store.edit { it[K.name] = n }
+
+    /** Counts a circular opened without an account. Re-opening one already counted is free; nothing past the limit. */
+    suspend fun countFreeView(id: String, limit: Int) = context.store.edit { p ->
+        val ids = p[K.freeViews] ?: emptySet()
+        if (id !in ids && ids.size < limit) p[K.freeViews] = ids + id
     }
 
     suspend fun signOut() = context.store.edit { it.remove(K.token); it.remove(K.name); it.remove(K.email) }
