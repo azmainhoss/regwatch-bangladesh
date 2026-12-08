@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { Activity, Briefcase, LayoutDashboard, Search, Shield, UserRound } from "lucide-react";
 import AccountModal from "./AccountModal";
 import BellButton from "./alerts/BellButton";
+import GrowthHost from "./growth/GrowthHost";
 import { startAlertsSync } from "../services/alertsStore";
 import { AUTH_CHANGED_EVENT, AuthUser, fetchCurrentUser, getStoredUser, openRegister } from "../services/api";
 import { useFreeLeft } from "../services/freeViews";
@@ -126,6 +127,7 @@ export default function AppHeader() {
           <div className="ml-auto flex shrink-0 items-center gap-2">
 
             {currentUser && <BellButton />}
+            {currentUser && !currentUser.is_superuser && <GrowthHost key={currentUser.id} />}
 
             {currentUser ? (
               <button

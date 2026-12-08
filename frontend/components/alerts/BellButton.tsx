@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Bell } from "lucide-react";
 import { Modal } from "@/components/ui";
 import { useAlerts } from "@/services/alertsStore";
+import { startGrowth, unseenNews, useGrowth } from "@/services/growth";
 import AlertPanel, { PANEL_TITLE_ID } from "./AlertPanel";
 import AlertsToast from "./AlertsToast";
 
@@ -29,6 +30,9 @@ export default function BellButton() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const n = s.unread;
+  useGrowth();
+  useEffect(() => startGrowth(), []);
+  const news = unseenNews().length;
 
   // Going to another page closes it.
   useEffect(() => setOpen(false), [pathname]);
@@ -58,7 +62,7 @@ export default function BellButton() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        aria-label={`Alerts, ${n} unread`}
+        aria-label={`Alerts, ${n} unread${news ? `, ${news} new features` : ""}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         data-testid="bell"
@@ -73,6 +77,9 @@ export default function BellButton() {
           >
             {n > 99 ? "99+" : n}
           </span>
+        )}
+        {n === 0 && news > 0 && (
+          <span data-testid="bell-news-dot" aria-hidden className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-bad ring-2 ring-canvas" />
         )}
       </button>
 

@@ -5,6 +5,32 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 8 December 2026: What's new, feature popups and team invites in the app
+
+Goal: more sign-ups and more teams. Readers now learn about features inside the app, and are led to bring their
+colleagues into one workspace. Frontend only, no backend or database change (`components/growth/`, `services/growth.ts`).
+
+- **What's new** in the bell: an Inbox / What's new switch. Cards with a picture, a line of text and a button; a red dot
+  on new ones and on the bell. Items live in the `NEWS` list in `services/growth.ts`; each says how it appears once:
+  big popup, corner card, pointer bubble next to its button, or feed only.
+- **Registers and tasks showcase** for readers with no workspace: "Stop tracking circulars in spreadsheets", a small
+  register picture and five points (registers, my tasks, evidence and sign-off, board report, audit trail), button
+  "Create your workspace". Readers who already have a workspace see "Your register is ready" instead.
+- **Invite your team** dialog (from the dashboard card, popups and the checklist): creates the institution's
+  workspace, adds colleagues who already have an account, and for anyone else shows "hasn't signed up yet" with email
+  and WhatsApp buttons. Share by WhatsApp, email, LinkedIn or copy link (`?utm_source=invite&utm_medium=...`).
+  Joining automatically on sign-up is not live yet (needs the invites backend).
+- **Dashboard:** "Set up your institution" checklist (workspace, departments, 2 colleagues, first assignment, a due
+  date; shows the next step only) and the dark "Invite your team" card. Both can be hidden.
+- **Pointer bubbles** the first time someone sees Assign to team, Email, Mind map, History & links and Add to list.
+- **Nudges:** after clicking Assign with nobody to assign to; after 3 circulars read while the workspace is just them;
+  an assignment due within 3 days; a workspace still one person after 7 days.
+- **Rules:** at most one popup or corner card per browser session (a reaction to the reader's own click is the one
+  exception), none in a reader's first session, none while a dialog is open; the big popup only on the dashboard.
+  What was seen is kept in the browser (`regwatch_growth`).
+- **PostHog events:** `growth_shown`, `growth_clicked`, `growth_closed` (with `id` and `surface`), `invite_opened`,
+  `invite_shared`, `invite_member_added`, `invite_not_registered`, `workspace_created`.
+
 ## 8 December 2026: BRPD-1 Circular No. 19 (safe deposit lockers) analysed
 
 - New circular, effective 1 January 2027: the first common rules for safe deposit lockers at every scheduled bank

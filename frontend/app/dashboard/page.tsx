@@ -34,6 +34,7 @@ import FilterMenu from "@/components/FilterMenu";
 import DashboardCards, { BOX_HINTS, type Box } from "@/components/DashboardCards";
 import AssignedPanel from "@/components/AssignedPanel";
 import { QuickSave } from "@/components/SaveButtons";
+import TeamSetup from "@/components/growth/TeamSetup";
 import { InstitutionCard, RowForYou } from "@/components/ForYou";
 import { fetchFeed, fetchFeedCounts, fetchTopicNames, type Choice, type FeedCounts } from "@/services/libraryApi";
 import { toggleKind, useLists } from "@/services/listsStore";
@@ -580,6 +581,9 @@ function CircularsPageInner() {
       {currentUser && <AssignedPanel userId={currentUser.id} />}
 
       <InstitutionCard signedIn={!!currentUser} />
+
+      {/* Set up your institution + Invite your team (components/growth). */}
+      {currentUser && <TeamSetup />}
 
       {/* Search and Ask in one box, with the filters centred right under it. */}
       <section className="pt-6 sm:pt-10" aria-label="Search, ask and filter">
