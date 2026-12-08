@@ -51,6 +51,8 @@ DUTY_WORDS: Dict[str, Tuple[str, ...]] = {
                   # Holiday and closure lists: "holidays to be followed by the scheduled banks ... for necessary action".
                   "to be followed", "necessary action",
                   "করতে হবে", "হবে", "হবেন", "করবে", "করিবে", "থাকবে", "বাধ্যতামূলক", "নিশ্চিত", "আবশ্যক",
+                  # Polite form for officers and customers, and "shall keep" (BRPD-1 Circular No. 19, 8 Dec 2026).
+                  "করবেন", "রাখবে",
                   "পরামর্শ প্রদান করা যাচ্ছে", "অনুরোধ করা যাচ্ছে",
                   # "You are instructed to follow ...", "... shall be followed" (manual archive analysis, 14 Nov 2026).
                   "নির্দেশনা প্রদান করা হলো", "নির্দেশনা প্রদান করা হল", "নির্দেশ প্রদান করা হলো", "নির্দেশনা দেয়া হলো",

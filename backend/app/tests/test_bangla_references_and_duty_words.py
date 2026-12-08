@@ -37,3 +37,7 @@ def test_new_duty_words():
     assert W.has_any("eRefinance System পোর্টালে অনলাইন আবেদন করবে।", W.DUTY_WORDS["REPORTING"])
     assert W.has_any("ঋণগ্রহীতাকে স্পষ্ট তথ্য প্রদান করা হয়েছে", W.DUTY_WORDS["DISCLOSURE"])
     assert W.has_any("shall be eligible for credit to RFCD accounts only provided that it is declared", W.ONLY_WORDS)
+    # Polite "shall do" and "shall keep" (BRPD-1 Circular No. 19 on safe deposit lockers).
+    assert W.has_any("ব্যাংক কর্মকর্তা 'first come, first served' পদ্ধতিতে তাঁদের সেবা প্রদান করবেন", W.DUTY_WORDS["MANDATORY"])
+    assert W.has_any("ওয়েবসাইট হতে আবেদনপত্রের সফটকপি ডাউনলোড করার সুযোগ রাখবে।", W.DUTY_WORDS["MANDATORY"])
+    assert not W.has_any("লকার ব্যবহার করবেনা কি না জানা যায়নি", ("রাখবে",))
