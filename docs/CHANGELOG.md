@@ -5,6 +5,22 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 8 December 2026: BRPD-1 Circular No. 19 (safe deposit lockers) analysed
+
+- New circular, effective 1 January 2027: the first common rules for safe deposit lockers at every scheduled bank
+  (board-approved locker policy, first come first served allotment with KYC, rent fixed for three years with
+  2 months' notice of a change, security deposit up to 3 years' rent earning savings interest, SMS alert before
+  each access, CCTV footage kept 360 days, nominee handover within 30 working days, dormant lockers after 3 years
+  opened only after notices and before witnesses). 89 duties; it shows as Ready while its 6 scanned pages finish
+  the second reading.
+- The duty-word check did not know "করবেন" (polite "shall do") or "রাখবে" ("shall keep"), so true duties were
+  held back. Both now count as "shall" (`claims/wording.py`).
+- The second reading found the page's paragraph numbers are 2.1 to 2.4, not 1.1 to 1.4 as our page reading had
+  them; the points were corrected by themselves and the clause numbers fixed.
+- 12 points stay hidden because our page reading has a wrong or garbled word that both second readers read
+  differently, e.g. "সক্রিয়তা" (activity) where the page says "নিষ্ক্রিয়তা" (inactivity), "সংথ্থয়ী" for "সঞ্চয়ী"
+  (savings). The system corrects figures by itself but not words, so these wait.
+
 ## 7 December 2026: the free-circular count is hard to miss
 
 - **On every circular a visitor opens:** a large card with the number left, one bar per free circular and a Register
