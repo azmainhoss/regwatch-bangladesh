@@ -35,7 +35,7 @@ import DashboardCards, { BOX_HINTS, type Box } from "@/components/DashboardCards
 import AssignedPanel from "@/components/AssignedPanel";
 import { QuickSave } from "@/components/SaveButtons";
 import TeamSetup from "@/components/growth/TeamSetup";
-import { InstitutionCard, RowForYou } from "@/components/ForYou";
+import { RowForYou } from "@/components/ForYou";
 import { fetchFeed, fetchFeedCounts, fetchTopicNames, type Choice, type FeedCounts } from "@/services/libraryApi";
 import { toggleKind, useLists } from "@/services/listsStore";
 
@@ -580,9 +580,8 @@ function CircularsPageInner() {
 
       {currentUser && <AssignedPanel userId={currentUser.id} />}
 
-      <InstitutionCard signedIn={!!currentUser} />
-
-      {/* Set up your institution + Invite your team (components/growth). */}
+      {/* Set up your institution (its first step is the institution type, which was a card of its own here) + Invite your
+          team (components/growth). */}
       {currentUser && <TeamSetup />}
 
       {/* Search and Ask in one box, with the filters centred right under it. */}

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ArrowRight, Check, X } from "lucide-react";
 import { getStoredUser } from "@/services/api";
 import { useSessionUser } from "../workspace/Shell";
+import { InstitutionPicker } from "../ForYou";
+import { saveInstitution, useAudienceMe } from "@/services/audienceApi";
 import { growthEvent, hideFor, isHidden, openInvite, useGrowth, useTeam } from "@/services/growth";
 
 const CARD_ID = "invite-card";
@@ -65,9 +67,27 @@ export function SetupChecklist({ className = "" }: { className?: string }) {
   const team = useTeam(!!me);
   const hidden = isHidden(LIST_ID);
   const [all, setAll] = useState(false);
+  // Institution type: the first step (it was a separate card above this one).
+  const [audience, setAudience] = useAudienceMe(!!me);
+  const [picking, setPicking] = useState(false);
+  const [kind, setKind] = useState<string | null>(null);
+  const [hasAd, setHasAd] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+  const saveKind = async () => {
+    if (!kind) return;
+    setSaving(true);
+    try {
+      setAudience(await saveInstitution(kind, hasAd));
+      setPicking(false);
+      growthEvent("clicked", `${LIST_ID}:type-saved`, "dashboard");
+    } finally {
+      setSaving(false);
+    }
+  };
   const org = team.org;
   const mine = team.assignments.filter((a) => a.assigned_by_user_id === me?.id);
   const steps = [
+    { id: "type", label: "Tell us your institution type", done: !!audience?.institution_type, go: () => setPicking(true), cta: "Choose", hint: "We'll flag the circulars that apply to you." },
     { id: "org", label: "Create your institution's workspace", done: !!org, go: () => openInvite("checklist"), cta: "Create" },
     { id: "dept", label: "Add your departments", done: team.departments > 0, href: org ? `/workspace/${org.id}/settings` : undefined, go: () => openInvite("checklist"), cta: "Add" },
     { id: "people", label: "Add 2 colleagues", done: team.members.length >= 3, go: () => openInvite("checklist"), cta: "Invite", note: org ? `${Math.max(0, team.members.length - 1)} of 2` : undefined },
@@ -75,7 +95,7 @@ export function SetupChecklist({ className = "" }: { className?: string }) {
     { id: "due", label: "Give an assignment a due date", done: mine.some((a) => !!a.due_date), hint: "Pick a date when you assign a circular." },
   ];
   const done = steps.filter((s) => s.done).length;
-  const show = !!me && !me.is_superuser && team.status === "ok" && !hidden && done < steps.length;
+  const show = !!me && !me.is_superuser && team.status === "ok" && !!audience && !hidden && done < steps.length;
   useEffect(() => {
     if (show) growthEvent("shown", LIST_ID, "dashboard");
   }, [show]);
@@ -118,7 +138,7 @@ export function SetupChecklist({ className = "" }: { className?: string }) {
                 </p>
                 {isNext && s.hint && <p className="text-[12.5px] text-ink-3">{s.hint}</p>}
               </div>
-              {!s.done && isNext && (s.href || s.go) && (s.href && org ? (
+              {!s.done && isNext && !(s.id === "type" && picking) && (s.href || s.go) && (s.href && org ? (
                 <Link href={s.href} className="btn-primary h-8 shrink-0 px-3 text-[13px]" onClick={() => growthEvent("clicked", `${LIST_ID}:${s.id}`, "dashboard")}>
                   {s.cta}
                 </Link>
@@ -131,6 +151,19 @@ export function SetupChecklist({ className = "" }: { className?: string }) {
           );
         })}
       </ol>
+      {picking && next?.id === "type" && audience && (
+        <div className="mt-2 rounded-[10px] border border-line bg-sunken/40 p-3" data-testid="setup-type-picker">
+          <InstitutionPicker kinds={audience.kinds} kind={kind} hasAd={hasAd} onChange={(k, a) => (setKind(k), setHasAd(a))} />
+          <div className="mt-3 flex gap-2">
+            <button type="button" disabled={!kind || saving} onClick={saveKind} className="btn-primary h-9 px-4 text-[13px]">
+              {saving ? "Saving..." : "Save"}
+            </button>
+            <button type="button" onClick={() => setPicking(false)} className="btn-ghost h-9 px-3 text-[13px]">
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
       <button type="button" onClick={() => setAll((a) => !a)} className="mt-1 px-2 text-[12.5px] font-semibold text-accent hover:underline" aria-expanded={all}>
         {all ? "Show only the next step" : `See all ${steps.length} steps`}
       </button>

@@ -5,6 +5,12 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 8 December 2026: one setup box on the dashboard
+
+- "Tell us your institution type" and "Set up your institution" sat one above the other. The institution type is now
+  the first step of the checklist (6 steps); "Choose" opens the same picker inside it, and the separate card is gone
+  from the dashboard (`components/growth/TeamSetup.tsx`).
+
 ## 8 December 2026: no more page-load error for signed-in readers
 
 - Every signed-in page load logged React error #418: the header read the saved user while the page was still being
