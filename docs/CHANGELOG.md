@@ -5,6 +5,22 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 8 December 2026: misread words corrected when both second readers agree
+
+- Our text of a scanned page comes from one reading of the image. When both second readings (two other
+  models, reading just those lines) print the same other word at the same place, ours is the misread one, and
+  it is now corrected the way wrong figures already were: the point is checked on the corrected sentence and
+  its quote shows the corrected word, with a note of the change. Never corrected: a word only one reader
+  differs on, a figure, a "no" word, a change that adds or removes a "shall" / "may" / "must not", a word that
+  also stands elsewhere in the sentence, or more than 3 words in one sentence. Words never spread to other
+  sentences (`claims/reading.py` `word_fixes`).
+- Applied to the stored readings with no new calls: 41 sentences in 67 circulars corrected, e.g. "সংশিষ্ট" to
+  "সংশ্লিষ্ট", "বিআরিপিডি" to "বিআরপিডি", and BRD Order 01/2026's "রেগুলেশন" to "রেজল্যুশন" (the page says
+  Resolution Act). About 1,400 points checked again.
+- BRPD-1 Circular No. 19 (safe deposit lockers): 99 of 107 points now show, including the agreement terms on
+  locker **inactivity** (our text had "activity"). 8 stay hidden where the two second readers disagree with
+  each other.
+
 ## 8 December 2026: What's new, feature popups and team invites in the app
 
 Goal: more sign-ups and more teams. Readers now learn about features inside the app, and are led to bring their
