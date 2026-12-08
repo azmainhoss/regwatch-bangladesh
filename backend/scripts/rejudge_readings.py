@@ -56,9 +56,9 @@ def verdict(row) -> str:
         return "REREAD" if reads else "KEEP"
     if any(R.same_reading(ours, t, row.numbers_confirmed or [], CODES) for t in texts):
         return "CLEAN"
-    # two readings that agree with each other and differ from ours only in figures: correct ours
+    # two readings that agree with each other and differ from ours only in figures or in words: correct ours
     if len(texts) >= 2 and R.same_reading(texts[0], texts[1], (), CODES):
-        fixes = R.figure_fixes(ours, texts[0], row.numbers_confirmed or [], CODES)
+        fixes = R.agreed_fixes(ours, texts[0], texts[1], row.numbers_confirmed or [], CODES)
         if fixes:
             row._agreed = {"kind": "AGREED", "text": texts[0], "fixes": fixes}
             return "CORRECTED"

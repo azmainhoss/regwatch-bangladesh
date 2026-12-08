@@ -374,13 +374,94 @@ def figure_fixes(ours: str, agreed: str, confirmed: Iterable[str] = (), codes: I
 
 
 def apply_figure_fixes(text: Any, fixes: Iterable[Iterable[str]]) -> Any:
-    """The text with each old figure replaced by the new one, in Latin and Bangla digits (whole figures only)."""
+    """The text with each fix applied: an old figure replaced by the new one, in Latin and Bangla digits (whole
+    figures only), or an old word by the new one (whole words only). Figure fixes always hold digits and word
+    fixes never do (see word_fixes), so the two never mix."""
     if not isinstance(text, str) or not text:
         return text
     for old, new in fixes:
+        if not re.search(r"[0-9০-৯]", old):
+            text = re.sub(rf"(?<![\w{_BANGLA_BLOCK}]){re.escape(old)}(?![\w{_BANGLA_BLOCK}])", new, text)
+            continue
         for o, n in ((old, new), (old.translate(_TO_BANGLA_DIGITS), new.translate(_TO_BANGLA_DIGITS))):
             text = re.sub(rf"(?<![\d০-৯]){re.escape(o)}(?![\d০-৯])", n, text)
     return text
+
+
+# ----- self-correction of words: both readers print the same other word ---------------------------------
+_BANGLA_BLOCK = "\u0980-\u09ff\u200c\u200d"
+WORD_FIX_MAX = 3  # more changed words than this in one sentence is a bad line, not a misread word
+_TRIM = re.compile(rf"^[^\w{_BANGLA_BLOCK}]+|[^\w{_BANGLA_BLOCK}]+$")
+
+
+def _word(token: str) -> str:
+    """A token without the punctuation around it (inner hyphens and slashes stay), as written."""
+    return _TRIM.sub("", token or "")
+
+
+def _key(word: str) -> str:
+    """How a word is compared: য় is stored both as one character and as য + nukta, which NFC alone keeps apart."""
+    return unicodedata.normalize("NFD", word or "")
+
+
+def _swaps(ours: List[str], reading: List[str]) -> Dict[int, str]:
+    """Index of our word -> the reader's word, for one-for-one word swaps only."""
+    out: Dict[int, str] = {}
+    sm = difflib.SequenceMatcher(None, [_key(w) for w in ours], [_key(w) for w in reading], autojunk=False)
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == "replace" and (i2 - i1) == (j2 - j1):
+            for k in range(i2 - i1):
+                out[i1 + k] = reading[j1 + k]
+    return out
+
+
+def word_fixes(ours: str, first: str, sharp: str, codes: Iterable[str] = ()) -> Optional[List[List[str]]]:
+    """[[old, new], ...] when two agreeing readings both print a different word than ours at the same place.
+
+    Our page text came from one reading of the page image; the second readings are two more, by other models, of
+    just these lines. When both of them print the same other word where ours has a word (সক্রিয়তা where the page
+    says নিষ্ক্রিয়তা, সংথ্থয়ী for সঞ্চয়ী), ours is the misread one. Safe by construction:
+    - only one-for-one word swaps that BOTH readings make, at most WORD_FIX_MAX in the sentence;
+    - no figure ever changes here (figures go through figure_fixes), and no "no" word is touched;
+    - the old word appears nowhere else in our text, so a fix cannot rewrite a word that was right;
+    - the sentence keeps the same "shall" / "may" / "must not" / "no" words it had;
+    - our text with the readers' words put in must then agree with both readings.
+    """
+    if not (ours and first and sharp):
+        return None
+    ours_w = [_word(t) for t in (ours or "").split()]
+    first_w = [_word(t) for t in _drop_list_number(ours, first).split()]
+    sharp_w = [_word(t) for t in _drop_list_number(ours, sharp).split()]
+    a, b = _swaps(ours_w, first_w), _swaps(ours_w, sharp_w)
+    both = {i: w for i, w in a.items() if i in b and _key(b[i]) == _key(w)}
+    if not both or len(both) > WORD_FIX_MAX:
+        return None
+    fixes: List[List[str]] = []
+    for i, new in sorted(both.items()):
+        old = ours_w[i]
+        if not old or not new or _key(old) == _key(new):
+            return None
+        if re.search(r"[0-9০-৯०-९]", old + new):
+            return None
+        if W.count_words(old, W.NEGATION) or W.count_words(new, W.NEGATION):
+            return None
+        if sum(1 for w in ours_w if _key(w) == _key(old)) != 1 or ours.count(old) != 1:
+            return None  # the same word stands elsewhere unchanged: a fix would rewrite it too
+        if [old, new] not in fixes:
+            fixes.append([old, new])
+    patched = apply_figure_fixes(ours, fixes)
+    for words in (W.NEGATION, W.STRONG_PROHIBITION, W.DUTY_WORDS["MANDATORY"], W.DUTY_WORDS["PERMISSION"]):
+        if W.has_any(ours, words) != W.has_any(patched, words):
+            return None
+    if not (same_reading(patched, first, (), codes) and same_reading(patched, sharp, (), codes)):
+        return None
+    return fixes
+
+
+def agreed_fixes(ours: str, first: str, sharp: str, confirmed: Iterable[str] = (),
+                 codes: Iterable[str] = ()) -> Optional[List[List[str]]]:
+    """The corrections two agreeing readings prove: figures first, else words."""
+    return figure_fixes(ours, first, confirmed, codes) or word_fixes(ours, first, sharp, codes)
 
 
 def fixes_of(row: Any) -> List[List[str]]:
@@ -689,8 +770,9 @@ async def check_page(page: Any, rows: List[Any], pdf_bytes: bytes, send: Any, co
                 _finish(r, "CLEAN", summary)
             elif same_reading(first_text, text, (), codes):
                 # Two independent readings agree and ours differs. When the difference is only in figures our
-                # text layer does not confirm, ours is the wrong one: correct it instead of hiding the point.
-                fixes = figure_fixes(r.our_text or "", first_text, confirmed[id(r)], codes)
+                # text layer does not confirm, or in words both readings print the same way, ours is the wrong
+                # one: correct it instead of hiding the point.
+                fixes = agreed_fixes(r.our_text or "", first_text, text, confirmed[id(r)], codes)
                 if fixes:
                     r.reads = list(r.reads or []) + [{"kind": "AGREED", "text": first_text, "fixes": fixes}]
                     _finish(r, "CORRECTED", summary)
@@ -733,7 +815,7 @@ def rejudge(row: Any, codes: Iterable[str] = ()) -> Optional[str]:
     No new reading is made. Used after the rules change (owner, 2026-11-28: Bangla spelling variants, paragraph
     numbers, header order and memo-number zeros were counted as misreadings). The order follows check_page: the
     first reading decides; a disagreeing first reading is settled by the sharper second one; two agreeing readings
-    that differ from ours only in figures correct our figures.
+    that differ from ours only in figures correct our figures, or in words both print the same, our words.
     """
     reads = [x for x in (row.reads or []) if isinstance(x, dict)]
     by_kind: Dict[str, str] = {}
@@ -753,7 +835,7 @@ def rejudge(row: Any, codes: Iterable[str] = ()) -> Optional[str]:
         if judge(sharp):
             return "CLEAN"
         if first and same_reading(first, sharp, (), codes):
-            fixes = figure_fixes(ours, first, confirmed, codes)
+            fixes = agreed_fixes(ours, first, sharp, confirmed, codes)
             if fixes:
                 row.reads = list(row.reads or []) + [{"kind": "AGREED", "text": first, "fixes": fixes}]
                 return "CORRECTED"

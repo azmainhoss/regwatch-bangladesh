@@ -878,3 +878,58 @@ def test_rejudge_uses_stored_readings():
         {"kind": "CROP", "text": "গণভোট ২০২৬ সংসদ নির্বাচন দেশের চাবি আপনার হাতে"},
         {"kind": "SHARP_CROP", "text": "গণভোট २०२६ সংসদ নির্বাচন দেশের চাবি আপনার হাতে"}], status="UNCLEAR")
     assert rejudge(row) == "CORRECTED" and row.reads[-1]["fixes"] == [["2023", "2026"]]
+
+
+# ---------------------------------------------------------------------------
+# Words: both second readings print the same other word (BRPD-1 Circular No. 19, 8 Dec 2026)
+# ---------------------------------------------------------------------------
+def test_a_word_both_readers_print_differently_is_corrected():
+    from backend.app.modules.claims.reading import apply_figure_fixes, word_fixes
+
+    ours = "আলোচ্য চুক্তিতে লকার পরিচালনা ও লকার সক্রিয়তা বিষয়ক প্রয়োজনীয় শর্তাবলী অন্তর্ভুক্ত থাকতে হবে।"
+    page = ours.replace("সক্রিয়তা", "নিষ্ক্রিয়তা")
+    noisy = page.replace("চুক্তিতে", "চুক্তিটিতে")  # one reader adds its own small slip elsewhere
+    fixes = word_fixes(ours, noisy, page)
+    assert fixes == [["সক্রিয়তা", "নিষ্ক্রিয়তা"]]  # only the word both readers agree on
+    assert apply_figure_fixes(ours, fixes) == page
+
+
+def test_word_fixes_match_both_forms_of_ya():
+    from backend.app.modules.claims.reading import word_fixes
+
+    ours = "লকার সক্রিয়তা বিষয়ক শর্তাবলী থাকতে হবে।"          # য় as one character
+    page = "লকার নিষ্ক্রিয়তা বিষয়ক শর্তাবলী থাকতে হবে।"   # য + nukta from the reader
+    assert word_fixes(ours, page, page) == [["সক্রিয়তা", "নিষ্ক্রিয়তা"]]
+
+
+def test_word_fixes_refuse_unsafe_changes():
+    from backend.app.modules.claims.reading import word_fixes
+
+    ours = "প্রথম নোটিশ প্রেরণের ০৩ মাস অতিক্রম হওয়ার পরও জবাব না এলে আরও ০২ টি তাগাদা পত্র প্রেরণ করতে হবে।"
+    # only one reader differs: nothing proven
+    assert word_fixes(ours, ours.replace("অতিক্রম", "অতিক্রান্ত"), ours) is None
+    # the two readers print different words
+    assert word_fixes(ours, ours.replace("অতিক্রম", "অতিক্রান্ত"), ours.replace("অতিক্রম", "অতিবাহিত")) is None
+    # a "no" word is never changed
+    assert word_fixes(ours, ours.replace("না এলে", "হ্যাঁ এলে"), ours.replace("না এলে", "হ্যাঁ এলে")) is None
+    # figures never change here
+    assert word_fixes(ours, ours.replace("০৩", "০৬"), ours.replace("০৩", "০৬")) is None
+    # a duty word that appears or disappears is never a "spelling" fix
+    en = "Banks shall not open new branches without approval."
+    assert word_fixes(en, en.replace("shall not", "may not"), en.replace("shall not", "may not")) is None
+    # a word that also stands elsewhere unchanged is left alone
+    twice = "লকার সক্রিয়তা ও গ্রাহক সক্রিয়তা বিষয়ক শর্তাবলী থাকতে হবে।"
+    assert word_fixes(twice, twice.replace("লকার সক্রিয়তা", "লকার নিষ্ক্রিয়তা"),
+                      twice.replace("লকার সক্রিয়তা", "লকার নিষ্ক্রিয়তা")) is None
+    # a whole line read differently is not a word fix
+    many = ours.replace("প্রথম", "দ্বিতীয়").replace("নোটিশ", "চিঠি").replace("তাগাদা", "স্মারক").replace("পত্র", "লিপি")
+    assert word_fixes(ours, many, many) is None
+
+
+def test_corrected_words_never_spread_but_figures_still_do():
+    from backend.app.modules.claims.reading import apply_figure_fixes
+
+    text = "সংথ্থয়ী হিসাবের সুদ ১৭৭/২০২৬ অনুযায়ী"
+    assert apply_figure_fixes(text, [["সংথ্থয়ী", "সঞ্চয়ী"]]) == "সঞ্চয়ী হিসাবের সুদ ১৭৭/২০২৬ অনুযায়ী"
+    assert apply_figure_fixes("অসংথ্থয়ী", [["সংথ্থয়ী", "সঞ্চয়ী"]]) == "অসংথ্থয়ী"  # whole words only
+    assert apply_figure_fixes(text, [["177", "178"]]) == "সংথ্থয়ী হিসাবের সুদ ১৭৮/২০২৬ অনুযায়ী"

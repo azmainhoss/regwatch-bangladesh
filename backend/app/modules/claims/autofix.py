@@ -18,6 +18,7 @@ from backend.app.modules.claims.models import QuoteReadingCheck
 from backend.app.modules.claims.reading import apply_figure_fixes, fixes_of
 
 NOTE_PREFIX = "Figures corrected from two agreeing page readings:"
+WORD_NOTE_PREFIX = "Corrected from two agreeing page readings:"
 
 SPREAD_STATUSES = ("MISREAD", "UNCLEAR", "WAITING")  # never over a reading that confirmed our figure (CLEAN)
 CONTEXT_LEFT, CONTEXT_RIGHT, CONTEXT_MIN = 8, 4, 6
@@ -68,6 +69,8 @@ async def load_fixes(db, pages: Iterable[Any], reading: Dict[str, str], index: A
             continue
         out[row.sentence_id] = fixes
         for old, new in fixes:
+            if not re.search(r"\d", _ascii(old)):
+                continue  # a corrected word never spreads to other sentences: only figures with the same surroundings
             for left, right in contexts(row.our_text or "", old):
                 if len(left) >= CONTEXT_MIN:
                     proven.append((old, new, left, right))
@@ -125,7 +128,8 @@ async def apply_reading_fixes(db, claim: Any, ctx: CheckContext) -> bool:
                 c.quoted_text = fixed
                 changed = True
     if changed:
-        note = f"{NOTE_PREFIX} " + ", ".join(f"{a} -> {b}" for a, b in fixes)
-        if not (claim.review_note or "").startswith(NOTE_PREFIX):
+        words = any(not re.search(r"\d", _ascii(a)) for a, _b in fixes)
+        note = f"{WORD_NOTE_PREFIX if words else NOTE_PREFIX} " + ", ".join(f"{a} -> {b}" for a, b in fixes)
+        if not (claim.review_note or "").startswith((NOTE_PREFIX, WORD_NOTE_PREFIX)):
             claim.review_note = note
     return changed
