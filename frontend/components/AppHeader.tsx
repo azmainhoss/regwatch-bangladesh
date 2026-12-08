@@ -30,13 +30,17 @@ function Lockup() {
 export default function AppHeader() {
   const pathname = usePathname();
   const router = useRouter();
-  // The header only mounts after the sign-in gate has read the saved user, so it can show that user at once (no "Sign in" flash).
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => (typeof window !== "undefined" ? getStoredUser() : null));
+  // The server cannot see the saved session, so the first render has no user on both sides (reading it during render made
+  // React throw away the server HTML on every signed-in page load). `ready` turns true once the saved user is read; until
+  // then the account corner stays empty, so a signed-in reader never sees "Sign in" flash.
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [ready, setReady] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
 
   useEffect(() => {
     // Show the cached session at once, then confirm it with the backend (GET /auth/me).
     setCurrentUser(getStoredUser());
+    setReady(true);
     fetchCurrentUser()
       .then((u) => setCurrentUser(u))
       .catch(() => setCurrentUser(getStoredUser()));
@@ -129,7 +133,9 @@ export default function AppHeader() {
             {currentUser && <BellButton />}
             {currentUser && !currentUser.is_superuser && <GrowthHost key={currentUser.id} />}
 
-            {currentUser ? (
+            {!ready ? (
+              <span aria-hidden className="block h-11 w-11 sm:h-10 sm:w-[120px]" />
+            ) : currentUser ? (
               <button
                 type="button"
                 onClick={() => setAccountOpen(true)}

@@ -5,6 +5,14 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 8 December 2026: no more page-load error for signed-in readers
+
+- Every signed-in page load logged React error #418: the header read the saved user while the page was still being
+  built, so it did not match the page the server sent, and React threw that page away and rebuilt it in the browser
+  (slower first load). The header now reads the user just after loading and keeps the account corner empty for that
+  moment, so "Sign in" never flashes for a signed-in reader (`components/AppHeader.tsx`). Checked signed in and signed
+  out, on the dashboard, a circular, alert settings and the home page: no errors.
+
 ## 8 December 2026: misread words corrected when both second readers agree
 
 - Our text of a scanned page comes from one reading of the image. When both second readings (two other
