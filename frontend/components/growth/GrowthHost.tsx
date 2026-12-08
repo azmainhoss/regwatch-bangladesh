@@ -39,14 +39,25 @@ function openCircular(): string | null {
   return null;
 }
 
-/** The visible button or link whose own text is `label` (e.g. "Assign to team"). */
-function findTarget(label: string): HTMLElement | null {
-  const els = Array.from(document.querySelectorAll<HTMLElement>("main button, main a"));
-  for (const el of els) {
-    if (el.closest("[data-growth]")) continue;
-    if ((el.textContent || "").replace(/\s+/g, " ").trim() !== label) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0 && r.top >= 60 && r.bottom <= window.innerHeight - 60) return el;
+const textOf = (el: Element) => (el.textContent || "").replace(/\s+/g, " ").trim();
+const onScreen = (el: HTMLElement) => {
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.top >= 60 && r.bottom <= window.innerHeight - 60;
+};
+
+/**
+ * The visible button or link whose own text is `label` (e.g. "Assign to team"). On phones some buttons live inside
+ * "More": then the "More" button next to the hidden one, with `inMore` set.
+ */
+function findTarget(label: string): { el: HTMLElement; inMore: boolean } | null {
+  const els = Array.from(document.querySelectorAll<HTMLElement>("main button, main a")).filter((el) => !el.closest("[data-growth]") && textOf(el) === label);
+  const shown = els.find(onScreen);
+  if (shown) return { el: shown, inMore: false };
+  for (const hidden of els) {
+    for (let box = hidden.parentElement, up = 0; box && up < 4; box = box.parentElement, up++) {
+      const more = Array.from(box.querySelectorAll<HTMLElement>("button")).find((b) => textOf(b) === "More" && onScreen(b));
+      if (more) return { el: more, inMore: true };
+    }
   }
   return null;
 }
@@ -86,13 +97,11 @@ export default function GrowthHost() {
   useEffect(() => {
     landed.current = Date.now();
     touched.current = false;
+    // Only the reader's own input counts: a browser restoring the scroll position on reload is not "busy".
     const on = () => (touched.current = true);
-    window.addEventListener("pointerdown", on, { once: true });
-    window.addEventListener("scroll", on, { once: true, passive: true });
-    return () => {
-      window.removeEventListener("pointerdown", on);
-      window.removeEventListener("scroll", on);
-    };
+    const kinds = ["pointerdown", "keydown", "wheel", "touchmove"] as const;
+    kinds.forEach((k) => window.addEventListener(k, on, { once: true, passive: true }));
+    return () => kinds.forEach((k) => window.removeEventListener(k, on));
   }, [pathname]);
 
   // "Assign to team" with nobody to assign to: answer with an invite once that dialog is closed.
@@ -280,7 +289,7 @@ function CornerCard({ shown, onClose }: { shown: NewsItem | null; onClose: (how:
 /** A small "New" bubble under (or over) the button a news item is about. Tapping the button or "Got it" ends it. */
 function Pointer({ blocked }: { blocked: boolean }) {
   useGrowth();
-  const [cur, setCur] = useState<{ item: NewsItem; el: HTMLElement } | null>(null);
+  const [cur, setCur] = useState<{ item: NewsItem; el: HTMLElement; inMore: boolean } | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number; above: boolean; arrow: number } | null>(null);
   const lastClosed = useRef(0);
 
@@ -290,9 +299,9 @@ function Pointer({ blocked }: { blocked: boolean }) {
       if (busyScreen() || Date.now() - lastClosed.current < 30000) return;
       for (const item of NEWS) {
         if (item.show !== "pointer" || !item.target || isSeen(item.id)) continue;
-        const el = findTarget(item.target);
-        if (el) {
-          setCur({ item, el });
+        const found = findTarget(item.target);
+        if (found) {
+          setCur({ item, ...found });
           growthEvent("shown", item.id, "pointer");
           return;
         }
@@ -351,6 +360,7 @@ function Pointer({ blocked }: { blocked: boolean }) {
         <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#9fe5c4]">New</p>
         <p className="mt-0.5 text-[14px] font-semibold leading-snug">{cur.item.title}</p>
         <p className="mt-1 text-[12.5px] leading-snug text-white/80">{cur.item.body}</p>
+        {cur.inMore && <p className="mt-1.5 text-[12.5px] font-semibold text-[#9fe5c4]">Tap More, then {cur.item.target}.</p>}
         <div className="mt-2 flex justify-end">
           <button type="button" onClick={() => end(false)} className="rounded-full bg-white/15 px-3 py-1 text-[12.5px] font-semibold hover:bg-white/25">
             Got it

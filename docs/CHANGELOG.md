@@ -46,6 +46,10 @@ colleagues into one workspace. Frontend only, no backend or database change (`co
   What was seen is kept in the browser (`regwatch_growth`).
 - **PostHog events:** `growth_shown`, `growth_clicked`, `growth_closed` (with `id` and `surface`), `invite_opened`,
   `invite_shared`, `invite_member_added`, `invite_not_registered`, `workspace_created`.
+- **Fixes after checking on the live site (same day):** a browser restoring the scroll position on reload no longer
+  counts as the reader being busy, so the big popup is not turned into a corner card; on phones, where Assign to team,
+  Email, History & links and Add to list sit inside "More", the pointer bubble points at "More" ("Tap More, then ...");
+  the phone bell sheet has its close button in the Inbox / What's new row instead of an empty row.
 
 ## 8 December 2026: BRPD-1 Circular No. 19 (safe deposit lockers) analysed
 

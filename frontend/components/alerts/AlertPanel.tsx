@@ -28,11 +28,11 @@ export default function AlertPanel({ onClose, showClose = false }: { onClose: ()
   const failed = alerts.length === 0 && typeof view.status === "object";
   return (
     <div className="flex max-h-[85dvh] flex-col sm:max-h-[70vh]" data-testid="alert-panel">
-      <div className="px-3 pt-3">
+      <div className="flex items-center gap-2 px-3 pt-3">
         <h2 id={PANEL_TITLE_ID} className="sr-only">
           Alerts and what&apos;s new
         </h2>
-        <div role="tablist" aria-label="Alerts or what's new" className="grid grid-cols-2 gap-1 rounded-full border border-line bg-sunken p-1">
+        <div role="tablist" aria-label="Alerts or what's new" className="grid flex-1 grid-cols-2 gap-1 rounded-full border border-line bg-sunken p-1">
           {([
             ["inbox", "Inbox", s.unread],
             ["news", "What's new", newsUnread],
@@ -53,17 +53,15 @@ export default function AlertPanel({ onClose, showClose = false }: { onClose: ()
             </button>
           ))}
         </div>
+        {showClose && (
+          <button type="button" onClick={onClose} aria-label="Close" className="btn-ghost h-11 w-11 shrink-0 p-0">
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
       {tab === "news" ? (
         <>
-          <div className="mt-2 flex items-center justify-end gap-1 border-b border-line px-3 pb-1">
-            {showClose && (
-              <button type="button" onClick={onClose} aria-label="Close" className="btn-ghost h-11 w-11 p-0">
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-line">
             <WhatsNew onClose={onClose} />
           </div>
         </>
@@ -82,11 +80,6 @@ export default function AlertPanel({ onClose, showClose = false }: { onClose: ()
         <Link href="/alerts/settings" onClick={onClose} aria-label="Alert settings" title="Alert settings" className="btn-ghost h-11 w-11 p-0 sm:h-8 sm:w-8">
           <Settings className="h-4 w-4" strokeWidth={1.8} />
         </Link>
-        {showClose && (
-          <button type="button" onClick={onClose} aria-label="Close" className="btn-ghost h-11 w-11 p-0">
-            <X className="h-4 w-4" />
-          </button>
-        )}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
