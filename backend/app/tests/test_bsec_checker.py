@@ -391,3 +391,19 @@ async def test_feed_and_search_filter_by_regulator_and_count_each_one():
         hits = await search_documents(db, None, "Zebracrossing", regulator=code)
         assert hits.total == 1 and hits.results[0].issuer_code == code
         assert (await search_documents(db, None, "Zebracrossing", regulator="NOSUCH")).total == 0
+
+
+def test_bsec_analysis_rules_name_bsec_and_capital_market_kinds():
+    from backend.app.modules.analysis.prompts import USER_ANALYSIS_PROMPT_TEMPLATE, user_prompt_template_for
+    from backend.app.modules.claims.wording import entity_for
+
+    assert user_prompt_template_for("BB") == USER_ANALYSIS_PROMPT_TEMPLATE
+    bsec = user_prompt_template_for("BSEC")
+    assert "publication pages from Bangladesh Bank" not in bsec
+    assert '"institution": "Bangladesh Securities and Exchange Commission"' in bsec
+    assert "{document_pages_text}" in bsec and bsec.format(document_pages_text="x")
+    assert entity_for("stock exchanges") == "STOCK_EXCHANGE"
+    assert entity_for("listed companies") == "LISTED_COMPANY"
+    assert entity_for("merchant bankers") == "MERCHANT_BANK"
+    assert entity_for("authorized dealers") == "AUTHORIZED_DEALER"  # Bangladesh Bank's kinds are unchanged
+    assert entity_for("scheduled banks") == "SCHEDULED_BANK"

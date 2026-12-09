@@ -19,6 +19,12 @@ ENTITY_LABELS: Dict[str, str] = {
     "OFFSHORE_BANKING_UNIT": "offshore banking units",
     "EXCHANGE_HOUSE": "exchange houses",
     "MICROFINANCE_INSTITUTION": "microfinance institutions",
+    "LISTED_COMPANY": "listed companies",
+    "STOCK_EXCHANGE": "stock exchanges",
+    "STOCK_BROKER": "stock brokers and dealers",
+    "MERCHANT_BANK": "merchant banks",
+    "ASSET_MANAGER": "asset managers and mutual funds",
+    "DEPOSITORY_PARTICIPANT": "depository participants",
 }
 KNOWN_ENTITIES = frozenset(ENTITY_LABELS)
 

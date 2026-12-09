@@ -45,6 +45,12 @@ export const ENTITY_LABELS: Record<string, string> = {
   MICROFINANCE_INSTITUTION: "Microfinance institutions",
   EXCHANGE_HOUSE: "Exchange houses",
   OFFSHORE_BANKING_UNIT: "Offshore banking units",
+  LISTED_COMPANY: "Listed companies",
+  STOCK_EXCHANGE: "Stock exchanges",
+  STOCK_BROKER: "Stock brokers and dealers",
+  MERCHANT_BANK: "Merchant banks",
+  ASSET_MANAGER: "Asset managers and mutual funds",
+  DEPOSITORY_PARTICIPANT: "Depository participants",
   // Name used by earlier analyses.
   SCHEDULED_COMMERCIAL_BANK: "All scheduled banks in Bangladesh",
 };

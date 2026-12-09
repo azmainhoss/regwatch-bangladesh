@@ -30,6 +30,15 @@ from backend.app.modules.relationships.linking import link_relationship_targets
 from backend.app.modules.relationships.models import DocumentRelationship
 
 
+
+async def _regulator_code(db, doc) -> str:
+    """BB, BSEC...: the issuer's code, so the analysis rules name the right regulator."""
+    if not getattr(doc, "institution_id", None):
+        return "BB"
+    from backend.app.modules.institutions.models import Institution
+    inst = await db.get(Institution, doc.institution_id)
+    return (inst.code or "BB").upper() if inst else "BB"
+
 async def _announce_circular(db, doc) -> None:
     """Records a new-circular alert in this transaction. Never raises."""
     try:
@@ -190,7 +199,8 @@ class AnalysisService:
                 pages=pages_payload,
                 document_title=doc.title,
                 reference_hint=doc.reference_number,
-                force_human_review=force_human_review
+                force_human_review=force_human_review,
+                regulator=await _regulator_code(db, doc),
             )
         except Exception as e:
             await _fail(str(e))

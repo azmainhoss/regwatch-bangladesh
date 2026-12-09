@@ -10,6 +10,7 @@ from backend.app.modules.analysis.prompts import (
     PROMPT_VERSION,
     SYSTEM_REGULATORY_PROMPT,
     USER_ANALYSIS_PROMPT_TEMPLATE,
+    user_prompt_template_for,
 )
 from backend.app.modules.analysis.citations import CitationValidator, ClaimValidationReport
 from backend.app.modules.analysis.sentences import SentenceIndex, apply_quote_ids
@@ -46,7 +47,8 @@ class RegulatoryIntelligencePipeline:
         pages: List[Dict[str, Any]],
         document_title: str = "",
         reference_hint: Optional[str] = None,
-        force_human_review: bool = False
+        force_human_review: bool = False,
+        regulator: str = "BB",
     ) -> PipelineExecutionResult:
         # `force_human_review` is applied to the claims by the analysis service, not here.
         start_time = time.time()
@@ -56,7 +58,7 @@ class RegulatoryIntelligencePipeline:
         sentence_index = SentenceIndex.build(pages)
         pages_by_number: Dict[int, str] = dict(sentence_index.pages)
 
-        user_prompt = USER_ANALYSIS_PROMPT_TEMPLATE.format(
+        user_prompt = user_prompt_template_for(regulator).format(
             document_pages_text=sentence_index.render_for_prompt()
         )
 

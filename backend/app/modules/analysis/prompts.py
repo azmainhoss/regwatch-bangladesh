@@ -148,6 +148,34 @@ Leave "effective_date", "compliance_deadline" and "reporting_deadline" null when
 """
 USER_ANALYSIS_PROMPT_TEMPLATE = USER_ANALYSIS_PROMPT_TEMPLATE.replace("{entity_names}", entity_names_for_prompt())
 
+# Regulators other than Bangladesh Bank: who issues the document and its own words, so the analysis
+# never credits a BSEC directive to Bangladesh Bank.
+REGULATORS = {
+    "BB": {"name": "Bangladesh Bank", "kind": "circular"},
+    "BSEC": {"name": "Bangladesh Securities and Exchange Commission", "kind": "directive or order"},
+}
+
+
+def user_prompt_template_for(regulator: str = "BB") -> str:
+    """The analysis rules for one regulator's documents (Bangladesh Bank's are the default and unchanged)."""
+    if not regulator or regulator.upper() == "BB" or regulator.upper() not in REGULATORS:
+        return USER_ANALYSIS_PROMPT_TEMPLATE
+    name = REGULATORS[regulator.upper()]["name"]
+    out = (
+        USER_ANALYSIS_PROMPT_TEMPLATE
+        .replace("publication pages from Bangladesh Bank.", f"publication pages from the {name} ({regulator.upper()}).")
+        .replace("to Bangladesh Bank;", f"to the {regulator.upper()} or a stock exchange;")
+        .replace('("Bangladesh Bank has decided ...")', f'("the Commission has decided ...", "in exercise of the power conferred by section ...")')
+        .replace("what Bangladesh Bank itself will do", "what the Commission itself will do")
+        .replace('"institution": "Bangladesh Bank"', f'"institution": "{name}"')
+        .replace('(e.g. BRPD Circular No. 14 dated 23 September 2012)', '(e.g. BSEC Directive No. BSEC/CMRRCD/2009-193/... dated 20 June 2018, or a Rule and its section)')
+    )
+    return out + (
+        "\nThis document is issued by the " + name + ", not by Bangladesh Bank. The usual addressees are listed companies, "
+        "stock exchanges, stock brokers and dealers, merchant banks, asset managers and depository participants: use those entity names. "
+        "A directive that amends a Rule or Regulation AMENDS it: name the Rule and the section in target_reference_hint.\n"
+    )
+
 
 
 def _s(nullable: bool = False) -> Dict[str, Any]:

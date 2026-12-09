@@ -5,6 +5,17 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 9 December 2026: analysis rules for BSEC documents
+
+- The analysis rules named Bangladesh Bank as the issuer of every document. `prompts.user_prompt_template_for(code)`
+  now gives BSEC documents rules that name the Commission, "report to the BSEC or a stock exchange", and BSEC
+  citations; the pipeline picks it from the document's institution. Bangladesh Bank's rules are unchanged.
+- New institution kinds for capital-market duties (who must act, applies to): listed companies, stock exchanges,
+  stock brokers and dealers, merchant banks, asset managers and mutual funds, depository participants
+  (`claims/wording.py` ENTITIES, labels in `audience/kinds.py` and `frontend/services/claimWords.ts`).
+- The 32 BSEC 2026 documents were analysed by hand in a coding session (the Phase 1 manual way) and loaded through
+  the upload endpoint's normal checks.
+
 ## 9 December 2026: BSEC across the site (regulator switch, tags, cards)
 
 - Built from the regulators mockup (BSEC parts; NBR later). Dashboard: a regulator switch above the boxes

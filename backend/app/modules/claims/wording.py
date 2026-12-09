@@ -140,7 +140,24 @@ ENTITIES: Dict[str, Tuple[str, ...]] = {
     "EXCHANGE_HOUSE": ("exchange house", "exchange houses", "এক্সচেঞ্জ হাউজ", "এক্সচেঞ্জ হাউস"),
     "OFFSHORE_BANKING_UNIT": ("offshore banking unit", "offshore banking units", "obu", "obus", "অফশোর ব্যাংকিং ইউনিট",
                               "অফশোর ব্যাংকিং"),
+    # Capital market (BSEC documents).
+    "LISTED_COMPANY": ("listed company", "listed companies", "listed issuer", "listed issuers", "issuer company",
+                       "issuer companies", "issuer", "issuers", "তালিকাভুক্ত কোম্পানি", "তালিকাভুক্ত কোম্পানী", "ইস্যুয়ার"),
+    "STOCK_EXCHANGE": ("stock exchange", "stock exchanges", "stock exchange(s)", "exchanges", "dhaka stock exchange",
+                       "chittagong stock exchange", "dse", "cse", "স্টক এক্সচেঞ্জ"),
+    "STOCK_BROKER": ("stock broker", "stock brokers", "stock-broker", "stock dealer", "stock dealers", "stock-dealer",
+                     "broker", "brokers", "dealer", "dealers", "trec holder", "trec holders", "trec", "স্টক ব্রোকার", "স্টক ডিলার"),
+    "MERCHANT_BANK": ("merchant bank", "merchant banks", "merchant banker", "merchant bankers", "মার্চেন্ট ব্যাংক"),
+    "ASSET_MANAGER": ("asset manager", "asset managers", "asset management company", "asset management companies",
+                      "fund manager", "fund managers", "mutual fund", "mutual funds", "সম্পদ ব্যবস্থাপক", "অ্যাসেট ম্যানেজার"),
+    "DEPOSITORY_PARTICIPANT": ("depository participant", "depository participants", "depository", "cdbl",
+                               "ডিপজিটরি পার্টিসিপেন্ট"),
 }
+
+# Regulators whose documents speak to the capital market: their prompts name these kinds first.
+CAPITAL_MARKET_ENTITIES: Tuple[str, ...] = (
+    "LISTED_COMPANY", "STOCK_EXCHANGE", "STOCK_BROKER", "MERCHANT_BANK", "ASSET_MANAGER", "DEPOSITORY_PARTICIPANT",
+)
 
 # Old values from the first analysis format.
 LEGACY_ENTITY_NAMES: Dict[str, str] = {
