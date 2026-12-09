@@ -17,7 +17,7 @@ from backend.app.modules.sources.connector.base import (
     ListingOutcome,
 )
 from backend.app.modules.sources.connector.pacing import bb_request_gate
-from backend.app.modules.sources.url_policy import DisallowedSourceURL, validate_source_url
+from backend.app.modules.sources.url_policy import BB_HOSTS, DisallowedSourceURL, validate_source_url
 
 MAX_REDIRECTS = 5
 # The site's own cookies are kept between checks, the way a normal visitor's browser keeps them.
@@ -31,7 +31,7 @@ class BangladeshBankConnector(BaseSourceConnector):
 
     def __init__(self, base_url: Optional[str] = None, user_agent: Optional[str] = None):
         # Refuse to build a connector for anything other than the official site.
-        self.base_url = validate_source_url(base_url or self.DEFAULT_BASE_URL)
+        self.base_url = validate_source_url(base_url or self.DEFAULT_BASE_URL, hosts=BB_HOSTS)
         self.user_agent = user_agent or settings.BB_CRAWLER_USER_AGENT
         self.domain = "https://www.bb.org.bd"
 
@@ -176,7 +176,7 @@ class BangladeshBankConnector(BaseSourceConnector):
     async def _safe_request(self, client: httpx.AsyncClient, method: str, url: str) -> httpx.Response:
         """GET/HEAD a URL on the allow-list, following redirects only within the allow-list.
         Every hop is its own paced request."""
-        current = validate_source_url(url, upgrade_http=True)
+        current = validate_source_url(url, upgrade_http=True, hosts=BB_HOSTS)
         for _ in range(MAX_REDIRECTS + 1):
             async with bb_request_gate.slot():
                 if method == "HEAD":
@@ -188,7 +188,7 @@ class BangladeshBankConnector(BaseSourceConnector):
                 location = _header(resp, "location")
                 if not location:
                     return resp
-                current = validate_source_url(urljoin(current, location), upgrade_http=True)
+                current = validate_source_url(urljoin(current, location), upgrade_http=True, hosts=BB_HOSTS)
                 continue
             return resp
         raise DisallowedSourceURL(f"Too many redirects while fetching {url}")
@@ -294,7 +294,7 @@ class BangladeshBankConnector(BaseSourceConnector):
     ) -> FetchedFile:
         """Downloads one file (paced) and keeps its ETag and Last-Modified headers."""
         try:
-            file_url = validate_source_url(file_url, upgrade_http=True)
+            file_url = validate_source_url(file_url, upgrade_http=True, hosts=BB_HOSTS)
         except DisallowedSourceURL as url_err:
             return FetchedFile(url=file_url, challenge=AntiBotChallenge(
                 is_blocked=False, challenge_type="DISALLOWED_URL", status_code=0, details=str(url_err)

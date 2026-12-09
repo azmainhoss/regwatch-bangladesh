@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+from urllib.parse import urlsplit
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 from uuid import UUID
@@ -14,9 +15,10 @@ from backend.app.modules.documents.models import Document, DocumentPage, Documen
 from backend.app.modules.documents.service import document_ingestion_service
 from backend.app.modules.institutions.models import Institution, InstitutionDepartment
 from backend.app.modules.sources.connector.bangladesh_bank import BangladeshBankConnector
+from backend.app.modules.sources.connector.bsec import BsecConnector
 from backend.app.modules.sources.connector.base import BaseSourceConnector, ListingOutcome
 from backend.app.modules.sources.models import Source, SourceDiscovery, SourceRun
-from backend.app.modules.sources.url_policy import DisallowedSourceURL, validate_source_url
+from backend.app.modules.sources.url_policy import BB_HOSTS, BSEC_HOSTS, DisallowedSourceURL, validate_source_url
 
 async def _announce_circular(db, doc) -> None:
     """Records a new-circular alert in this transaction. Never raises."""
@@ -102,7 +104,11 @@ class SourceMonitoringService:
 
     @staticmethod
     def get_connector_for_source(source: Source) -> BaseSourceConnector:
-        # Extensible connector factory
+        """The checker for the source's site: config "connector" first, else the base URL's host."""
+        kind = (source.config or {}).get("connector")
+        host = (urlsplit(source.base_url or "").hostname or "").lower()
+        if kind == "bsec" or (kind is None and host in BSEC_HOSTS):
+            return BsecConnector(base_url=source.base_url)
         return BangladeshBankConnector(base_url=source.base_url)
 
     @staticmethod
@@ -281,20 +287,30 @@ class SourceMonitoringService:
             logger.warning(f"Source run {run.id} failed ({outcome.value}); will retry: {details}")
             return run
 
-        # Dedupe key: the PDF URL, per source. Parsed rows are compared, never raw HTML.
-        existing_urls_q = await db.execute(
-            self._scope_to_source(select(SourceDiscovery.file_url), source.id)
+        # Dedupe key, per source: the PDF URL, or the row's "listing_key" when the checker gives one
+        # (BSEC reuses file names such as Order.pdf, so there a row is its date + subject + file).
+        # Parsed rows are compared, never raw HTML.
+        existing_q = await db.execute(
+            self._scope_to_source(select(SourceDiscovery.file_url, SourceDiscovery.discovered_metadata), source.id)
         )
-        existing_urls = {u for u in existing_urls_q.scalars().all() if u}
+        existing_urls, existing_keys = set(), set()
+        for url, meta in existing_q.all():
+            if url:
+                existing_urls.add(url)
+            if isinstance(meta, dict) and meta.get("listing_key"):
+                existing_keys.add(meta["listing_key"])
 
         new_discoveries = []
         for cand in discovery_result.candidate_publications:
             if not cand.file_url:
                 continue
-            if cand.file_url in existing_urls:
+            key = (cand.metadata or {}).get("listing_key")
+            if (key in existing_keys) if key else (cand.file_url in existing_urls):
                 run.duplicate_count += 1
                 continue
             existing_urls.add(cand.file_url)
+            if key:
+                existing_keys.add(key)
             run.valid_documents_discovered += 1
             new_discoveries.append(SourceDiscovery(
                 source_run_id=run.id,
@@ -596,7 +612,9 @@ class SourceMonitoringService:
             if not url:
                 continue
             try:
-                url = validate_source_url(url, upgrade_http=True)
+                # Bangladesh Bank files only: BSEC reuses generic file names (Order.pdf, Directive.pdf) for
+                # different documents, so a changed file there is a new document, not a new version.
+                url = validate_source_url(url, upgrade_http=True, hosts=BB_HOSTS)
             except DisallowedSourceURL:
                 continue
 

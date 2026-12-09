@@ -1,4 +1,4 @@
-"""One request at a time to bb.org.bd, at least BB_REQUEST_INTERVAL_SECONDS apart.
+"""One request at a time to each regulator site (bb.org.bd; sec.gov.bd has its own gate), at least BB_REQUEST_INTERVAL_SECONDS apart.
 
 Every request the app sends to the site (listing checks, PDF downloads, HEAD checks)
 goes through `bb_request_gate.slot()`. The gate holds a lock for the whole request and
@@ -19,10 +19,12 @@ class RequestGate:
     def __init__(
         self,
         min_gap_seconds: Optional[float] = None,
+        setting: str = "BB_REQUEST_INTERVAL_SECONDS",
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ):
         self._min_gap = min_gap_seconds
+        self.setting = setting
         self.clock = clock
         self.sleep = sleep
         self.last_request_end: Optional[float] = None
@@ -33,7 +35,7 @@ class RequestGate:
     def min_gap(self) -> float:
         if self._min_gap is not None:
             return self._min_gap
-        return float(settings.BB_REQUEST_INTERVAL_SECONDS)
+        return float(getattr(settings, self.setting))
 
     def _get_lock(self) -> asyncio.Lock:
         # A lock belongs to one event loop; tests start a fresh loop per test.
@@ -58,3 +60,5 @@ class RequestGate:
 
 
 bb_request_gate = RequestGate()
+# sec.gov.bd has its own gate: a slow BSEC check never holds up a Bangladesh Bank one.
+bsec_request_gate = RequestGate(setting="BSEC_REQUEST_INTERVAL_SECONDS")

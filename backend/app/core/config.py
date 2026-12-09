@@ -128,6 +128,8 @@ class Settings(BaseSettings):
     # The checker uses its own name, one request at a time, at least this many seconds apart.
     BB_CRAWLER_USER_AGENT: str = "NoticeIndexBot/0.1"
     BB_REQUEST_INTERVAL_SECONDS: float = 15.0
+    # Same rule for sec.gov.bd (BSEC), with its own gate.
+    BSEC_REQUEST_INTERVAL_SECONDS: float = 10.0
     # How many days back the new-circular check asks the date filter for.
     BB_POLL_DAYS: int = 7
     # Back-off after repeated failed checks: starts here, doubles each time, stops rising at the max.

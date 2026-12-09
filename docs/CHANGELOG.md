@@ -5,6 +5,22 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 9 December 2026: BSEC checker built, switched off
+
+- A second checker reads the Bangladesh Securities and Exchange Commission's "Act, Rules and Regulations" page
+  (sec.gov.bd): one table of every directive, order, notification, rule and guideline, back to 2000 (573 on 9 Dec).
+  The regular check asks for this year only (and last year too in January); the daily full check reads the whole table
+  (`sources/connector/bsec.py`). BSEC's "Office Order / Circular" page is not used: it holds the Commission's own staff
+  orders.
+- BSEC reuses file names ("Order.pdf", "Directive.pdf") for different documents, so a BSEC row is known by its date,
+  subject and file together, not by the file address alone. The weekly archive re-check stays on Bangladesh Bank files.
+- Each checker may only fetch from its own site, and sec.gov.bd has its own one-at-a-time gate (10 s apart), so it
+  never slows the Bangladesh Bank checks.
+- It is **off**: nothing from BSEC reaches readers. `backend/scripts/bsec_source.py add` creates the BSEC institution
+  and its source switched off; `dry-run` shows what the checker would find without saving anything; `on`/`off`
+  switch it. Before switching it on, the screens need the regulator tag and filter, and BSEC documents need a web
+  address of their own (today they would fall under /circular/bb/...).
+
 ## 8 December 2026: one setup box on the dashboard
 
 - "Tell us your institution type" and "Set up your institution" sat one above the other. The institution type is now
