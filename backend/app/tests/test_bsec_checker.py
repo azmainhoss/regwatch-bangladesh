@@ -449,3 +449,34 @@ def test_bsec_address_stays_bsec_after_its_department_is_known():
         assert public.dept_code(doc, "SURVEILLANCE") == "bsec"
     finally:
         public._OTHER_REGULATORS.pop("inst-bsec", None)
+
+
+def test_regulators_followed_default_by_institution_type_and_choice():
+    from backend.app.modules.audience.kinds import audiences_for
+    from backend.app.modules.audience.service import followed_regulators
+    assert followed_regulators(None) == ("BB",)
+    assert followed_regulators({"institution_type": "CONVENTIONAL_BANK"}) == ("BB",)
+    assert followed_regulators({"institution_type": "CONVENTIONAL_BANK", "listed": True}) == ("BB", "BSEC")
+    assert followed_regulators({"institution_type": "STOCK_BROKER"}) == ("BB", "BSEC")
+    assert followed_regulators({"institution_type": "STOCK_BROKER", "regulators": ["BSEC"]}) == ("BSEC",)
+    assert followed_regulators({"regulators": []}) == ()
+    assert "LISTED_COMPANY" in audiences_for("ISLAMIC_BANK", True, True)
+    assert "LISTED_COMPANY" not in audiences_for("ISLAMIC_BANK", True, False)
+    assert audiences_for("MERCHANT_BANK", None) == frozenset({"MERCHANT_BANK"})
+
+
+def test_institution_kinds_are_grouped_banks_first():
+    from backend.app.modules.audience.router import _kinds
+    groups = [k.group for k in _kinds()]
+    assert groups[0] == "Banks" and "Capital market" in groups
+    assert groups == sorted(groups, key=["Banks", "Finance companies", "Capital market", "Other"].index)
+    merchant = next(k for k in _kinds() if k.code == "MERCHANT_BANK")
+    assert merchant.group == "Capital market" and merchant.listable
+
+
+def test_daily_email_names_both_regulators_when_bsec_is_in_it():
+    from backend.app.modules.alerts.brand import DigestCircular, daily_digest
+    bb = DigestCircular(reference="BRPD Circular No. 1", title="Lockers", date="9 Dec 2026", url="u")
+    bsec = DigestCircular(reference="BSEC Directive", title="SME board", date="9 Dec 2026", url="u", regulator="BSEC")
+    assert daily_digest("https://x", "Wednesday", [bb, bsec, bsec], "u").subject == "3 new documents today: 1 Bangladesh Bank, 2 BSEC"
+    assert daily_digest("https://x", "Wednesday", [bb], "u").subject.startswith("1 new Bangladesh Bank circular today")

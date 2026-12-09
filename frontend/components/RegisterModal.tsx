@@ -118,6 +118,7 @@ export function RegisterSteps({
   const [kinds, setKinds] = useState<InstitutionKind[] | null>(null);
   const [kind, setKind] = useState<string | null>(null);
   const [hasAd, setHasAd] = useState<boolean | null>(null);
+  const [listed, setListed] = useState<boolean | null>(null);
 
   const run = async (fn: () => Promise<void>) => {
     setError(null);
@@ -170,7 +171,7 @@ export function RegisterSteps({
         }
       }
       await updateMyProfile({ company, designation });
-      if (kind) await saveInstitution(kind, hasAd);
+      if (kind) await saveInstitution(kind, hasAd, listed);
       setPersonDetails({ company, designation });
       track("signup_details_completed", { company, designation, institution_type: kind || "recognised" });
       onDone();
@@ -223,7 +224,7 @@ export function RegisterSteps({
             onChange={set("designation")}
           />
           {kinds && (
-            <InstitutionPicker kinds={kinds} kind={kind} hasAd={hasAd} onChange={(k, a) => (setKind(k), setHasAd(a))} />
+            <InstitutionPicker kinds={kinds} kind={kind} hasAd={hasAd} onChange={(k, a) => (setKind(k), setHasAd(a))} listed={listed} onListed={setListed} />
           )}
         </>
       )}

@@ -8,6 +8,10 @@ export interface InstitutionKind {
   code: string;
   label: string;
   bank: boolean;
+  /** Banks, Finance companies, Capital market, Other */
+  group?: string;
+  /** Can be listed on DSE / CSE */
+  listable?: boolean;
 }
 export interface Interest {
   tag: string;
@@ -20,6 +24,11 @@ export interface AudienceMe {
   has_ad: boolean | null;
   source: "user" | "company" | "workspace" | null;
   company: string | null;
+  listed?: boolean | null;
+  /** Regulators whose new documents reach the reader (bell and daily email): BB, BSEC. */
+  regulators?: string[];
+  /** The reader chose them (else the default for their institution type). */
+  regulators_chosen?: boolean;
   interests: Interest[];
   not_interested: Interest[];
   kinds: InstitutionKind[];
@@ -60,12 +69,12 @@ export async function guessInstitution(company: string): Promise<{ institution_t
   return ok(await apiFetch(`/audience/guess?company=${encodeURIComponent(company)}`), "Could not check the company.");
 }
 
-export async function saveInstitution(institution_type: string | null, has_ad: boolean | null): Promise<AudienceMe> {
+export async function saveInstitution(institution_type: string | null, has_ad: boolean | null, listed?: boolean | null): Promise<AudienceMe> {
   const me = await ok<AudienceMe>(
     await apiFetch(`/audience/me/profile`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ institution_type, has_ad }),
+      body: JSON.stringify({ institution_type, has_ad, listed: listed ?? null }),
     }),
     "Could not save your institution type.",
   );
@@ -175,4 +184,18 @@ export function useAudienceMe(enabled: boolean): [AudienceMe | null, (m: Audienc
     };
   }, [enabled]);
   return [me, setMe];
+}
+
+/** Which regulators' new documents the reader is told about: ["BB"], ["BB", "BSEC"]... */
+export async function saveRegulators(regulators: string[]): Promise<AudienceMe> {
+  const me = await ok<AudienceMe>(
+    await apiFetch(`/audience/me/regulators`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ regulators }),
+    }),
+    "Could not save the regulators you follow.",
+  );
+  announce();
+  return me;
 }

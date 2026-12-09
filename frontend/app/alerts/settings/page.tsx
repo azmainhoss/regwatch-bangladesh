@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { RegulatorChoice } from "@/components/ForYou";
+import { useAudienceMe } from "@/services/audienceApi";
 import Link from "next/link";
 import { ArrowLeft, Check, X } from "lucide-react";
 import { Notice, SkeletonLine } from "@/components/ui";
@@ -169,6 +171,8 @@ function Settings({ email, isStaff }: { email: string; isStaff: boolean }) {
         </button>
       </div>
 
+      <RegulatorsSection />
+
       <section aria-labelledby="what-title" className="panel overflow-hidden">
         <div className="hidden grid-cols-[minmax(0,1fr)_96px_300px] items-center gap-3 border-b border-line bg-sunken/60 px-4 py-2 text-[13px] font-semibold text-ink-3 sm:grid">
           <h2 id="what-title">What to tell me about</h2>
@@ -324,5 +328,22 @@ function Settings({ email, isStaff }: { email: string; isStaff: boolean }) {
 
       {isStaff && <AdminEmailBox />}
     </div>
+  );
+}
+
+/** "Which regulators do you follow?" (regulators mockup): new documents from these reach the bell and the daily email. */
+function RegulatorsSection() {
+  const [me, setMe] = useAudienceMe(true);
+  if (!me) return null;
+  return (
+    <section aria-labelledby="regulators-title" className="panel space-y-3 p-4 sm:p-5">
+      <div>
+        <h2 id="regulators-title" className="text-[16px] font-semibold text-ink">
+          Which regulators do you follow?
+        </h2>
+        <p className="mt-0.5 text-[13.5px] text-ink-3">You get the bell alert and the daily email for new documents from these.</p>
+      </div>
+      <RegulatorChoice me={me} onSaved={setMe} />
+    </section>
   );
 }

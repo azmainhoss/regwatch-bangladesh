@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.database.session import get_async_db
 from backend.app.modules.audience import service
-from backend.app.modules.audience.kinds import INSTITUTION_TYPES
+from backend.app.modules.audience.kinds import GROUP_OF, INSTITUTION_TYPES, LISTABLE_TYPES, REGULATORS
 from backend.app.modules.audience.known import guess_institution
 from backend.app.modules.identity.deps import get_current_user, get_current_user_optional
 from backend.app.modules.identity.models import User
@@ -20,6 +20,8 @@ class Kind(BaseModel):
     code: str
     label: str
     bank: bool  # asks "Do you have AD branches?"
+    group: str = "Other"  # Banks, Finance companies, Capital market, Other
+    listable: bool = False  # asks "Is it listed on DSE / CSE?"
 
 
 class Interest(BaseModel):
@@ -34,6 +36,10 @@ class Me(BaseModel):
     has_ad: Optional[bool] = None
     source: Optional[str] = None  # user, company, workspace
     company: Optional[str] = None
+    listed: Optional[bool] = None
+    # Regulators whose new documents reach the reader (alerts, daily email); chosen = the reader set them.
+    regulators: List[str] = []
+    regulators_chosen: bool = False
     interests: List[Interest] = []
     not_interested: List[Interest] = []
     kinds: List[Kind] = []
@@ -42,6 +48,11 @@ class Me(BaseModel):
 class ProfileIn(BaseModel):
     institution_type: Optional[str] = Field(None, description="One of the institution type codes, or null to clear")
     has_ad: Optional[bool] = None
+    listed: Optional[bool] = Field(None, description="Listed on DSE / CSE; adds BSEC rules for listed companies")
+
+
+class RegulatorsIn(BaseModel):
+    regulators: List[str] = Field(..., max_length=5, description="Regulator codes to follow: BB, BSEC")
 
 
 class MarkIn(BaseModel):
@@ -66,7 +77,10 @@ class Guess(BaseModel):
 
 
 def _kinds() -> List[Kind]:
-    return [Kind(code=c, label=v[0], bank=v[3]) for c, v in INSTITUTION_TYPES.items()]
+    order = ["Banks", "Finance companies", "Capital market", "Other"]
+    kinds = [Kind(code=c, label=v[0], bank=v[3], group=GROUP_OF.get(c, "Other"), listable=c in LISTABLE_TYPES)
+             for c, v in INSTITUTION_TYPES.items()]
+    return sorted(kinds, key=lambda k: order.index(k.group))  # stable: the order inside a group stays
 
 
 async def _me(db: AsyncSession, user: User) -> Me:
@@ -76,6 +90,7 @@ async def _me(db: AsyncSession, user: User) -> Me:
     return Me(
         institution_type=p.kind, institution_label=INSTITUTION_TYPES[p.kind][0] if p.kind in INSTITUTION_TYPES else None,
         has_ad=p.has_ad, source=p.source, company=p.company,
+        listed=p.listed, regulators=list(p.followed), regulators_chosen=p.regulators is not None,
         interests=[Interest(tag=t, label=service.tag_label(t), weight=w) for t, w in items if w > 0][:12],
         not_interested=[Interest(tag=t, label=service.tag_label(t), weight=w) for t, w in items if w < 0][:12],
         kinds=_kinds(),
@@ -103,7 +118,17 @@ async def me(user: User = Depends(get_current_user), db: AsyncSession = Depends(
 async def set_profile(body: ProfileIn, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_async_db)):
     if body.institution_type and body.institution_type not in INSTITUTION_TYPES:
         raise HTTPException(status_code=422, detail="Unknown institution type.")
-    await service.set_profile(db, user, body.institution_type, body.has_ad)
+    await service.set_profile(db, user, body.institution_type, body.has_ad, body.listed)
+    return await _me(db, user)
+
+
+@router.put("/me/regulators", response_model=Me)
+async def set_regulators(body: RegulatorsIn, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_async_db)):
+    """Which regulators' new documents the reader is told about (bell and daily email)."""
+    unknown = [r for r in body.regulators if r not in REGULATORS]
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"Unknown regulator: {', '.join(unknown)}.")
+    await service.set_regulators(db, user, body.regulators)
     return await _me(db, user)
 
 

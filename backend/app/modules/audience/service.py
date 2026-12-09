@@ -16,7 +16,10 @@ from uuid import UUID
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.modules.audience.kinds import ALL, ENTITY_LABELS, INSTITUTION_TYPES, KNOWN_ENTITIES, ORG_TYPE_MAP, audiences_for
+from backend.app.modules.audience.kinds import (
+    ALL, ENTITY_LABELS, INSTITUTION_TYPES, KNOWN_ENTITIES, LISTABLE_TYPES, ORG_TYPE_MAP, REGULATORS, audiences_for,
+    default_regulators,
+)
 from backend.app.modules.audience.known import guess_institution
 from backend.app.modules.audience.models import CircularMark, DocumentAudience
 from backend.app.modules.audience.rules import derive
@@ -163,10 +166,35 @@ class Profile:
     company: Optional[str] = None
     muted: Set[str] = field(default_factory=set)
     organization_id: Optional[UUID] = None
+    listed: Optional[bool] = None
+    regulators: Optional[List[str]] = None  # the reader's own choice; None = default for their type
 
     @property
     def audiences(self) -> FrozenSet[str]:
-        return audiences_for(self.kind, self.has_ad)
+        return audiences_for(self.kind, self.has_ad, self.listed)
+
+    @property
+    def followed(self) -> Tuple[str, ...]:
+        return followed_regulators({"institution_type": self.kind, "listed": self.listed, "regulators": self.regulators})
+
+
+def followed_regulators(prefs: Optional[dict]) -> Tuple[str, ...]:
+    """The regulators whose new documents a reader gets alerts and the daily email for."""
+    prefs = prefs or {}
+    chosen = prefs.get("regulators")
+    if isinstance(chosen, list):
+        return tuple(r for r in REGULATORS if r in chosen)
+    return default_regulators(prefs.get("institution_type"), prefs.get("listed"))
+
+
+async def followed_by_user(db: AsyncSession, user_ids) -> Dict[str, Tuple[str, ...]]:
+    """{user id: regulators followed} for many readers at once (from their saved settings)."""
+    ids = list({str(u) for u in user_ids})
+    out = {uid: followed_regulators(None) for uid in ids}
+    if ids:
+        for uid, prefs in (await db.execute(select(UserProfile.user_id, UserProfile.preferences).where(UserProfile.user_id.in_(ids)))).all():
+            out[str(uid)] = followed_regulators(prefs)
+    return out
 
 
 async def _profile_row(db: AsyncSession, user_id) -> Optional[UserProfile]:
@@ -190,6 +218,7 @@ async def get_profile(db: AsyncSession, user: User, autosave: bool = True) -> Pr
     p = Profile(
         kind=prefs.get("institution_type"), has_ad=prefs.get("has_ad"), source=prefs.get("institution_source"),
         company=prefs.get("company"), muted=set(prefs.get("audience_muted") or []), organization_id=org.id if org else None,
+        listed=prefs.get("listed"), regulators=prefs.get("regulators") if isinstance(prefs.get("regulators"), list) else None,
     )
     if not p.kind and p.company:
         guess = guess_institution(p.company)
@@ -204,7 +233,8 @@ async def get_profile(db: AsyncSession, user: User, autosave: bool = True) -> Pr
     return p
 
 
-async def set_profile(db: AsyncSession, user: User, kind: Optional[str], has_ad: Optional[bool]) -> None:
+async def set_profile(db: AsyncSession, user: User, kind: Optional[str], has_ad: Optional[bool],
+                      listed: Optional[bool] = None) -> None:
     row = await _profile_row(db, user.id)
     if row is None:
         row = UserProfile(user_id=user.id, preferences={})
@@ -212,9 +242,23 @@ async def set_profile(db: AsyncSession, user: User, kind: Optional[str], has_ad:
     prefs = dict(row.preferences or {})
     if kind:
         prefs.update(institution_type=kind, has_ad=bool(has_ad) if INSTITUTION_TYPES[kind][3] else False, institution_source="user")
+        if listed is not None:
+            prefs["listed"] = bool(listed) and kind in LISTABLE_TYPES
     else:
-        for k in ("institution_type", "has_ad", "institution_source"):
+        for k in ("institution_type", "has_ad", "institution_source", "listed"):
             prefs.pop(k, None)
+    row.preferences = prefs
+    await db.commit()
+
+
+async def set_regulators(db: AsyncSession, user: User, regulators: List[str]) -> None:
+    """The reader's own choice of regulators to follow (Bangladesh Bank, BSEC); an empty list follows none."""
+    row = await _profile_row(db, user.id)
+    if row is None:
+        row = UserProfile(user_id=user.id, preferences={})
+        db.add(row)
+    prefs = dict(row.preferences or {})
+    prefs["regulators"] = [r for r in REGULATORS if r in regulators]
     row.preferences = prefs
     await db.commit()
 
@@ -299,6 +343,8 @@ class Scorer:
         e = hit[0]
         if kind == "COMPANY":
             return "Foreign exchange rule for authorised dealers, the banks that handle your imports and exports."
+        if e == "LISTED_COMPANY" and self.profile.listed and kind not in ("LISTED_COMPANY",):
+            return "Applies to listed companies. Your institution is listed on DSE / CSE."
         if e in ("AUTHORIZED_DEALER", "OFFSHORE_BANKING_UNIT") and self.profile.has_ad:
             return f"Applies to {ENTITY_LABELS[e]}. Your institution has AD branches."
         phrase = INSTITUTION_TYPES.get(kind or "", ("", ""))[1]

@@ -1,4 +1,5 @@
 """Records alert events inside the caller's transaction (no commit here), like audit.record."""
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional
 from uuid import UUID
 
@@ -93,8 +94,12 @@ async def circular_fields(db: AsyncSession, doc) -> Dict[str, Any]:
         code = (await db.execute(
             select(InstitutionDepartment.code).where(InstitutionDepartment.id == doc.department_id)
         )).scalar_one_or_none()
+    from backend.app.modules.institutions.models import Institution
+    regulator = (await db.execute(select(Institution.code).where(Institution.id == doc.institution_id))).scalar_one_or_none() \
+        if getattr(doc, "institution_id", None) else None
     return {
         "document_id": str(doc.id),
+        "regulator": "BSEC" if regulator == "BSEC" else "BB",
         "reference_number": doc.reference_number,
         "title": doc.title,
         "title_bn": getattr(doc, "title_bn", None),
@@ -125,9 +130,15 @@ async def circular_published(db: AsyncSession, doc) -> Optional[AlertEvent]:
             return None
         if doc.institution_id in await quiet_institution_ids(db):
             return None
+        fields = await circular_fields(db, doc)
+        # Another regulator's older documents (a year imported by hand, a document published on the site late)
+        # are not news: only those issued in the last week alert anyone.
+        if fields["regulator"] != "BB" and doc.publication_date and \
+                doc.publication_date < (datetime.now(timezone.utc) - timedelta(days=7)).date():
+            return None
         return await emit(
             db, kind="CIRCULAR_PUBLISHED", dedupe_key=f"CIRCULAR_PUBLISHED:{doc.id}", document_id=doc.id,
-            entity_type="document", entity_id=doc.id, payload=await circular_fields(db, doc),
+            entity_type="document", entity_id=doc.id, payload=fields,
         )
     except Exception as exc:
         logger.warning("Alert not recorded: %s", type(exc).__name__)

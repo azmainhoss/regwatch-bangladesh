@@ -5,6 +5,20 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 9 December 2026: capital-market institution types; choose the regulators you follow
+
+- Institution type picker is grouped (Banks, Finance companies, Capital market NEW, Other) with four new types:
+  merchant bank, stock broker / dealer, asset manager, other listed company (`audience/kinds.py`). Banks, NBFIs
+  and capital-market firms can tick "listed on DSE / CSE", which adds BSEC's rules for listed companies to their
+  "For you" list. Saved in the reader's profile settings (no table change).
+- Regulators you follow: Alerts settings has "Which regulators do you follow?" (Bangladesh Bank, BSEC). Until a
+  reader chooses: Bangladesh Bank for everyone; BSEC too for capital-market types, listed institutions and
+  auditors. Bank readers see a one-time dashboard card offering BSEC (Follow BSEC / No thanks).
+- Alerts and the daily email now carry BSEC for its followers (`ALERTS_QUIET_INSTITUTIONS` is empty by default;
+  each new-document alert names its regulator and only followers get it). Older BSEC documents (issued more
+  than a week ago, e.g. a year imported by hand) never alert. When BSEC is in a day's email the subject reads
+  "3 new documents today: 1 Bangladesh Bank, 2 BSEC"; a Bangladesh-Bank-only email is unchanged.
+
 ## 9 December 2026: home page names both regulators; grouped menus
 
 - Home page, site title and footer no longer say "Bangladesh Bank circulars" only: "Bangladesh Bank and BSEC

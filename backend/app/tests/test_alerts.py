@@ -1031,7 +1031,7 @@ async def test_circular_fields_carry_no_analysis_text():
     async with AsyncSessionLocal() as db:
         fields = await circular_fields(db, await db.get(Document, doc.id))
     assert set(fields) == {
-        "document_id", "reference_number", "title", "title_bn", "document_type", "department_code", "publication_date",
+        "document_id", "regulator", "reference_number", "title", "title_bn", "document_type", "department_code", "publication_date",
     }
 
 

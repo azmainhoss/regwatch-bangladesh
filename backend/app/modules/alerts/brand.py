@@ -43,6 +43,7 @@ class DigestCircular:
     verified: bool = False
     document_id: Optional[str] = None
     for_you: bool = False  # the reader's institution type or marks say it applies to them
+    regulator: str = "BB"  # BB or BSEC
 
 
 def _e(s: str) -> str:
@@ -102,7 +103,16 @@ def daily_digest(base: str, day_label: str, circulars: List[DigestCircular], uns
     """Sent every day (owner, 2026-11-25): how many circulars came that day, with each one listed. On a day with
     none, a short "no new circulars" note. No AI verified / AI draft marks in email (owner)."""
     n = len(circulars)
-    if n:
+    bsec = sum(1 for c in circulars if c.regulator == "BSEC")
+    if n and bsec:
+        # Not only Bangladesh Bank: "3 new documents today: 1 Bangladesh Bank, 2 BSEC" (regulators mockup).
+        bb = n - bsec
+        parts = ([f"{bb} Bangladesh Bank"] if bb else []) + [f"{bsec} BSEC"]
+        subject = f"{n} new document{'s' if n != 1 else ''} today: {', '.join(parts)}"
+        preheader = "; ".join(c.title for c in circulars[:2])[:140]
+        heading = f"{n} new document{'s' if n != 1 else ''} from {' and '.join(['Bangladesh Bank'] * bool(bb) + ['BSEC'])}"
+        lead = ""
+    elif n:
         first = circulars[0].reference
         subject = f"{n} new Bangladesh Bank circular{'s' if n != 1 else ''} today: {first}" + (f" and {n - 1} more" if n > 1 else "")
         preheader = "; ".join(c.title for c in circulars[:2])[:140]

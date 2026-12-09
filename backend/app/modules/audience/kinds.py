@@ -1,5 +1,5 @@
 """Institution types a reader picks, and which circular audiences each one receives."""
-from typing import Dict, FrozenSet, Optional
+from typing import Dict, FrozenSet, Optional, Tuple
 
 ALL = "ALL"
 
@@ -38,10 +38,40 @@ INSTITUTION_TYPES: Dict[str, tuple] = {
     "NBFI": ("NBFI / finance company", "a finance company", {"NBFI"}, False),
     "MFS_PSP": ("MFS / payment provider", "a payment or mobile financial service provider", {"MOBILE_FINANCIAL_SERVICE", "PAYMENT_SERVICE_PROVIDER"}, False),
     "MONEY_CHANGER": ("Money changer", "a money changer", {"MONEY_CHANGER"}, False),
+    # Capital market (BSEC rules), 9 Dec 2026.
+    "MERCHANT_BANK": ("Merchant bank", "a merchant bank", {"MERCHANT_BANK"}, False),
+    "STOCK_BROKER": ("Stock broker / dealer", "a stock broker or dealer", {"STOCK_BROKER", "DEPOSITORY_PARTICIPANT"}, False),
+    "ASSET_MANAGER": ("Asset manager", "an asset manager", {"ASSET_MANAGER"}, False),
+    "LISTED_COMPANY": ("Other listed company", "a listed company", {"LISTED_COMPANY"}, False),
     "AUDITOR": ("Auditor / consultant", "an auditor or consultant", {ALL}, False),
     "COMPANY": ("Company (importer / exporter)", "an importer or exporter", {"AUTHORIZED_DEALER"}, False),
     "OTHER": ("Other", "", set(), False),
 }
+
+# How the picker groups the types (banks stay first).
+GROUP_OF: Dict[str, str] = {
+    "CONVENTIONAL_BANK": "Banks", "ISLAMIC_BANK": "Banks", "STATE_OWNED_BANK": "Banks", "SPECIALIZED_BANK": "Banks",
+    "FOREIGN_BANK": "Banks",
+    "NBFI": "Finance companies", "MFS_PSP": "Finance companies", "MONEY_CHANGER": "Finance companies",
+    "MERCHANT_BANK": "Capital market", "STOCK_BROKER": "Capital market", "ASSET_MANAGER": "Capital market",
+    "LISTED_COMPANY": "Capital market",
+}
+CAPITAL_MARKET_TYPES = frozenset(k for k, g in GROUP_OF.items() if g == "Capital market")
+# Types that can themselves be listed on DSE / CSE ("My bank is listed" adds BSEC's rules for listed companies).
+LISTABLE_TYPES = frozenset({"CONVENTIONAL_BANK", "ISLAMIC_BANK", "STATE_OWNED_BANK", "FOREIGN_BANK", "NBFI",
+                            "MERCHANT_BANK", "STOCK_BROKER", "ASSET_MANAGER", "COMPANY"})
+
+# Regulators a reader can follow for alerts and the daily email.
+REGULATORS = ("BB", "BSEC")
+
+
+def default_regulators(kind: Optional[str], listed: Optional[bool]) -> Tuple[str, ...]:
+    """Until the reader chooses: Bangladesh Bank for everyone; BSEC too for capital-market types, listed
+    institutions and auditors (who follow everything)."""
+    if kind in CAPITAL_MARKET_TYPES or listed or kind == "AUDITOR":
+        return ("BB", "BSEC")
+    return ("BB",)
+
 
 # Workspace (organisation) entity types, for members who have not picked a type themselves.
 ORG_TYPE_MAP = {
@@ -53,10 +83,12 @@ ORG_TYPE_MAP = {
 }
 
 
-def audiences_for(kind: Optional[str], has_ad: Optional[bool]) -> FrozenSet[str]:
+def audiences_for(kind: Optional[str], has_ad: Optional[bool], listed: Optional[bool] = False) -> FrozenSet[str]:
     if not kind or kind not in INSTITUTION_TYPES:
         return frozenset()
     out = set(INSTITUTION_TYPES[kind][2])
+    if listed and kind in LISTABLE_TYPES:
+        out.add("LISTED_COMPANY")
     if has_ad and INSTITUTION_TYPES[kind][3]:
         out |= {"AUTHORIZED_DEALER", "OFFSHORE_BANKING_UNIT"}
     return frozenset(out)

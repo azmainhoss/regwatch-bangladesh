@@ -72,12 +72,13 @@ export function SetupChecklist({ className = "" }: { className?: string }) {
   const [picking, setPicking] = useState(false);
   const [kind, setKind] = useState<string | null>(null);
   const [hasAd, setHasAd] = useState<boolean | null>(null);
+  const [listed, setListed] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const saveKind = async () => {
     if (!kind) return;
     setSaving(true);
     try {
-      setAudience(await saveInstitution(kind, hasAd));
+      setAudience(await saveInstitution(kind, hasAd, listed));
       setPicking(false);
       growthEvent("clicked", `${LIST_ID}:type-saved`, "dashboard");
     } finally {
@@ -153,7 +154,7 @@ export function SetupChecklist({ className = "" }: { className?: string }) {
       </ol>
       {picking && next?.id === "type" && audience && (
         <div className="mt-2 rounded-[10px] border border-line bg-sunken/40 p-3" data-testid="setup-type-picker">
-          <InstitutionPicker kinds={audience.kinds} kind={kind} hasAd={hasAd} onChange={(k, a) => (setKind(k), setHasAd(a))} />
+          <InstitutionPicker kinds={audience.kinds} kind={kind} hasAd={hasAd} onChange={(k, a) => (setKind(k), setHasAd(a))} listed={listed} onListed={setListed} />
           <div className="mt-3 flex gap-2">
             <button type="button" disabled={!kind || saving} onClick={saveKind} className="btn-primary h-9 px-4 text-[13px]">
               {saving ? "Saving..." : "Save"}

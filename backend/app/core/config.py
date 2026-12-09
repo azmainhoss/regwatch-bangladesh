@@ -187,7 +187,9 @@ class Settings(BaseSettings):
     ALERTS_PUBLISH_SWEEP_HOURS: int = 48
     # Regulators whose documents appear in the library but never send a "new circular" alert or go in the daily
     # email (codes, comma-separated). Alert and email wording still says Bangladesh Bank (owner, 9 Dec 2026).
-    ALERTS_QUIET_INSTITUTIONS: str = "BSEC"
+    # Regulators whose documents never alert anyone. Empty since 9 Dec 2026: each reader chooses the regulators
+    # they follow (audience "regulators"; BSEC is on by default only for capital-market types and listed ones).
+    ALERTS_QUIET_INSTITUTIONS: str = ""
     ALERTS_RETENTION_DAYS: int = 180
 
     # Claim checks (docs/specs/CLAIM_CHECKS_SPEC.md). A circular is "new" when published within this many days.

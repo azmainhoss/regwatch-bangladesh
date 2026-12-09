@@ -37,7 +37,7 @@ import DashboardCards, { BOX_HINTS, type Box } from "@/components/DashboardCards
 import AssignedPanel from "@/components/AssignedPanel";
 import { QuickSave } from "@/components/SaveButtons";
 import TeamSetup from "@/components/growth/TeamSetup";
-import { RowForYou } from "@/components/ForYou";
+import { RegulatorOffer, RowForYou } from "@/components/ForYou";
 import RegulatorTag from "@/components/RegulatorTag";
 import { fetchFeed, fetchFeedCounts, fetchTopicNames, type Choice, type FeedCounts } from "@/services/libraryApi";
 import { toggleKind, useLists } from "@/services/listsStore";
@@ -657,6 +657,7 @@ function CircularsPageInner() {
       <section className="pt-6 sm:pt-10" aria-label="Search, ask and filter">
         <h2 className="mb-4 text-center font-serif text-[26px] font-medium tracking-[-0.01em] text-ink sm:text-[32px]">Amar Circular Intelligence</h2>
         <DashboardAsk signedIn={!!currentUser} onSearch={setSearch} initial={search} inputId={SEARCH_INPUT_ID} placeholder={askPlaceholder} />
+        <RegulatorOffer signedIn={!!currentUser} />
         <div aria-label="Filter by category and department" className="mx-auto mt-4 flex max-w-[760px] flex-wrap items-center justify-center gap-1.5">
           {[...(currentUser ? [{ code: "FOR_YOU", label: "For you", count: -1 }] : []), { code: "ALL", label: "All", count: -1 }, ...topicPills].map((t) => {
             const active = topic === t.code;

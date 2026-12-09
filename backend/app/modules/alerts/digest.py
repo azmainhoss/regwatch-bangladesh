@@ -28,7 +28,9 @@ async def new_circulars(db: AsyncSession, start: datetime, end: datetime) -> Lis
     from backend.app.modules.library.public import INDEXABLE, path_index
 
     from backend.app.modules.alerts.emit import quiet_institution_ids
-    quiet = await quiet_institution_ids(db)  # e.g. BSEC: in the library, not in the daily email
+    from backend.app.modules.institutions.models import Institution
+    quiet = await quiet_institution_ids(db)  # regulators set to never email (none since 9 Dec 2026)
+    codes = {i: c for i, c in (await db.execute(select(Institution.id, Institution.code))).all()}
     docs = (await db.execute(
         select(Document).where(
             shared_documents_condition(), ~synthetic_sql_condition(),
@@ -54,9 +56,11 @@ async def new_circulars(db: AsyncSession, start: datetime, end: datetime) -> Lis
         hit = idx["by_id"].get(str(d.id))
         url = f"{base}{hit[0]}" if hit else f"{base}/dashboard?doc={d.id}"
         title = templates.clip(re.sub(r"^[^:]{0,80}\bNo\.?\s*[0-9]+[^:]*:\s*", "", d.title or "").rstrip(".") or d.title, 200)
-        items.append(brand.DigestCircular(reference=d.reference_number or "Circular", title=title,
-                                          date=templates.fmt_date(d.publication_date), url=url, point=point,
-                                          document_id=str(d.id)))
+        regulator = "BSEC" if codes.get(d.institution_id) == "BSEC" else "BB"
+        kind = (str(d.document_type or "").replace("_", " ").capitalize() or "Document") if regulator != "BB" else "Circular"
+        items.append(brand.DigestCircular(reference=d.reference_number or (f"{regulator} {kind}" if regulator != "BB" else "Circular"),
+                                          title=title, date=templates.fmt_date(d.publication_date), url=url, point=point,
+                                          document_id=str(d.id), regulator=regulator))
     return items
 
 
@@ -101,9 +105,15 @@ async def build_daily_updates(db: AsyncSession, now: datetime, local: datetime) 
     day = f"{local.strftime('%A')} {local.day} {local.strftime('%B %Y')}"
     users = (await db.execute(select(User).where(User.is_active.is_(True)))).scalars().all()
     pref_map = await prefs.load_many(db, [str(u.id) for u in users])
+    from backend.app.modules.audience.service import followed_by_user
+    followed = await followed_by_user(db, [str(u.id) for u in users])
     made = 0
     for user in users:
         if not user.email:
+            continue
+        # Only the regulators the reader follows (Bangladesh Bank by default; BSEC when chosen).
+        mine = [c for c in items if c.regulator in followed.get(str(user.id), ("BB",))]
+        if not mine:
             continue
         pref = pref_map.get(str(user.id))
         if prefs.channel_for(pref, "library")[1] == "OFF":
@@ -111,7 +121,7 @@ async def build_daily_updates(db: AsyncSession, now: datetime, local: datetime) 
         key = f"daily:{user.id}:{today}"
         if (await db.execute(select(EmailOutbox.id).where(EmailOutbox.dedupe_key == key))).first():
             continue
-        email = brand.daily_digest(reader_mail.base_url(), day, await _for_you_first(db, user, items), reader_mail.unsubscribe_page_url(user.id))
+        email = brand.daily_digest(reader_mail.base_url(), day, await _for_you_first(db, user, mine), reader_mail.unsubscribe_page_url(user.id))
         db.add(EmailOutbox(
             user_id=user.id, organization_id=None, to_address=user.email, kind="DIGEST", dedupe_key=key,
             notification_ids=[], subject=email.subject, text_body=email.text, html_body=email.html,

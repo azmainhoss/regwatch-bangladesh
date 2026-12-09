@@ -11,6 +11,7 @@ import {
   markCircular,
   muteInterest,
   saveInstitution,
+  saveRegulators,
   useAudienceMe,
   useFlags,
 } from "@/services/audienceApi";
@@ -21,30 +22,54 @@ const chip = (on: boolean) =>
     on ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink"
   }`;
 
-/** Institution type chips, plus "Do you have AD branches?" for banks. */
+/** Institution type chips in groups (Banks, Finance companies, Capital market, Other), plus "Do you have AD
+ * branches?" for banks and "Listed on DSE / CSE?" for types that can be listed. */
 export function InstitutionPicker({
   kinds,
   kind,
   hasAd,
   onChange,
+  listed = null,
+  onListed,
 }: {
   kinds: InstitutionKind[];
   kind: string | null;
   hasAd: boolean | null;
   onChange: (kind: string, hasAd: boolean | null) => void;
+  listed?: boolean | null;
+  onListed?: (listed: boolean) => void;
 }) {
-  const bank = kinds.find((k) => k.code === kind)?.bank;
+  const picked = kinds.find((k) => k.code === kind);
+  const groups: Array<[string, InstitutionKind[]]> = [];
+  for (const k of kinds) {
+    const g = k.group || "Other";
+    const last = groups[groups.length - 1];
+    if (last && last[0] === g) last[1].push(k);
+    else groups.push([g, [k]]);
+  }
   return (
     <div>
       <p className="text-[13.5px] font-semibold text-ink">Your institution type</p>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {kinds.map((k) => (
-          <button key={k.code} type="button" aria-pressed={kind === k.code} onClick={() => onChange(k.code, k.bank ? hasAd ?? true : null)} className={chip(kind === k.code)}>
-            {k.label}
-          </button>
+      <div className="mt-1 space-y-2.5">
+        {groups.map(([g, list]) => (
+          <div key={g}>
+            {groups.length > 1 && (
+              <p className="mb-1.5 mt-2 flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-[0.06em] text-ink-3">
+                {g}
+                {g === "Capital market" && <span className="rounded-full bg-accent-soft px-1.5 py-px text-[10px] tracking-normal text-accent">NEW</span>}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-1.5">
+              {list.map((k) => (
+                <button key={k.code} type="button" aria-pressed={kind === k.code} onClick={() => onChange(k.code, k.bank ? hasAd ?? true : null)} className={chip(kind === k.code)}>
+                  {k.label}
+                </button>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
-      {bank && (
+      {picked?.bank && (
         <>
           <p className="mt-3 text-[13.5px] font-semibold text-ink">Do you have AD (foreign exchange) branches?</p>
           <div className="mt-2 flex gap-1.5">
@@ -55,6 +80,17 @@ export function InstitutionPicker({
             ))}
           </div>
         </>
+      )}
+      {picked?.listable && onListed && (
+        <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-[10px] border border-line px-3 py-2.5">
+          <input type="checkbox" checked={!!listed} onChange={(e) => onListed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent,#2f6b4f)]" />
+          <span>
+            <span className="block text-[13.5px] font-semibold text-ink">
+              {picked.bank ? "My bank" : "My institution"} is listed on DSE / CSE
+            </span>
+            <span className="block text-[12.5px] text-ink-3">Adds BSEC rules for listed companies to your &ldquo;For you&rdquo; list.</span>
+          </span>
+        </label>
       )}
     </div>
   );
@@ -205,6 +241,7 @@ export function InstitutionCard({ signedIn }: { signedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<string | null>(null);
   const [hasAd, setHasAd] = useState<boolean | null>(null);
+  const [listed, setListed] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [hidden, setHidden] = useState(true);
   useEffect(() => setHidden(typeof window !== "undefined" && localStorage.getItem(DISMISS_KEY) === "1"), []);
@@ -217,7 +254,7 @@ export function InstitutionCard({ signedIn }: { signedIn: boolean }) {
     if (!kind) return;
     setBusy(true);
     try {
-      setMe(await saveInstitution(kind, hasAd));
+      setMe(await saveInstitution(kind, hasAd, listed));
     } finally {
       setBusy(false);
     }
@@ -242,7 +279,7 @@ export function InstitutionCard({ signedIn }: { signedIn: boolean }) {
       </div>
       {open && (
         <div className="mt-3 rounded-[10px] bg-surface p-3">
-          <InstitutionPicker kinds={me.kinds} kind={kind} hasAd={hasAd} onChange={(k, a) => (setKind(k), setHasAd(a))} />
+          <InstitutionPicker kinds={me.kinds} kind={kind} hasAd={hasAd} onChange={(k, a) => (setKind(k), setHasAd(a))} listed={listed} onListed={setListed} />
           <button type="button" disabled={!kind || busy} onClick={save} className="btn-primary mt-3 h-9 px-4 text-[13px]">
             {busy ? "Saving..." : "Save"}
           </button>
@@ -258,24 +295,28 @@ export function AccountInstitution() {
   const [editing, setEditing] = useState(false);
   const [kind, setKind] = useState<string | null>(null);
   const [hasAd, setHasAd] = useState<boolean | null>(null);
+  const [listed, setListed] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   if (!me) return null;
   const startEdit = () => {
     setKind(me.institution_type);
     setHasAd(me.has_ad);
+    setListed(me.listed ?? null);
     setEditing(true);
   };
   const save = async () => {
     setBusy(true);
     try {
-      setMe(await saveInstitution(kind, hasAd));
+      setMe(await saveInstitution(kind, hasAd, listed));
       setEditing(false);
     } finally {
       setBusy(false);
     }
   };
   const bank = me.kinds.find((k) => k.code === me.institution_type)?.bank;
-  const current = me.institution_label ? `${me.institution_label}${bank ? (me.has_ad ? " · AD branches" : " · no AD branches") : ""}` : "Not set";
+  const current = me.institution_label
+    ? `${me.institution_label}${bank ? (me.has_ad ? " · AD branches" : " · no AD branches") : ""}${me.listed ? " · listed on DSE / CSE" : ""}`
+    : "Not set";
   const tags = (list: AudienceMe["interests"]) =>
     list.map((i) => (
       <span key={i.tag} className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[12.5px] font-semibold text-ink-2">
@@ -300,7 +341,7 @@ export function AccountInstitution() {
           <p className="mt-0.5 text-[14px] font-semibold text-ink">{current}</p>
         ) : (
           <div className="mt-2">
-            <InstitutionPicker kinds={me.kinds} kind={kind} hasAd={hasAd} onChange={(k, a) => (setKind(k), setHasAd(a))} />
+            <InstitutionPicker kinds={me.kinds} kind={kind} hasAd={hasAd} onChange={(k, a) => (setKind(k), setHasAd(a))} listed={listed} onListed={setListed} />
             <div className="mt-3 flex gap-2">
               <button type="button" disabled={!kind || busy} onClick={save} className="btn-primary h-9 px-4 text-[13px]">
                 {busy ? "Saving..." : "Save"}
@@ -324,6 +365,89 @@ export function AccountInstitution() {
           <div className="flex flex-wrap gap-1.5">{tags(me.not_interested)}</div>
         </div>
       )}
+    </div>
+  );
+}
+
+const REGULATOR_ROWS: Array<{ code: string; name: string; what: string }> = [
+  { code: "BB", name: "Bangladesh Bank", what: "All departments' circulars" },
+  { code: "BSEC", name: "BSEC", what: "Directives and orders for listed companies and market intermediaries" },
+];
+
+/** "Which regulators do you follow?": the bell alert and the daily email cover these. Saves on each tap. */
+export function RegulatorChoice({ me, onSaved }: { me: AudienceMe; onSaved: (me: AudienceMe) => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const current = me.regulators ?? ["BB"];
+  const on = new Set(current);
+  const toggle = async (code: string) => {
+    const next = on.has(code) ? current.filter((c) => c !== code) : current.concat(code);
+    setBusy(code);
+    try {
+      onSaved(await saveRegulators(next));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="space-y-2" role="group" aria-label="Regulators you follow">
+      {REGULATOR_ROWS.map((r) => {
+        const checked = on.has(r.code);
+        return (
+          <label key={r.code} className="flex cursor-pointer items-start gap-3 rounded-[10px] border border-line px-3 py-2.5 hover:bg-sunken/60">
+            <input
+              type="checkbox"
+              checked={checked}
+              disabled={busy !== null}
+              onChange={() => toggle(r.code)}
+              className="mt-0.5 h-4 w-4 accent-[var(--accent,#2f6b4f)]"
+            />
+            <span className="min-w-0">
+              <span className="block text-[14px] font-semibold text-ink">{r.name}</span>
+              <span className="block text-[12.5px] text-ink-3">{busy === r.code ? "Saving..." : r.what}</span>
+            </span>
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+const OFFER_KEY = "amar_bsec_offer_dismissed";
+
+/** Dashboard, once: readers who follow Bangladesh Bank only are offered BSEC alerts (regulators mockup). */
+export function RegulatorOffer({ signedIn }: { signedIn: boolean }) {
+  const [me, setMe] = useAudienceMe(signedIn);
+  const [hidden, setHidden] = useState(true);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setHidden(typeof window !== "undefined" && localStorage.getItem(OFFER_KEY) === "1"), []);
+  if (!signedIn || !me || hidden || me.regulators_chosen || (me.regulators ?? []).includes("BSEC")) return null;
+  const close = () => {
+    localStorage.setItem(OFFER_KEY, "1");
+    setHidden(true);
+  };
+  const answer = async (follow: boolean) => {
+    setBusy(true);
+    try {
+      setMe(await saveRegulators(follow ? ["BB", "BSEC"] : ["BB"]));
+      close();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mx-auto mt-4 flex max-w-[760px] flex-wrap items-center justify-between gap-3 rounded-[12px] border border-accent/40 bg-accent-soft px-4 py-3">
+      <div className="min-w-0">
+        <p className="text-[15px] font-bold text-accent">BSEC directives are here too</p>
+        <p className="text-[13px] text-accent/80">Get the bell alert and daily email for new BSEC documents as well? You can change this in Alerts settings.</p>
+      </div>
+      <div className="flex shrink-0 gap-2">
+        <button type="button" disabled={busy} onClick={() => answer(true)} className="btn-primary h-9 px-3 text-[13px]">
+          Follow BSEC
+        </button>
+        <button type="button" disabled={busy} onClick={() => answer(false)} className="btn-secondary h-9 px-3 text-[13px]">
+          No thanks
+        </button>
+      </div>
     </div>
   );
 }

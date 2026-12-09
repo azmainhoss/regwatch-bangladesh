@@ -30,8 +30,13 @@ async def _library_recipients(db: AsyncSession, ev: AlertEvent) -> Optional[Dict
     users = (await db.execute(select(User.id).where(User.is_active.is_(True)))).all()
     ids = [str(u[0]) for u in users]
     pref_rows = await prefs.load_many(db, ids)
+    from backend.app.modules.audience.service import followed_by_user
+    regulator = str(p.get("regulator") or "BB")
+    followed = await followed_by_user(db, ids)
     out = {}
     for uid in ids:
+        if regulator not in followed.get(uid, ("BB",)):
+            continue  # the reader does not follow this regulator (Alerts settings)
         row = pref_rows.get(uid)
         in_app, email = prefs.channel_for(row, "library")
         if not in_app and email == "OFF":
