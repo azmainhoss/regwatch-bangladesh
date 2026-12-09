@@ -52,12 +52,20 @@ def _ascii_words(text: str) -> List[str]:
     return re.findall(r"[a-z0-9]+", text)
 
 
+# Institution id -> code for regulators other than Bangladesh Bank (BSEC, ...), filled when the path index is built.
+_OTHER_REGULATORS: Dict[str, str] = {}
+
+
 def dept_code(doc: Document, dept: Optional[str]) -> str:
-    """BRPD, FEPD, ...: from the department table, else the first word of the reference ("BRPD-1 ..." -> brpd)."""
+    """BRPD, FEPD, ...: from the department table, else the first word of the reference ("BRPD-1 ..." -> brpd).
+    A document of another regulator with neither (BSEC lists no number) takes the regulator's code ("bsec")."""
     if dept:
         return "-".join(_ascii_words(dept)) or "bb"
     words = _ascii_words((doc.reference_number or "").split(" ")[0].split("-")[0])
-    return words[0] if words else "bb"
+    if words:
+        return words[0]
+    other = _OTHER_REGULATORS.get(str(doc.institution_id))
+    return ("-".join(_ascii_words(other)) or "bb") if other else "bb"
 
 
 def number_part(doc: Document) -> str:
@@ -92,6 +100,11 @@ _index: Dict[str, Any] = {"at": 0.0, "by_path": {}, "by_id": {}, "by_prefix": {}
 
 
 async def _build_index(db: AsyncSession) -> Dict[str, Any]:
+    from backend.app.modules.institutions.models import Institution
+    _OTHER_REGULATORS.clear()
+    for inst_id, code in (await db.execute(select(Institution.id, Institution.code).where(Institution.code != "BB"))).all():
+        if code and not code.upper().startswith("BB"):
+            _OTHER_REGULATORS[str(inst_id)] = code
     rows = (
         await db.execute(
             select(Document, InstitutionDepartment.code)
@@ -259,7 +272,7 @@ async def circular_by_path(dept: str, slug: str, db: AsyncSession = Depends(get_
         publication_date=doc.publication_date,
         status_label=status_label,
         pages=pages,
-        source_url=doc.source_url if (doc.source_url or "").startswith("https://www.bb.org.bd/") else None,
+        source_url=doc.source_url if (doc.source_url or "").startswith(("https://www.bb.org.bd/", "https://www.sec.gov.bd/")) else None,
         **out,
     )
 

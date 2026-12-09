@@ -12,7 +12,9 @@ is in the commits (`git log`) and the linked documents.
 - BSEC documents never send a "new circular" alert and never go in the daily email: alert and email wording still say
   Bangladesh Bank. The rule is the setting `ALERTS_QUIET_INSTITUTIONS` (default "BSEC"), applied where the alert is
   made (so the import, the analysis upload and the catch-up sweep all respect it) and in the daily email's list.
-- Not done yet: BSEC documents still get Bangladesh Bank-style addresses (/circular/bb/...) and no BSEC label.
+- BSEC documents have no number on BSEC's list, so their address and label come from the regulator's code:
+  `/circular/bsec/2026-eligibility-criteria-...` and "BSEC", not "BB" (`library/public.py`). Bangladesh Bank
+  addresses do not change. Their "Source pages" link goes to sec.gov.bd.
 
 ## 9 December 2026: BSEC checker built, switched off
 

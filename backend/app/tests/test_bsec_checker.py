@@ -338,3 +338,25 @@ async def test_quiet_regulator_documents_never_alert_or_go_in_the_daily_email(mo
             for d in (quiet_doc, loud_doc):
                 (await db2.get(Document, d.id)).is_synthetic_fixture = True
             await db2.commit()
+
+
+def test_unnumbered_document_of_another_regulator_gets_its_code_in_the_address():
+    import uuid as _uuid
+    from datetime import date as _date
+
+    from backend.app.modules.documents.models import Document
+    from backend.app.modules.library import public
+
+    inst_id = _uuid.uuid4()
+    public._OTHER_REGULATORS[str(inst_id)] = "BSEC"
+    try:
+        bsec = Document(institution_id=inst_id, title="Directive regarding eligibility criteria for trading at the SME platform",
+                        publication_date=_date(2026, 12, 7), reference_number=None)
+        assert public.dept_code(bsec, None) == "bsec"
+        assert public.path_of(bsec, None).startswith("/circular/bsec/2026-")
+        bb = Document(institution_id=_uuid.uuid4(), title="Notice", publication_date=_date(2026, 12, 7), reference_number=None)
+        assert public.dept_code(bb, None) == "bb"  # Bangladesh Bank keeps its old address
+        brpd = Document(institution_id=inst_id, title="x", publication_date=_date(2026, 1, 1), reference_number="BRPD Circular No. 1")
+        assert public.dept_code(brpd, None) == "brpd"  # a reference still wins
+    finally:
+        public._OTHER_REGULATORS.pop(str(inst_id), None)
