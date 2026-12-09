@@ -5,6 +5,12 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 9 December 2026: BSEC documents name BSEC on the signed-in circular page
+
+- The signed-in circular panel said "Bangladesh Bank" and "Circular" for BSEC documents. The document API now
+  sends the issuer (`issuer_code`, `issuer_name`); the panel, mind map and dashboard cards show "BSEC Directive"
+  and "Bangladesh Securities and Exchange Commission" for them. Bangladesh Bank circulars are unchanged.
+
 ## 9 December 2026: mind map titles in view, Dashboard opens at the top
 
 - Mind map: a branch title sat at the middle of its points, so on a long branch (many requirements) it was off screen

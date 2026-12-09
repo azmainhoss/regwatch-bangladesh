@@ -164,6 +164,27 @@ export interface DocumentItem {
   topics?: string[];
   /** Department code such as BRPD. */
   department_code?: string | null;
+  /** The regulator that issued it: code (BB, BSEC, ...) and name. */
+  issuer_code?: string | null;
+  issuer_name?: string | null;
+}
+
+/** Bangladesh Bank, or the other regulator's name (BSEC, ...). */
+export function issuerName(doc: { issuer_code?: string | null; issuer_name?: string | null }): string {
+  return doc.issuer_code && doc.issuer_code !== "BB" && doc.issuer_name ? doc.issuer_name : "Bangladesh Bank";
+}
+
+/** The number, or for an unnumbered document of another regulator "BSEC Directive"; else "Circular". */
+export function docLabel(doc: {
+  reference_number?: string | null; issuer_code?: string | null; document_type?: string | null;
+}): string {
+  if (doc.reference_number) return doc.reference_number;
+  if (doc.issuer_code && doc.issuer_code !== "BB") {
+    const t = (doc.document_type || "").replace(/_/g, " ").toLowerCase();
+    const kind = !t || t === "other" ? "Document" : t.charAt(0).toUpperCase() + t.slice(1);
+    return `${doc.issuer_code} ${kind}`;
+  }
+  return "Circular";
 }
 
 export interface Source {

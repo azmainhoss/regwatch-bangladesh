@@ -20,6 +20,7 @@ import {
   triggerDocumentAnalysis,
   openRegister,
   getStoredUser,
+  docLabel, issuerName,
 } from "@/services/api";
 import { FREE_LIMIT, useCircularMeter, type AccountFeature } from "@/services/freeViews";
 import { FreeMeter } from "./FreeMeter";
@@ -1026,7 +1027,7 @@ export default function CircularDetail(props: Props) {
       {/* Document header */}
       <header className="space-y-3 px-5 pb-5 pt-5 sm:px-7 sm:pt-6">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="refno">{doc.reference_number || "Circular"}</span>
+          <span className="refno">{docLabel(doc)}</span>
           {badge ? (
             <span data-testid="checked-badge">
               <Tag tone={badge.tone}>
@@ -1085,7 +1086,7 @@ export default function CircularDetail(props: Props) {
           )}
           <span>{readable(doc.document_type) || "Circular"}</span>
           {pageCount > 0 && <span className="tabular-nums">{pageCount} {pageCount === 1 ? "page" : "pages"}</span>}
-          <span>Bangladesh Bank</span>
+          <span>{issuerName(doc)}</span>
         </div>
         <Backtrail documentId={doc.id} status={relStatus} back={backLinks} />
         <YearLinks documentId={doc.id} />
@@ -1296,7 +1297,7 @@ export default function CircularDetail(props: Props) {
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
-                    <span className="hidden max-w-[9rem] truncate text-[12.5px] font-semibold text-ink-3 sm:inline">{doc.reference_number || "Circular"}</span>
+                    <span className="hidden max-w-[9rem] truncate text-[12.5px] font-semibold text-ink-3 sm:inline">{docLabel(doc)}</span>
                     <button
                       type="button"
                       onClick={() => props.nextDoc?.open()}
@@ -1342,7 +1343,7 @@ export default function CircularDetail(props: Props) {
         <ModalHeader
           id={`map-${doc.id}`}
           title="Mind map"
-          subtitle={`${doc.reference_number || "Circular"}: made from the checked points. Tap a point to open its page.`}
+          subtitle={`${docLabel(doc)}: made from the checked points. Tap a point to open its page.`}
           onClose={() => setMapOpen(false)}
         />
         <div className="max-h-[75dvh] overflow-auto p-4">

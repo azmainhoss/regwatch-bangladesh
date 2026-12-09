@@ -58,9 +58,17 @@ async def _with_in_force(db: AsyncSession, docs, user: Optional[User]) -> List[D
         dept_codes = dict((await db.execute(
             select(InstitutionDepartment.id, InstitutionDepartment.code).where(InstitutionDepartment.id.in_(dept_ids))
         )).all())
+    inst_ids = {d.institution_id for d in docs if d.institution_id}
+    issuers = {}
+    if inst_ids:
+        from backend.app.modules.institutions.models import Institution
+        issuers = {i: (c, n) for i, c, n in (await db.execute(
+            select(Institution.id, Institution.code, Institution.name).where(Institution.id.in_(inst_ids))
+        )).all()}
     out: List[DocumentRead] = []
     for d in docs:
         item = DocumentRead.model_validate(d)
+        item.issuer_code, item.issuer_name = issuers.get(d.institution_id, (None, None))
         item.topics = topics.get(str(d.id), [])
         item.department_code = dept_codes.get(d.department_id) if d.department_id else None
         info = statuses.get(str(d.id))

@@ -135,6 +135,9 @@ class DocumentRead(DocumentBase):
     topics: List[str] = []
     # Department code such as BRPD, when known.
     department_code: Optional[str] = None
+    # The regulator that issued it: code (BB, BSEC, ...) and name.
+    issuer_code: Optional[str] = None
+    issuer_name: Optional[str] = None
 
     @computed_field
     @property

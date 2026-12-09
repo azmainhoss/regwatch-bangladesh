@@ -19,6 +19,7 @@ import {
   fetchResearchMatches,
   type ResearchCitation,
   openRegister,
+  docLabel,
 } from "@/services/api";
 import { pageCorrected } from "@/services/claimsStore";
 import AccountModal from "@/components/AccountModal";
@@ -734,7 +735,7 @@ function CircularsPageInner() {
                       <span className="relative block">
                         <span className="flex items-center justify-between gap-2">
                           <span className="flex min-w-0 items-center gap-2">
-                            <span className="refno truncate">{doc.reference_number || "Circular"}</span>
+                            <span className="refno truncate">{docLabel(doc)}</span>
                             {doc.is_private && <PrivateTag />}
                           </span>
                           <span className="shrink-0 pr-[60px] text-[12.5px] text-ink-3 tabular-nums">{shortDate(doc.publication_date)}</span>

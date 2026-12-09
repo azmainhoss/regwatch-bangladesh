@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Minus, Plus, RotateCcw } from "lucide-react";
 import type { ClaimItem, ClaimSection, DocumentItem } from "@/services/api";
+import { docLabel } from "@/services/api";
 import { titleWithoutRef } from "./ui";
 
 export interface MindLeaf {
@@ -249,7 +250,7 @@ export function mindMapSvg(doc: DocumentItem, branches: MindBranch[], p: Palette
     }
   }
   parts.push(`<rect x="${ROOT_X}" y="${rootY}" width="${ROOT_W}" height="${rootH}" rx="14" fill="${p.rootBg}"/>`);
-  parts.push(`<text x="${ROOT_X + 16}" y="${rootY + 26}" font-size="16" font-weight="700" fill="${p.rootInk}">${esc(doc.reference_number || "Circular")}</text>`);
+  parts.push(`<text x="${ROOT_X + 16}" y="${rootY + 26}" font-size="16" font-weight="700" fill="${p.rootInk}">${esc(docLabel(doc))}</text>`);
   rootLines.forEach((line, i) => {
     parts.push(`<text x="${ROOT_X + 16}" y="${rootY + 50 + i * 20}" font-size="15" fill="${p.rootInk}" opacity="0.92">${esc(line)}</text>`);
   });
@@ -320,7 +321,7 @@ export function mindMapSvgNarrow(doc: DocumentItem, branches: MindBranch[], p: P
   parts.push(`<path d="M ${N_TRUNK} ${rootY + rootH} V ${lastMid}" fill="none" stroke="${p.ink2}" stroke-width="2" opacity="0.55"/>`);
   parts.push(...body);
   parts.push(`<rect x="10" y="${rootY}" width="${NW - 20}" height="${rootH}" rx="12" fill="${p.rootBg}"/>`);
-  parts.push(`<text x="24" y="${rootY + 27}" font-size="16" font-weight="700" fill="${p.rootInk}">${esc(doc.reference_number || "Circular")}</text>`);
+  parts.push(`<text x="24" y="${rootY + 27}" font-size="16" font-weight="700" fill="${p.rootInk}">${esc(docLabel(doc))}</text>`);
   rootLines.forEach((line, i) => {
     parts.push(`<text x="24" y="${rootY + 51 + i * 21}" font-size="15" fill="${p.rootInk}" opacity="0.92">${esc(line)}</text>`);
   });
