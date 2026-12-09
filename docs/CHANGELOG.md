@@ -5,6 +5,14 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 9 December 2026: a restart no longer delays the Bangladesh Bank check
+
+- The server checks bb.org.bd every hour, and the schedule started over at each restart, so every deploy pushed the
+  next check a full hour later. Three deploys on 9 Dec left a two-hour gap (closed with a check by hand; nothing was
+  missed). Now, when the backend starts inside the monitoring hours and the last check is older than one interval,
+  it checks one minute after starting, then carries on with the normal schedule. Not outside the hours, and not
+  while the source is backing off after failed checks (`workers/scheduler.py`, `catch_up_due`).
+
 ## 9 December 2026: BSEC documents for 2026 in the library, without alerts
 
 - BSEC's 2026 directives, orders and notifications are imported into the library, so they show on the site. The

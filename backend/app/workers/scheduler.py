@@ -33,6 +33,9 @@ WORKDAYS = (6, 0, 1, 2, 3)
 # A job whose time passed long ago (the PC was asleep) is skipped, not run late.
 MAX_LATENESS_SECONDS = 300
 
+# After a restart, an overdue check runs this long after start (lets the app settle first).
+CATCH_UP_DELAY_SECONDS = 60
+
 
 def _hhmm(value: str) -> time:
     hours, minutes = value.strip().split(":")
@@ -55,6 +58,33 @@ def _next_window_start(local: datetime, cfg) -> datetime:
 def _next_daily(local: datetime, at: time) -> datetime:
     candidate = local.replace(hour=at.hour, minute=at.minute, second=0, microsecond=0)
     return candidate if candidate > local else candidate + timedelta(days=1)
+
+
+def _aware(value: Optional[datetime]) -> Optional[datetime]:
+    """SQLite gives back naive datetimes; the app stores them in UTC."""
+    if value is None:
+        return None
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def catch_up_due(now: datetime, last_checked: Optional[datetime], in_backoff: bool = False, cfg=settings) -> bool:
+    """True when a restart should run a check soon instead of waiting a full interval.
+
+    Every restart (each deploy) starts the schedule from scratch, so the next check would be one interval
+    after the restart. When the last check is already older than one interval, that is a gap: check soon.
+    Only inside the monitoring window, and never for a source that is backing off after failures.
+    """
+    if in_backoff:
+        return False
+    now = _aware(now)
+    local = now.astimezone(ZoneInfo(cfg.MONITOR_TIMEZONE))
+    if not _in_window(local, cfg):
+        return False
+    last = _aware(last_checked)
+    if last is None:
+        return True
+    minutes = cfg.POLL_INTERVAL_WORKDAY_MINUTES if local.weekday() in WORKDAYS else cfg.POLL_INTERVAL_WEEKEND_MINUTES
+    return now - last >= timedelta(minutes=minutes)
 
 
 def next_run(now: datetime, cfg=settings) -> Tuple[datetime, str]:
@@ -93,6 +123,7 @@ def next_run(now: datetime, cfg=settings) -> Tuple[datetime, str]:
 class ScheduledMonitoringService:
     def __init__(self, clock: Optional[Callable[[], datetime]] = None):
         self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._sleep = asyncio.sleep  # swapped in tests
         self._is_running = False
         self._task: asyncio.Task | None = None
 
@@ -116,7 +147,35 @@ class ScheduledMonitoringService:
                 pass
         logger.info("Source monitoring scheduler stopped.")
 
+    async def _catch_up_needed(self) -> bool:
+        """Is any active source (not backing off) overdue for its check? See catch_up_due."""
+        now = self._clock()
+        for source in await self._active_sources():
+            last = source.last_checked_at or source.last_attempted_run_at
+            if catch_up_due(now, last, source_in_backoff(source, now)):
+                return True
+        return False
+
+    async def _catch_up_after_restart(self):
+        try:
+            if not await self._catch_up_needed():
+                return
+            logger.info(f"Last check is overdue after a restart; checking in {CATCH_UP_DELAY_SECONDS} s.")
+            await self._sleep(CATCH_UP_DELAY_SECONDS)
+            # Still inside the window after the short wait? (A restart at 18:59 must not check at 19:00.)
+            if not await self._catch_up_needed():
+                return
+            await self.run_job(POLL)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            logger.error(f"Error in catch-up check after restart: {e}")
+
     async def _run_loop(self):
+        try:
+            await self._catch_up_after_restart()
+        except asyncio.CancelledError:
+            return
         last_target: Optional[datetime] = None
         while self._is_running:
             now = self._clock()
