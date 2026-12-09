@@ -41,6 +41,16 @@ interface PublicCircular {
   exemptions: Point[];
   pages: number;
   source_url?: string | null;
+  issuer?: string;
+  issuer_url?: string;
+  document_type?: string | null;
+}
+
+/** "Directive" from DIRECTIVE, for documents with no number (BSEC). */
+function typeName(t?: string | null) {
+  if (!t || t === "OTHER") return "Circular";
+  const s = t.replace(/_/g, " ").toLowerCase();
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 type Params = { params: { dept: string; slug: string } };
@@ -104,6 +114,10 @@ export default async function CircularPage({ params }: Params) {
   const ref = refLabel(c.reference_number, c.publication_date);
   const bn = bnRef(c.reference_number, c.publication_date);
   const deptCode = c.path.split("/")[2] || c.department.toLowerCase();
+  const issuer = c.issuer || "Bangladesh Bank";
+  const issuerUrl = c.issuer_url || "https://www.bb.org.bd";
+  const sourceSite = c.source_url ? new URL(c.source_url).hostname.replace(/^www\./, "") : "bb.org.bd";
+  const label = ref || (issuer === "Bangladesh Bank" ? "Circular" : `${c.department} ${typeName(c.document_type)}`);
   const [related, topics] = await Promise.all([getRelated(c.id).catch(() => null), getTopicsOf(c.id).catch(() => null)]);
   const jsonLd = {
     "@context": "https://schema.org",
@@ -116,12 +130,12 @@ export default async function CircularPage({ params }: Params) {
     mainEntityOfPage: `${SITE_URL}${c.path}`,
     author: { "@type": "Organization", name: "Amar Circular", url: SITE_URL },
     publisher: { "@type": "Organization", name: "Amar Circular", url: SITE_URL, logo: `${SITE_URL}/icons/icon-512.png` },
-    about: { "@type": "GovernmentOrganization", name: "Bangladesh Bank", url: "https://www.bb.org.bd" },
+    about: { "@type": "GovernmentOrganization", name: issuer, url: issuerUrl },
     isBasedOn: c.source_url || undefined,
     // Metered for visitors (free with registration): the markup Google asks for, so the gate is not taken as cloaking.
     isAccessibleForFree: false,
     hasPart: { "@type": "WebPageElement", isAccessibleForFree: false, cssSelector: ".metered-body" },
-    keywords: [ref, bn, `${c.department} circular`, "Bangladesh Bank circular", ...(topics || []).map((t) => t.name)]
+    keywords: [ref, bn, `${c.department} circular`, `${issuer} circular`, ...(topics || []).map((t) => t.name)]
       .filter(Boolean)
       .join(", "),
   };
@@ -135,13 +149,13 @@ export default async function CircularPage({ params }: Params) {
           { name: "Home", href: "/" },
           { name: "Circulars", href: "/circulars" },
           { name: c.department, href: `/circulars/${deptCode}` },
-          { name: ref || "Circular" },
+          { name: label },
         ]}
       />
 
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          <span className="font-semibold text-accent">{ref || "Circular"}</span>
+          <span className="font-semibold text-accent">{label}</span>
           {c.status_label && (
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold ${
@@ -174,7 +188,7 @@ export default async function CircularPage({ params }: Params) {
           </Link>
           {c.source_url && (
             <a href={c.source_url} rel="noopener" target="_blank" className="btn-secondary h-11 px-5 text-[15px]">
-              <Download className="h-4 w-4" aria-hidden /> Original PDF (bb.org.bd)
+              <Download className="h-4 w-4" aria-hidden /> Original PDF ({sourceSite})
             </a>
           )}
         </div>
@@ -241,7 +255,7 @@ export default async function CircularPage({ params }: Params) {
       )}
 
       <p className="mt-10 border-t border-line pt-4 text-[13px] text-ink-3">
-        Source: Bangladesh Bank. Each point links to the page of the original circular it comes from.{" "}
+        Source: {issuer}. Each point links to the page of the original circular it comes from.{" "}
         <Link href={`/circulars/${deptCode}`} className="font-semibold text-accent hover:underline">
           All {c.department} circulars
         </Link>

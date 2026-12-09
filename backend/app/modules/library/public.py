@@ -185,6 +185,9 @@ class PublicCircular(BaseModel):
     exemptions: List[PublicPoint] = []
     pages: int = 0
     source_url: Optional[str] = None
+    issuer: str = "Bangladesh Bank"  # the regulator that issued it
+    issuer_url: str = "https://www.bb.org.bd"
+    document_type: Optional[str] = None  # CIRCULAR, DIRECTIVE, ORDER, NOTIFICATION, ...
 
 
 @router.get("/circulars/paths", response_model=List[PathEntry])
@@ -249,6 +252,9 @@ async def circular_by_path(dept: str, slug: str, db: AsyncSession = Depends(get_
             if text:
                 out[section].append(PublicPoint(text=text, page=it.get("page_number"), verified=not it.get("check_page")))
     dept_row = await db.get(InstitutionDepartment, doc.department_id) if doc.department_id else None
+    from backend.app.modules.institutions.models import Institution
+    inst = await db.get(Institution, doc.institution_id) if doc.institution_id else None
+    other = inst is not None and str(doc.institution_id) in _OTHER_REGULATORS
     shown = view.get("counts", {}).get("shown", 0)
     status_label = None
     if doc.publication_status in INDEXABLE:
@@ -273,6 +279,9 @@ async def circular_by_path(dept: str, slug: str, db: AsyncSession = Depends(get_
         status_label=status_label,
         pages=pages,
         source_url=doc.source_url if (doc.source_url or "").startswith(("https://www.bb.org.bd/", "https://www.sec.gov.bd/")) else None,
+        issuer=inst.name if other else "Bangladesh Bank",
+        issuer_url=(inst.website_url or "") if other else "https://www.bb.org.bd",
+        document_type=doc.document_type,
         **out,
     )
 
