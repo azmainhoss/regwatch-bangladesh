@@ -108,10 +108,22 @@ def is_published_shared(doc) -> bool:
     return doc.owner_user_id is None and str(doc.publication_status or "").startswith("PUBLISHED")
 
 
+async def quiet_institution_ids(db: AsyncSession) -> set:
+    """Institutions (settings.ALERTS_QUIET_INSTITUTIONS) whose documents never alert readers."""
+    from backend.app.core.config import settings
+    from backend.app.modules.institutions.models import Institution
+    codes = [c.strip().upper() for c in (settings.ALERTS_QUIET_INSTITUTIONS or "").split(",") if c.strip()]
+    if not codes:
+        return set()
+    return set((await db.execute(select(Institution.id).where(Institution.code.in_(codes)))).scalars().all())
+
+
 async def circular_published(db: AsyncSession, doc) -> Optional[AlertEvent]:
     """Once per shared circular, ever. Private uploads never alert anyone."""
     try:
         if not is_published_shared(doc):
+            return None
+        if doc.institution_id in await quiet_institution_ids(db):
             return None
         return await emit(
             db, kind="CIRCULAR_PUBLISHED", dedupe_key=f"CIRCULAR_PUBLISHED:{doc.id}", document_id=doc.id,

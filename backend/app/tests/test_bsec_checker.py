@@ -290,3 +290,51 @@ async def test_switched_off_source_is_never_checked(monkeypatch):
         await db.commit()
     active = await monitoring_scheduler._active_sources()
     assert src.id not in {s.id for s in active}
+
+
+# ---------------------------------------------------------------------------
+# Quiet regulators: in the library, no "new circular" alert, not in the daily email
+# ---------------------------------------------------------------------------
+@pytest.mark.asyncio
+async def test_quiet_regulator_documents_never_alert_or_go_in_the_daily_email(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from backend.app.core.config import settings
+    from backend.app.modules.alerts import sweeps
+    from backend.app.modules.alerts.digest import new_circulars
+    from backend.app.modules.alerts.emit import circular_published
+    from backend.app.modules.documents.models import Document
+    from backend.app.modules.institutions.models import Institution
+    from backend.app.tests.factories import make_document
+
+    quiet_doc, _, _ = await make_document(status="PUBLISHED_MACHINE_PROCESSED")
+    loud_doc, _, _ = await make_document(status="PUBLISHED_MACHINE_PROCESSED")
+    today = datetime.now(timezone.utc).date()
+    async with AsyncSessionLocal() as db:
+        quiet_inst = await db.get(Institution, quiet_doc.institution_id)
+        quiet_code = quiet_inst.code
+        for d in (quiet_doc, loud_doc):
+            row = await db.get(Document, d.id)
+            row.is_synthetic_fixture = False  # count as a real shared circular
+            row.publication_date = today
+        await db.commit()
+    monkeypatch.setattr(settings, "ALERTS_QUIET_INSTITUTIONS", f"BSEC, {quiet_code.lower()}")
+
+    async with AsyncSessionLocal() as db:
+        assert await circular_published(db, await db.get(Document, quiet_doc.id)) is None
+        assert await circular_published(db, await db.get(Document, loud_doc.id)) is not None
+        await sweeps.sweep_published(db)  # the safety net does not alert it either
+        await db.commit()
+        from backend.app.modules.alerts.models import AlertEvent
+        keys = set((await db.execute(select(AlertEvent.dedupe_key))).scalars().all())
+        assert f"CIRCULAR_PUBLISHED:{quiet_doc.id}" not in keys
+        assert f"CIRCULAR_PUBLISHED:{loud_doc.id}" in keys
+
+        now = datetime.now(timezone.utc) + timedelta(minutes=1)
+        items = await new_circulars(db, now - timedelta(hours=2), now)
+        titles = {i.title for i in items}
+        assert loud_doc.title in titles and quiet_doc.title not in titles
+        async with AsyncSessionLocal() as db2:  # tidy: these were made non-synthetic
+            for d in (quiet_doc, loud_doc):
+                (await db2.get(Document, d.id)).is_synthetic_fixture = True
+            await db2.commit()

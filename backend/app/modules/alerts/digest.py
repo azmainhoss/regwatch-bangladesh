@@ -27,11 +27,14 @@ async def new_circulars(db: AsyncSession, start: datetime, end: datetime) -> Lis
     from backend.app.modules.documents.synthetic import synthetic_sql_condition
     from backend.app.modules.library.public import INDEXABLE, path_index
 
+    from backend.app.modules.alerts.emit import quiet_institution_ids
+    quiet = await quiet_institution_ids(db)  # e.g. BSEC: in the library, not in the daily email
     docs = (await db.execute(
         select(Document).where(
             shared_documents_condition(), ~synthetic_sql_condition(),
             Document.created_at >= start, Document.created_at < end,
             Document.publication_date >= (end - timedelta(days=7)).date(),
+            *([Document.institution_id.notin_(quiet)] if quiet else []),
         ).order_by(Document.publication_date.desc(), Document.created_at.desc())
     )).scalars().all()
     idx = await path_index(db, fresh=True)

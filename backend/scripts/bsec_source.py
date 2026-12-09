@@ -3,10 +3,13 @@
     python backend/scripts/bsec_source.py add       # BSEC institution + source, is_active = False
     python backend/scripts/bsec_source.py dry-run   # read the full rules list, download 3 sample PDFs
     python backend/scripts/bsec_source.py on|off    # switch the source's scheduled checks on or off
+    python backend/scripts/bsec_source.py import-year [YEAR]   # import one year's documents now (default: this year)
 
 "add" is safe to run again: it only creates what is missing and never switches the source on.
 "dry-run" writes nothing to the database; it only reads sec.gov.bd (one request at a time, 10 s apart).
-While the source is off the scheduler never checks it, so nothing from BSEC reaches readers.
+While the source is off the scheduler never checks it. "import-year" puts that year's documents in the library
+(seen on the site) without switching the source on. BSEC is in ALERTS_QUIET_INSTITUTIONS, so its documents never
+send a "new circular" alert and never go in the daily email.
 """
 import asyncio
 import os
@@ -75,6 +78,43 @@ async def switch(on: bool) -> None:
         print(f"BSEC source switched {'on' if on else 'off'}.")
 
 
+async def _source_id():
+    async with AsyncSessionLocal() as db:
+        src = (await db.execute(
+            select(Source).join(Institution, Institution.id == Source.institution_id).where(Institution.code == CODE)
+        )).scalars().first()
+        if src is None:
+            sys.exit("No BSEC source yet: run 'add' first.")
+        return src.id
+
+
+async def import_year(year: int) -> None:
+    from datetime import date
+    from backend.app.modules.sources.service import source_monitoring_service as svc
+
+    source_id = await _source_id()
+    connector = BsecConnector()
+    found = await connector._check_listing(connector.year_url(year))
+    if found.outcome != ListingOutcome.OK:
+        sys.exit(f"List check failed: {found.outcome.value} {found.errors}")
+    async with AsyncSessionLocal() as db:
+        src = await db.get(Source, source_id)
+        from backend.app.modules.sources.models import SourceRun
+        run = SourceRun(source_id=source_id, run_type="MANUAL_IMPORT", status="STARTED")
+        db.add(run)
+        await db.commit()
+        await db.refresh(run)
+        run = await svc._record_discovery_result(db, src, run, found)
+        print(f"{year}: {len(found.candidate_publications)} on the list, {run.valid_documents_discovered} new, "
+              f"{run.duplicate_count} already known.")
+    async with AsyncSessionLocal() as db:
+        result = await svc.execute_backfill_batch(db, source_id, batch_size=500, year=year)
+    print(f"Imported {result.get('successful', 0)}, same file already stored {result.get('duplicates', 0)}, "
+          f"failed {result.get('failed', 0)}.")
+    for d in result.get("ingested_documents", [])[:50]:
+        print("  ", d.get("title", "")[:100] if isinstance(d, dict) else d)
+
+
 async def dry_run() -> None:
     connector = BsecConnector()
     result = await connector.full_reconcile()
@@ -113,6 +153,9 @@ if __name__ == "__main__":
         asyncio.run(add())
     elif cmd == "dry-run":
         asyncio.run(dry_run())
+    elif cmd == "import-year":
+        from datetime import date as _date
+        asyncio.run(import_year(int(sys.argv[2]) if len(sys.argv) > 2 else _date.today().year))
     elif cmd in ("on", "off"):
         asyncio.run(switch(cmd == "on"))
     else:

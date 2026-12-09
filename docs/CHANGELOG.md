@@ -5,6 +5,15 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 9 December 2026: BSEC documents for 2026 in the library, without alerts
+
+- BSEC's 2026 directives, orders and notifications are imported into the library, so they show on the site. The
+  scheduled BSEC checks stay off; `backend/scripts/bsec_source.py import-year [YEAR]` imports one year by hand.
+- BSEC documents never send a "new circular" alert and never go in the daily email: alert and email wording still say
+  Bangladesh Bank. The rule is the setting `ALERTS_QUIET_INSTITUTIONS` (default "BSEC"), applied where the alert is
+  made (so the import, the analysis upload and the catch-up sweep all respect it) and in the daily email's list.
+- Not done yet: BSEC documents still get Bangladesh Bank-style addresses (/circular/bb/...) and no BSEC label.
+
 ## 9 December 2026: BSEC checker built, switched off
 
 - A second checker reads the Bangladesh Securities and Exchange Commission's "Act, Rules and Regulations" page
