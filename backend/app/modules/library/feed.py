@@ -227,7 +227,7 @@ async def feed_counts(
         read_later=await count_saved("READ_LATER"),
         favourites=await count_saved("FAVOURITES"),
         # Department codes as the circulars carry them; tiny one-off codes (typos in old circulars) are left out.
-        departments=[Choice(code=c, label=c, count=n) for c, n in dept_rows if n >= 5 and c and " " not in c and "." not in c],
+        departments=[Choice(code=c, label=c, count=n) for c, n in dept_rows if n >= (1 if regulator else 5) and c and " " not in c and "." not in c],
         topics=[Choice(code=t.code, label=t.label, count=int(topic_rows.get(t.code, 0))) for t in TOPICS if topic_rows.get(t.code)],
         regulators=regulators,
     )

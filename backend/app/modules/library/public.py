@@ -63,13 +63,14 @@ REGULATOR_NAMES = {
 
 def dept_code(doc: Document, dept: Optional[str]) -> str:
     """BRPD, FEPD, ...: from the department table, else the first word of the reference ("BRPD-1 ..." -> brpd).
-    A document of another regulator with neither (BSEC lists no number) takes the regulator's code ("bsec")."""
-    if dept:
+    A document of another regulator always takes the regulator's code ("bsec"), so its address does not change
+    when its department becomes known later (BSEC departments are read from page 1 after the check)."""
+    other = _OTHER_REGULATORS.get(str(getattr(doc, "institution_id", "")))
+    if dept and not other:
         return "-".join(_ascii_words(dept)) or "bb"
     words = _ascii_words((doc.reference_number or "").split(" ")[0].split("-")[0])
     if words:
         return words[0]
-    other = _OTHER_REGULATORS.get(str(doc.institution_id))
     return ("-".join(_ascii_words(other)) or "bb") if other else "bb"
 
 
@@ -140,6 +141,9 @@ async def _build_index(db: AsyncSession) -> Dict[str, Any]:
                 "path": path,
                 "dept": dept_code(doc, dept),
                 "regulator": _OTHER_REGULATORS.get(str(doc.institution_id), "BB"),
+                # Other regulators: the document type and department, for rows without a number.
+                "kind": (doc.document_type or "") if str(doc.institution_id) in _OTHER_REGULATORS else "",
+                "division": (dept or "") if str(doc.institution_id) in _OTHER_REGULATORS else "",
                 "reference_number": doc.reference_number or _reference_from_title(doc.title),
                 "title": _TITLE_REF.sub("", doc.title or "", count=1) or (doc.title or ""),
                 "title_bn": doc.title_bn,
@@ -345,6 +349,9 @@ class ListItem(BaseModel):
     department: str
     # Issuing regulator code: BB, BSEC...
     regulator: str = "BB"
+    # Other regulators, for rows without a number: DIRECTIVE, ORDER... and a department code such as SURVEILLANCE.
+    kind: str = ""
+    division: str = ""
     publication_date: Optional[date] = None
     analysed: bool
     topics: List[str] = []
@@ -369,6 +376,8 @@ def _item(it: Dict[str, Any]) -> ListItem:
         title_bn=it["title_bn"],
         department=it["dept"].upper(),
         regulator=it.get("regulator", "BB"),
+        kind=it.get("kind", ""),
+        division=it.get("division", ""),
         publication_date=it["publication_date"],
         analysed=it["indexable"],
         topics=it["topics"],

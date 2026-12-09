@@ -47,7 +47,7 @@ interface Filters {
   when: string;
   doc_type: string;
   status: string;
-  /** "" = newest first (default), "relevance" = best matches first. */
+  /** "" = best match when words are typed, else newest (default); "newest" = newest first always. */
   sort: string;
 }
 const NO_FILTERS: Filters = { department: "", regulator: "", when: "", doc_type: "", status: "", sort: "" };
@@ -173,7 +173,7 @@ export default function SearchPage() {
       department: p.get("department") || "",
       regulator: (p.get("regulator") || "").toUpperCase(),
       when: p.get("when") || "",
-      sort: p.get("sort") || "",
+      sort: p.get("sort") === "newest" ? "newest" : "",
       doc_type: p.get("doc_type") || "",
       status: p.get("status") || "",
     });
@@ -206,7 +206,8 @@ export default function SearchPage() {
           department: f.department,
           regulator: f.regulator,
           date_from: dateFrom(f.when),
-          sort: f.sort === "relevance" ? "relevance" : "newest",
+          // Best match is the default once words are typed; "Newest first" is one pick away.
+          sort: f.sort === "newest" || !query.trim() ? "newest" : "relevance",
           doc_type: f.doc_type,
           status: f.status,
           limit: PAGE_SIZE,
@@ -349,8 +350,8 @@ export default function SearchPage() {
                 Sort by
               </label>
               <select id="f-sort" className="field h-10" value={filters.sort} onChange={(e) => setFilter("sort", e.target.value)}>
-                <option value="">Newest first</option>
-                <option value="relevance">Best match</option>
+                <option value="">{q.trim() ? "Best match" : "Newest first"}</option>
+                <option value="newest">Newest first</option>
               </select>
             </div>
             <div>
@@ -387,7 +388,7 @@ export default function SearchPage() {
           </div>
 
           <div aria-live="polite" className="text-[13.5px] text-ink-3">
-            {loading ? "Searching..." : searched && !error ? `${total} ${total === 1 ? "circular" : "circulars"} found` : " "}
+            {loading ? "Searching..." : searched && !error ? `${total} ${filters.regulator === "BSEC" ? (total === 1 ? "BSEC document" : "BSEC documents") : regulators.length > 1 && !filters.regulator ? (total === 1 ? "document" : "documents") : total === 1 ? "circular" : "circulars"} found` : " "}
           </div>
 
           {error && (

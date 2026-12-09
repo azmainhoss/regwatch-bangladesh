@@ -25,6 +25,9 @@ export interface ListItem {
   department: string;
   /** Issuing regulator code: BB, BSEC... */
   regulator?: string;
+  /** Other regulators: DIRECTIVE, ORDER... and a department code, for rows without a number. */
+  kind?: string;
+  division?: string;
   publication_date?: string | null;
   analysed: boolean;
   topics: string[];

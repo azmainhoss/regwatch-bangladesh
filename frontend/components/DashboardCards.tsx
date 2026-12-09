@@ -39,6 +39,7 @@ export default function DashboardCards({
   allActive = false,
   onAll,
   noLater = false,
+  allLabel = "All circulars",
 }: {
   count: (b: Box) => number | null;
   active?: Box | null;
@@ -52,6 +53,8 @@ export default function DashboardCards({
   onAll?: () => void;
   /** Home page: no Read later card (owner, 2026-11-28). */
   noLater?: boolean;
+  /** "All documents" once other regulators are in view. */
+  allLabel?: string;
 }) {
   const withAll = total !== undefined;
   // "All circulars" sits 4th, before Read later (owner, 2026-11-26).
@@ -65,7 +68,7 @@ export default function DashboardCards({
           }`}
         >
           <span className="flex items-center justify-between gap-2">
-            <span className="text-[15px] font-bold">All circulars</span>
+            <span className="text-[15px] font-bold">{allLabel}</span>
             {allActive && (
               <span className="inline-flex items-center gap-1 rounded-full bg-accent-ink/20 px-2 py-0.5 text-[11px] font-bold tracking-wide">
                 <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />

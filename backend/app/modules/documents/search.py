@@ -57,10 +57,14 @@ def page_text_expression():
     return case((and_(cleaned.isnot(None), cleaned != ""), cleaned), else_=DocumentPage.raw_text)
 
 
+# Ordinary words that sit inside unrelated longer ones: "margin" must not find "marginalised".
+WHOLE_WORDS = {"margin"}
+
+
 def whole_word_only(term: str) -> bool:
     """Known short forms ("ECL", "CRR", "LC") must match as whole words, or "ECL" would match "declaration"."""
     from backend.app.modules.topics.taxonomy import ACRONYMS
-    return term.upper() in ACRONYMS
+    return term.upper() in ACRONYMS or term.lower() in WHOLE_WORDS
 
 
 def word_regex(term: str) -> str:
@@ -225,13 +229,22 @@ def make_snippet(text: str, terms: Sequence[str]) -> Dict[str, Any]:
 
 
 def _search_order(terms, sort: str):
-    """newest (default): newest first. relevance: circulars whose number or title holds every word first, then
-    those whose title holds any word, each group newest first. Page-text-only matches come last."""
+    """newest: newest first. relevance: circulars whose number or title holds every word first, then those filed
+    under a category a word names, then those whose title holds any word, each group newest first. Page-text-only
+    matches come last."""
     newest = [Document.publication_date.desc(), Document.created_at.desc(), Document.id]
     if (sort or "").lower() != "relevance":
         return newest
-    title_any = or_(*[func.lower(Document.title).contains(t.lower()) for t in terms]) if terms else None
+    from backend.app.modules.topics.models import DocumentTopic
+    from backend.app.modules.topics.taxonomy import topics_for
+
+    title_any = or_(*[_has(Document.title, t) for t in terms]) if terms else None
     order = [case((meta_matches_condition(terms), 0), else_=1)]
+    # Then documents filed under a category a word names ("margin" -> margin financing, "ECL").
+    codes = [c for t in terms for c in topics_for(t)]
+    if codes:
+        named = exists(select(1).where(DocumentTopic.document_id == Document.id, DocumentTopic.topic.in_(codes)))
+        order.append(case((named, 0), else_=1))
     if title_any is not None:
         order.append(case((title_any, 0), else_=1))
     return order + newest

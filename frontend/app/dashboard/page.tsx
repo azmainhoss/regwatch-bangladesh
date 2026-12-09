@@ -220,7 +220,11 @@ function CircularsPageInner() {
       setTotal(page.total);
       seedDocuments(docs);
       setInstitutions(insts);
-      if (!selectedDoc && !deepLinkRequested.current && docs.length > 0 && typeof window !== "undefined" && window.innerWidth >= 1024) {
+      // After switching regulator, an open document from another regulator gives way to the first of the new list.
+      const wrongRegulator = !!selectedDoc && reg !== "ALL" && (selectedDoc.issuer_code || "BB") !== reg;
+      const wide = typeof window !== "undefined" && window.innerWidth >= 1024;
+      if (wrongRegulator && !wide) setSelectedDoc(null);
+      if ((wrongRegulator || (!selectedDoc && !deepLinkRequested.current)) && docs.length > 0 && wide) {
         handleSelectDoc(docs[0], null, true);
       }
     } catch (err: any) {
@@ -542,6 +546,17 @@ function CircularsPageInner() {
     </>
   );
 
+  // What to call the documents in view: Bangladesh Bank issues circulars, BSEC directives and orders.
+  const mixed = reg === "ALL" && regulators.length > 1;
+  const noun = (n: number) =>
+    reg === "BSEC" ? (n === 1 ? "BSEC document" : "BSEC documents") : mixed ? (n === 1 ? "document" : "documents") : n === 1 ? "circular" : "circulars";
+  const askPlaceholder =
+    reg === "BSEC"
+      ? "Search BSEC directives and orders, or ask a question (e.g. How much margin loan can one customer get?)"
+      : mixed
+        ? "Search circulars and directives, or ask a question (e.g. What is the SMA loan provision rate?)"
+        : undefined;
+
   return (
     <div className="space-y-5">
       <AccountModal
@@ -566,7 +581,7 @@ function CircularsPageInner() {
 
       {/* Regulator switch: "All" is the default; picking one changes the boxes, categories and department menu. */}
       {regulators.length > 1 && (
-        <div role="group" aria-label="Regulator" className="-mb-1 flex gap-1.5 overflow-x-auto pb-1">
+        <div role="group" aria-label="Regulator" className="-mb-1 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {[{ code: "ALL", label: "All regulators", count: regulators.reduce((n, r) => n + r.count, 0) }, ...regulators].map((r) => {
             const active = reg === r.code;
             return (
@@ -583,7 +598,14 @@ function CircularsPageInner() {
                   active ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink-2 hover:bg-sunken hover:text-ink"
                 }`}
               >
-                {r.label}
+                {r.code === "ALL" ? (
+                  <>
+                    <span className="sm:hidden">All</span>
+                    <span className="hidden sm:inline">All regulators</span>
+                  </>
+                ) : (
+                  r.label
+                )}
                 <span className={`text-[12px] tabular-nums ${active ? "opacity-80" : "text-ink-3"}`}>{r.count.toLocaleString("en-US")}</span>
               </button>
             );
@@ -594,6 +616,7 @@ function CircularsPageInner() {
       {/* Today / This week / This month / Read later */}
       <DashboardCards
         total={counts ? counts.library ?? null : null}
+        allLabel={reg === "BSEC" ? "All BSEC" : mixed ? "All documents" : "All circulars"}
         allActive={!box && !search && dept === "ALL" && topic === "ALL"}
         onAll={() => {
           setBox(null);
@@ -626,7 +649,7 @@ function CircularsPageInner() {
       {/* Search and Ask in one box, with the filters centred right under it. */}
       <section className="pt-6 sm:pt-10" aria-label="Search, ask and filter">
         <h2 className="mb-4 text-center font-serif text-[26px] font-medium tracking-[-0.01em] text-ink sm:text-[32px]">Amar Circular Intelligence</h2>
-        <DashboardAsk signedIn={!!currentUser} onSearch={setSearch} initial={search} inputId={SEARCH_INPUT_ID} />
+        <DashboardAsk signedIn={!!currentUser} onSearch={setSearch} initial={search} inputId={SEARCH_INPUT_ID} placeholder={askPlaceholder} />
         <div aria-label="Filter by category and department" className="mx-auto mt-4 flex max-w-[760px] flex-wrap items-center justify-center gap-1.5">
           {[...(currentUser ? [{ code: "FOR_YOU", label: "For you", count: -1 }] : []), { code: "ALL", label: "All", count: -1 }, ...topicPills].map((t) => {
             const active = topic === t.code;
@@ -689,7 +712,7 @@ function CircularsPageInner() {
         <span>
           {loading
             ? "Loading..."
-            : `Showing ${filtered.length.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} ${total === 1 ? "circular" : "circulars"}${anyFilter ? "" : " in the library"}`}
+            : `Showing ${filtered.length.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} ${noun(total)}${anyFilter ? "" : " in the library"}`}
         </span>
       </div>
 

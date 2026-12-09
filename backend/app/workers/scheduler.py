@@ -217,6 +217,12 @@ class ScheduledMonitoringService:
                 await classify_pending(session, limit=50)
         except Exception as ex:  # never let sorting stop the checker
             logger.warning(f"Category sorting skipped this time: {ex}")
+        try:
+            from backend.app.modules.institutions.bsec_departments import assign_bsec_departments
+            async with AsyncSessionLocal() as session:
+                await assign_bsec_departments(session)
+        except Exception as ex:
+            logger.warning(f"BSEC departments skipped this time: {ex}")
         # A re-uploaded PDF that reads the same keeps its analysis (owner, 2026-11-28).
         try:
             from backend.app.modules.analysis.carry_version import carry_unchanged_analyses

@@ -185,20 +185,46 @@ export function otherRegulator(doc: { issuer_code?: string | null }): boolean {
   return !!doc.issuer_code && doc.issuer_code !== "BB";
 }
 
-/** The number, or for an unnumbered document of another regulator "BSEC Directive"; else "Circular". */
-export function docLabel(doc: {
-  reference_number?: string | null; issuer_code?: string | null; document_type?: string | null;
-}): string {
+/** A cited document's name, short enough for a chip: BSEC file numbers run to 30 characters, so
+ * "BSEC Directive No. 53.02.0000.000.201.22.0193.09.104 dated 19 May 2026" becomes "BSEC Directive, 19 May 2026".
+ * Short numbers ("BRPD Circular No. 02/2008") stay as they are. */
+export function shortCiteName(name: string): string {
+  const m = name.match(/^(.+?)\s+No\.?\s*(.+?)\s+dated\s+(.+)$/i);
+  if (m && m[2].length > 14) return `${m[1]}, ${m[3]}`;
+  return name;
+}
+
+/** BSEC departments as short names for list rows (codes from backend institutions/bsec_departments.py). */
+export const BSEC_DEPT_SHORT: Record<string, string> = {
+  CMRRCD: "CMRRCD",
+  SRMIC: "Intermediaries",
+  SURVEILLANCE: "Surveillance",
+  CORPGOV: "Corporate Governance",
+  CORPFIN: "Corporate Finance",
+  MUTUALFUND: "Mutual Funds",
+  FLD: "Financial Literacy",
+};
+
+type Labelled = {
+  reference_number?: string | null; issuer_code?: string | null; document_type?: string | null; department_code?: string | null;
+};
+
+/** "Directive · Surveillance" for an unnumbered document of another regulator; just "Directive" without a department. */
+function kindAndDept(doc: Labelled): string {
+  const dept = doc.department_code ? BSEC_DEPT_SHORT[doc.department_code] || doc.department_code : "";
+  return dept ? `${docKind(doc)} · ${dept}` : docKind(doc);
+}
+
+/** The number, or for an unnumbered document of another regulator "BSEC Directive · Surveillance"; else "Circular". */
+export function docLabel(doc: Labelled): string {
   if (doc.reference_number) return doc.reference_number;
-  if (otherRegulator(doc)) return `${doc.issuer_code} ${docKind(doc)}`;
+  if (otherRegulator(doc)) return `${doc.issuer_code} ${kindAndDept(doc)}`;
   return "Circular";
 }
 
-/** For lists that show a regulator tag next to it: the number, else "Directive" (BSEC) or "Circular". */
-export function rowLabel(doc: {
-  reference_number?: string | null; issuer_code?: string | null; document_type?: string | null;
-}): string {
-  return doc.reference_number || (otherRegulator(doc) ? docKind(doc) : "Circular");
+/** For lists that show a regulator tag next to it: the number, else "Directive · Surveillance" (BSEC) or "Circular". */
+export function rowLabel(doc: Labelled): string {
+  return doc.reference_number || (otherRegulator(doc) ? kindAndDept(doc) : "Circular");
 }
 
 export interface Source {

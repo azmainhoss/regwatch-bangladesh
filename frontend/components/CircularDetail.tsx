@@ -20,7 +20,7 @@ import {
   triggerDocumentAnalysis,
   openRegister,
   getStoredUser,
-  docLabel, issuerName,
+  docLabel, issuerName, shortCiteName,
 } from "@/services/api";
 import { FREE_LIMIT, useCircularMeter, type AccountFeature } from "@/services/freeViews";
 import { FreeMeter } from "./FreeMeter";
@@ -1016,8 +1016,9 @@ export default function CircularDetail(props: Props) {
   const backLinks: BackLink[] = shownOf("links").flatMap((i) => {
     const name = (i.link?.target_reference || i.fields.target_hint || "").trim();
     if (!name) return [];
-    const short = name.length > 60 ? `${name.slice(0, 57).trimEnd()}…` : name;
-    return [{ id: i.id, docId: i.link?.target_document_id ?? null, label: short, quote: name.length > 60 ? `${name}\n\n${i.quote ?? ""}` : i.quote }];
+    const brief = shortCiteName(name);
+    const short = brief.length > 60 ? `${brief.slice(0, 57).trimEnd()}…` : brief;
+    return [{ id: i.id, docId: i.link?.target_document_id ?? null, label: short, quote: short !== name ? `${name}\n\n${i.quote ?? ""}` : i.quote }];
   });
   const panelBtn = (tab: "pdf" | "pages") =>
     pagePanelOpen && panelTab === tab ? "btn-secondary border-accent/50 bg-accent-soft text-accent hover:bg-accent-soft" : "btn-secondary";

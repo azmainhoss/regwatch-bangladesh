@@ -5,6 +5,25 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 9 December 2026: BSEC display fixes (design review against the regulators mockup)
+
+- Dashboard: switching regulator now replaces an open document from the other regulator with the first of the new
+  list. Wording follows the switch ("Showing 30 of 32 BSEC documents", "All BSEC", "All documents"; the question box
+  example changes for BSEC). On phones the switch says "All" and its scroll bar is hidden, so the row fits.
+- BSEC departments: page 1's letterhead names the department, so `institutions/bsec_departments.py` files each BSEC
+  document under it (CMRRCD, Intermediaries, Surveillance, Corporate Governance, Corporate Finance, Mutual Funds,
+  Financial Literacy) after every check. The Department menu shows for BSEC (small departments too when one
+  regulator is picked). BSEC addresses stay `/circular/bsec/...` whatever the department.
+- Capital-market categories (`taxonomy.py`, `CM_*`: listing, disclosure, dividends, trading, brokers and merchant
+  banks, margin, mutual funds, bonds, investors). BSEC documents are sorted against these plus the shared ones
+  (governance, AML, ICT, green, financial statements, Islamic); Bangladesh Bank circulars never get them.
+- Labels: unnumbered BSEC rows read "Directive · Surveillance" on the dashboard, search and /circulars (which also
+  showed no label before). Long BSEC file numbers in "Cites" shorten to "BSEC Directive, 19 May 2026".
+- Search: "Best match" is the default once words are typed (Newest first is still in the menu); documents filed
+  under a category a word names come right after title matches. "margin" matches as a whole word, so it no longer
+  finds "marginalised". The search tab title no longer says Bangladesh Bank only; the count says documents when
+  more than one regulator is in view.
+
 ## 9 December 2026: analysis rules for BSEC documents
 
 - The analysis rules named Bangladesh Bank as the issuer of every document. `prompts.user_prompt_template_for(code)`

@@ -407,3 +407,45 @@ def test_bsec_analysis_rules_name_bsec_and_capital_market_kinds():
     assert entity_for("merchant bankers") == "MERCHANT_BANK"
     assert entity_for("authorized dealers") == "AUTHORIZED_DEALER"  # Bangladesh Bank's kinds are unchanged
     assert entity_for("scheduled banks") == "SCHEDULED_BANK"
+
+
+def test_bsec_department_is_read_from_the_letterhead():
+    from backend.app.modules.institutions.bsec_departments import department_in
+    assert department_in("Bangladesh Securities and Exchange Commission Law Division CMRRC Department Regulatory Section") == "CMRRCD"
+    assert department_in("বাংলাদেশ সিকিউরিটিজ অ্যান্ড এক্সচেঞ্জ কমিশন সিএমআরআরসি ডিপার্টমেন্ট") == "CMRRCD"
+    assert department_in("BSEC Surveillance Department ... Corporate Finance") == "SURVEILLANCE"  # the first one named
+    assert department_in("ইন্টারমিডিয়ারিজ ডিপার্টমেন্ট") == "SRMIC"
+    assert department_in("Whereas the tenure of the fund shall not be extended") is None
+
+
+def test_bsec_documents_get_capital_market_categories_and_banks_do_not():
+    from backend.app.modules.topics.classify import parse_reply, system_prompt
+    from backend.app.modules.topics.taxonomy import topics_for, topics_for_regulator
+    bsec = {t.code for t in topics_for_regulator("BSEC")}
+    bb = {t.code for t in topics_for_regulator("BB")}
+    assert {"CM_MARGIN", "CM_FUNDS", "GOVERNANCE", "OTHER"} <= bsec and "CAPITAL" not in bsec
+    assert "CM_MARGIN" not in bb and "CAPITAL" in bb
+    assert "CM_MARGIN: margin loans" in system_prompt("BSEC") and "CM_MARGIN" not in system_prompt("BB")
+    reply = '{"results": [{"n": 1, "topics": ["CAPITAL", "CM_MARGIN"]}]}'
+    assert parse_reply(reply, 1, "BSEC") == {1: ["CM_MARGIN"]}
+    assert parse_reply(reply, 1, "BB") == {1: ["CAPITAL"]}
+    assert topics_for("margin") == ["CM_MARGIN"]
+
+
+def test_margin_does_not_match_marginalised():
+    import re
+    from backend.app.modules.documents.search import whole_word_only, word_regex
+    assert whole_word_only("margin")
+    assert re.search(word_regex("margin"), "Margin loans and margins", re.I)
+    assert not re.search(word_regex("margin"), "financial inclusion of marginalised people", re.I)
+
+
+def test_bsec_address_stays_bsec_after_its_department_is_known():
+    from types import SimpleNamespace
+    from backend.app.modules.library import public
+    public._OTHER_REGULATORS["inst-bsec"] = "BSEC"
+    try:
+        doc = SimpleNamespace(institution_id="inst-bsec", reference_number=None, title="Directive", publication_date=None)
+        assert public.dept_code(doc, "SURVEILLANCE") == "bsec"
+    finally:
+        public._OTHER_REGULATORS.pop("inst-bsec", None)

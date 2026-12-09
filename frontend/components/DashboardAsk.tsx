@@ -54,6 +54,7 @@ export default function DashboardAsk({
   onSearch,
   initial = "",
   inputId = "dash-ask",
+  placeholder = "Search circulars, or ask a question (e.g. What is the SMA loan provision rate?)",
 }: {
   signedIn: boolean;
   onSignIn?: () => void;
@@ -61,6 +62,8 @@ export default function DashboardAsk({
   onSearch?: (text: string) => void;
   initial?: string;
   inputId?: string;
+  /** Changes with the regulator switch on the dashboard. */
+  placeholder?: string;
 }) {
   const [q, setQ] = useState(initial);
   const [asking, setAsking] = useState(false);
@@ -130,7 +133,7 @@ export default function DashboardAsk({
               void ask();
             }
           }}
-          placeholder="Search circulars, or ask a question (e.g. What is the SMA loan provision rate?)"
+          placeholder={placeholder}
           lang={hasBangla(q) ? "bn" : undefined}
           className="block min-h-[96px] w-full resize-none rounded-[20px] bg-transparent px-5 pb-12 pt-4 text-[16px] leading-relaxed text-ink placeholder:text-ink-3 focus:outline-none"
         />

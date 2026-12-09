@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { SITE_URL } from "@/services/serverApi";
 import { type CircularList, type Hubs, longDate, refLabel } from "@/services/publicApi";
+import { rowLabel } from "@/services/api";
 import RegulatorTag from "@/components/RegulatorTag";
 
 const REGULATOR_BLURB: Record<string, { what: string; kinds: string; href: string }> = {
@@ -102,9 +103,12 @@ export function CircularRows({ list, heading }: { list: CircularList; heading?: 
             <Link href={i.path} className="block px-4 py-3 hover:bg-sunken focus-visible:bg-sunken">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
                 {mixed && <RegulatorTag code={i.regulator} />}
-                {(refLabel(i.reference_number, i.publication_date) || !mixed) && (
-                  <span className="font-semibold text-accent">{refLabel(i.reference_number, i.publication_date) || i.department}</span>
-                )}
+                {(() => {
+                  const ref = refLabel(i.reference_number, i.publication_date);
+                  const other = !!i.regulator && i.regulator !== "BB";
+                  const label = ref || (other ? rowLabel({ issuer_code: i.regulator, document_type: i.kind, department_code: i.division }) : mixed ? "" : i.department);
+                  return label ? <span className="font-semibold text-accent">{label}</span> : null;
+                })()}
                 <span className="text-ink-3">{longDate(i.publication_date)}</span>
                 {i.analysed && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2 py-0.5 text-[12px] font-semibold text-ok">

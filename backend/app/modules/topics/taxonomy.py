@@ -14,6 +14,10 @@ class Topic(NamedTuple):
     label: str
     hint: str  # what belongs here, for the classifier
     words: Tuple[str, ...] = ()
+    regulators: Tuple[str, ...] = ("BB",)  # whose documents may get it
+
+
+BOTH = ("BB", "BSEC")
 
 
 TOPICS: List[Topic] = [
@@ -34,25 +38,25 @@ TOPICS: List[Topic] = [
     Topic("SME_AGRI", "SME, agriculture and refinance schemes", "CMSME, SME finance, agricultural and rural credit, refinance and stimulus schemes, women entrepreneurs",
           ("SME", "CMSME", "MSME", "agricultural credit", "agri", "refinance", "stimulus", "কৃষি", "এসএমই", "পুনঃঅর্থায়ন")),
     Topic("GREEN", "Green and sustainable finance", "green banking, sustainable finance, climate risk, ESG, environmental risk management",
-          ("green", "sustainable finance", "climate", "ESG", "environmental risk", "সবুজ", "টেকসই")),
+          ("green", "sustainable finance", "climate", "ESG", "environmental risk", "সবুজ", "টেকসই"), BOTH),
     Topic("FOREX", "Foreign exchange and remittance", "foreign exchange transactions, exchange rate, FX accounts, inward remittance, outward remittance, nostro, exchange houses",
           ("foreign exchange", "FX", "forex", "remittance", "exchange rate", "nostro", "foreign currency", "বৈদেশিক মুদ্রা", "রেমিট্যান্স")),
     Topic("TRADE", "Import, export and trade", "import and export payments, LC, export retention quota, EDF, trade finance, deferred payment",
           ("import", "export", "LC", "letter of credit", "ERQ", "EDF", "trade finance", "আমদানি", "রপ্তানি")),
     Topic("AML", "AML, CFT and KYC", "anti money laundering, combating terrorist financing, KYC/CDD, STR/CTR, sanctions screening (often BFIU)",
-          ("AML", "CFT", "KYC", "CDD", "money laundering", "terrorist financing", "STR", "CTR", "BFIU", "sanctions", "মানিলন্ডারিং")),
+          ("AML", "CFT", "KYC", "CDD", "money laundering", "terrorist financing", "STR", "CTR", "BFIU", "sanctions", "মানিলন্ডারিং"), BOTH),
     Topic("PAYMENTS", "Payment systems, MFS and digital banking", "payment systems, MFS, mobile and internet banking, RTGS, BEFTN, NPSB, digital banks, e-wallets, PSO/PSP",
           ("payment system", "MFS", "mobile financial", "RTGS", "BEFTN", "NPSB", "BACH", "digital bank", "internet banking", "e-wallet", "PSO", "PSP", "QR")),
     Topic("CARDS", "Credit and debit cards", "credit cards, debit cards, prepaid cards, card limits and card charges",
           ("credit card", "debit card", "prepaid card", "card", "কার্ড")),
     Topic("ICT", "ICT and cyber security", "ICT security, cyber security, IT risk, data protection, outsourcing of IT, cloud",
-          ("ICT", "cyber", "IT security", "information security", "data protection", "cloud")),
+          ("ICT", "cyber", "IT security", "information security", "data protection", "cloud"), BOTH),
     Topic("GOVERNANCE", "Corporate governance and board", "board of directors, MD/CEO, appointment of senior officials, bank company act governance rules, shareholders",
-          ("governance", "board of directors", "director", "MD", "CEO", "managing director", "chairman", "পরিচালক")),
+          ("governance", "board of directors", "director", "MD", "CEO", "managing director", "chairman", "পরিচালক"), BOTH),
     Topic("INTERNAL_AUDIT", "Internal audit and internal control", "internal control and compliance, internal audit, ICC, audit committee, risk-based internal audit",
           ("internal audit", "internal control", "ICC", "audit committee", "compliance", "অভ্যন্তরীণ নিরীক্ষা")),
     Topic("FINANCIAL_STATEMENTS", "Financial statements and external audit", "preparation of financial statements, annual accounts, external auditors, disclosures, dividend declaration",
-          ("financial statement", "annual report", "external audit", "auditor", "balance sheet", "dividend", "disclosure", "IFRS", "আর্থিক বিবরণী")),
+          ("financial statement", "annual report", "external audit", "auditor", "balance sheet", "dividend", "disclosure", "IFRS", "আর্থিক বিবরণী"), BOTH),
     Topic("REPORTING", "Regulatory reporting and returns", "returns and statements banks must submit to Bangladesh Bank, reporting formats, reporting deadlines",
           ("return", "reporting", "statement submission", "report submission", "format", "রিটার্ন", "প্রতিবেদন")),
     Topic("RISK", "Risk management and stress testing", "core risk management, stress testing, risk appetite, market risk, operational risk",
@@ -66,7 +70,7 @@ TOPICS: List[Topic] = [
     Topic("CHARGES", "Bank charges and fees", "service charges, fees, schedule of charges, excise duty, waivers",
           ("charge", "fee", "service charge", "schedule of charges", "চার্জ", "ফি")),
     Topic("ISLAMIC", "Islamic banking", "Shariah-based banking, Islamic windows, mudaraba, sukuk, Islamic bank rules",
-          ("Islamic", "Shariah", "Shari'ah", "mudaraba", "sukuk", "ইসলামী", "শরীয়াহ")),
+          ("Islamic", "Shariah", "Shari'ah", "mudaraba", "sukuk", "ইসলামী", "শরীয়াহ"), BOTH),
     Topic("TREASURY", "Treasury, money market and securities", "money market, call money, repo, government bills and bonds, capital market investment by banks",
           ("treasury", "money market", "call money", "repo", "treasury bill", "bond", "capital market", "investment", "শেয়ার")),
     Topic("CURRENCY", "Currency notes and coins", "currency management, banknotes, soiled notes, coins, cash handling, currency chest",
@@ -77,11 +81,36 @@ TOPICS: List[Topic] = [
           ("staff", "employee", "recruitment", "training", "salary", "HR", "কর্মকর্তা", "কর্মচারী")),
     Topic("OPERATIONS", "Bank hours, holidays and operations", "banking hours, holidays, office timing, general operations and housekeeping",
           ("holiday", "banking hours", "office time", "closure", "ছুটি", "লেনদেন সময়")),
-    Topic("OTHER", "Other", "anything that fits none of the categories above", ()),
+    # Capital market (BSEC) subjects.
+    Topic("CM_LISTING", "Listing, IPOs and raising capital", "IPOs, direct listing, rights and bonus issues, private placement, raising or reducing paid-up capital, listing on boards of the exchanges",
+          ("IPO", "listing", "direct listing", "rights issue", "public offer", "private placement", "raising of capital"), ("BSEC",)),
+    Topic("CM_DISCLOSURE", "Listed company disclosure", "price sensitive information, periodic and quarterly reports of listed companies, disclosure to shareholders and exchanges",
+          ("PSI", "price sensitive information", "disclosure", "quarterly financial statements"), ("BSEC",)),
+    Topic("CM_DIVIDEND", "Dividends and shareholders", "dividend declaration and distribution, unclaimed dividends, shareholders' rights, AGMs of listed companies",
+          ("dividend", "cash dividend", "unclaimed dividend", "shareholder", "AGM", "লভ্যাংশ"), ("BSEC",)),
+    Topic("CM_TRADING", "Trading, categories and market controls", "trading rules, A/B/G/N/Z categories, circuit breakers, floor prices, trade suspension, SME/ATB/OTC boards, surveillance",
+          ("Z category", "floor price", "circuit breaker", "market control", "trade suspension"), ("BSEC",)),
+    Topic("CM_INTERMEDIARIES", "Brokers, dealers and merchant banks", "stock brokers, stock dealers, merchant bankers, depository participants, custodians, their capital, negative equity and conduct",
+          ("stock broker", "stock dealer", "merchant bank", "merchant banker", "broker", "TREC", "negative equity", "custodian"), ("BSEC",)),
+    Topic("CM_MARGIN", "Margin financing", "margin loans, margin accounts, margin ratios, margin calls, margin rules",
+          ("margin", "margin loan", "margin financing", "margin account", "মার্জিন"), ("BSEC",)),
+    Topic("CM_FUNDS", "Mutual funds and asset managers", "mutual funds, unit funds, closed-end and open-end schemes, asset managers, trustees of funds, AIFs",
+          ("mutual fund", "asset manager", "unit fund", "closed-end", "open-end", "AIF", "মিউচুয়াল ফান্ড"), ("BSEC",)),
+    Topic("CM_BONDS", "Bonds, sukuk and debt securities", "corporate bonds, sukuk, green and sustainable bonds, debt securities rules, government securities on the exchanges",
+          ("bond", "sukuk", "debt securities", "green bond", "সুকুক"), ("BSEC",)),
+    Topic("CM_INVESTORS", "Investors, BO accounts and investor protection", "BO accounts, investor categories and qualified investors, investor protection and education, whistleblowing, complaints",
+          ("BO account", "qualified investor", "investor protection", "investor education", "whistleblower", "বিনিয়োগকারী"), ("BSEC",)),
+    Topic("OTHER", "Other", "anything that fits none of the categories above", (), BOTH),
 ]
 
 TOPIC_BY_CODE: Dict[str, Topic] = {t.code: t for t in TOPICS}
 CODES = [t.code for t in TOPICS]
+
+
+def topics_for_regulator(code: str) -> List[Topic]:
+    """The categories a regulator's documents may get (BSEC: capital market and shared ones)."""
+    reg = code if code in BOTH else "BB"
+    return [t for t in TOPICS if reg in t.regulators]
 
 
 # Short forms and their spelled-out names. Search treats every name in a group as the same word.
