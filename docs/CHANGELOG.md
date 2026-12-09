@@ -5,6 +5,13 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 9 December 2026: home page names both regulators; grouped menus
+
+- Home page, site title and footer no longer say "Bangladesh Bank circulars" only: "Bangladesh Bank and BSEC
+  circulars, summarised" (owner).
+- Dashboard with All regulators: the Department and More categories menus are grouped (Bangladesh Bank / BSEC,
+  Banking / Capital market), so BSEC's departments and categories are not lost at the bottom of one long list.
+
 ## 9 December 2026: BSEC display fixes (design review against the regulators mockup)
 
 - Dashboard: switching regulator now replaces an open document from the other regulator with the first of the new

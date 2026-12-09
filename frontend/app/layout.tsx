@@ -41,15 +41,15 @@ const mono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://amarcircular.com"),
-  title: "Bangladesh Bank Circulars, summarised (BRPD, FEPD, BFIU) | Amar Circular",
+  title: "Bangladesh Bank and BSEC circulars, summarised | Amar Circular",
   description:
-    "Every new Bangladesh Bank circular, summarised the day it is issued: what changed, what banks must do, deadlines, and the exact page in the original PDF. বাংলাদেশ ব্যাংকের সার্কুলার।",
+    "Every new Bangladesh Bank circular and BSEC directive, summarised the day it is issued: what changed, what you must do, deadlines, and the exact page in the original PDF. বাংলাদেশ ব্যাংকের সার্কুলার।",
   openGraph: {
     type: "website",
     siteName: "Amar Circular",
     url: "/",
-    title: "Amar Circular: Bangladesh Bank circulars, summarised",
-    description: "Every new Bangladesh Bank circular, summarised the day it is issued, with the page each point comes from.",
+    title: "Amar Circular: Bangladesh Bank and BSEC circulars, summarised",
+    description: "Every new Bangladesh Bank circular and BSEC directive, summarised the day it is issued, with the page each point comes from.",
     locale: "en_BD",
     images: [{ url: "/brand/lockup-1200.png", width: 1200, height: 400, alt: "Amar Circular" }],
   },
@@ -98,7 +98,7 @@ const SITE_JSON_LD = JSON.stringify({
       name: "Amar Circular",
       url: SITE,
       logo: `${SITE}/icons/icon-512.png`,
-      description: "Bangladesh Bank circulars, summarised the day they are issued, with the page each point comes from.",
+      description: "Bangladesh Bank circulars and BSEC directives, summarised the day they are issued, with the page each point comes from.",
       areaServed: "BD",
     },
     {

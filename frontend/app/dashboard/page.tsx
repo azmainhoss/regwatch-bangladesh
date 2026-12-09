@@ -452,6 +452,13 @@ function CircularsPageInner() {
     return fromDb && fromDb !== code ? fromDb : DEPT_NAMES[code];
   };
   const topicOptions = (counts?.topics ?? []).slice().sort((a, b) => b.count - a.count);
+  // With every regulator in view, the menus are grouped: Bangladesh Bank's departments and banking categories
+  // first, then BSEC's, so the smaller regulator's are not lost at the bottom of one long list.
+  const grouped = reg === "ALL" && (counts?.regulators?.length ?? 0) > 1;
+  const deptRegulator = (code: string) =>
+    institutions.find((i) => i.departments.some((d) => d.code === code))?.code === "BSEC" ? "BSEC" : "Bangladesh Bank";
+  const byGroup = <T extends { group?: string }>(list: T[], first: string) =>
+    grouped ? [...list.filter((o) => o.group === first), ...list.filter((o) => o.group !== first)] : list.map((o) => ({ ...o, group: undefined }));
   // The three largest categories as pills (plus the selected one if it is not among them); the rest under "More".
   const topTopics = topicOptions.slice(0, 3);
   const topicPills = topic !== "ALL" && !topTopics.some((t) => t.code === topic) ? [...topTopics, ...topicOptions.filter((t) => t.code === topic)] : topTopics;
@@ -680,7 +687,7 @@ function CircularsPageInner() {
               placeholder="Search categories"
               value={topic}
               onChange={setTopic}
-              options={[{ code: "ALL", label: "All categories" }, ...topicOptions.map((t) => ({ code: t.code, label: topicNames[t.code] || t.label, count: t.count }))]}
+              options={[{ code: "ALL", label: "All categories" }, ...byGroup(topicOptions.map((t) => ({ code: t.code, label: topicNames[t.code] || t.label, count: t.count, group: t.code.startsWith("CM_") ? "Capital market (BSEC)" : "Banking" })), "Banking")]}
             />
           )}
           {allDepts.length > 0 && <FilterMenu
@@ -690,7 +697,7 @@ function CircularsPageInner() {
             value={dept}
             active={dept !== "ALL"}
             onChange={setDept}
-            options={[{ code: "ALL", label: "All departments" }, ...allDepts.map((d) => ({ code: d.code, label: d.code, sub: deptName(d.code), count: d.count }))]}
+            options={[{ code: "ALL", label: "All departments" }, ...byGroup(allDepts.map((d) => ({ code: d.code, label: d.code, sub: deptName(d.code), count: d.count, group: deptRegulator(d.code) })), "Bangladesh Bank")]}
           />}
         </div>
       </section>

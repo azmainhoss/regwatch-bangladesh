@@ -8,6 +8,8 @@ export interface FilterOption {
   label: string;
   sub?: string;
   count?: number;
+  /** A heading the option sits under ("Bangladesh Bank", "BSEC"); options of one group must be next to each other. */
+  group?: string;
 }
 
 /**
@@ -97,10 +99,16 @@ export default function FilterMenu({
             </div>
             <ul role="listbox" aria-label={title} className="mt-2 max-h-[calc(75dvh-120px)] overflow-y-auto px-1.5 pb-2 sm:max-h-[330px]">
               {shown.length === 0 && <li className="px-3 py-3 text-[14px] text-ink-3">No match</li>}
-              {shown.map((o) => {
+              {shown.map((o, i) => {
                 const on = o.code === value;
+                const heading = o.group && o.group !== shown[i - 1]?.group ? o.group : null;
                 return (
                   <li key={o.code}>
+                    {heading && (
+                      <p role="presentation" className="px-3 pb-1 pt-3 text-[11.5px] font-bold uppercase tracking-[0.06em] text-ink-3">
+                        {heading}
+                      </p>
+                    )}
                     <button
                       type="button"
                       role="option"
