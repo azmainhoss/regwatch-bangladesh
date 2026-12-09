@@ -210,6 +210,7 @@ class SearchHit(BaseModel):
     publication_status: str
     document_type: str
     department_code: Optional[str] = None
+    issuer_code: Optional[str] = None
     current_version_id: Optional[UUID] = None
     is_private: bool = False
     title_match: bool = False

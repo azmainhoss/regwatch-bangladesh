@@ -326,6 +326,7 @@ async def list_documents(
 async def search_circulars(
     q: str = Query("", max_length=200, description="Words to find in titles, reference numbers and page text."),
     department: Optional[str] = Query(None, description="Department code such as BRPD."),
+    regulator: Optional[str] = Query(None, description="Regulator code such as BB or BSEC."),
     year_from: Optional[int] = Query(None, ge=1900, le=2100),
     year_to: Optional[int] = Query(None, ge=1900, le=2100),
     doc_type: Optional[str] = Query(None),
@@ -344,7 +345,7 @@ async def search_circulars(
     """
     return await search_documents(
         db, current_user, q,
-        department=department, year_from=year_from, year_to=year_to,
+        department=department, regulator=regulator, year_from=year_from, year_to=year_to,
         doc_type=doc_type, status=status, limit=limit, offset=offset, date_from=date_from, sort=sort,
     )
 

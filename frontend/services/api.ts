@@ -174,17 +174,31 @@ export function issuerName(doc: { issuer_code?: string | null; issuer_name?: str
   return doc.issuer_code && doc.issuer_code !== "BB" && doc.issuer_name ? doc.issuer_name : "Bangladesh Bank";
 }
 
+/** Directive, Order, Notification...; "Document" when the type is not known. */
+export function docKind(doc: { document_type?: string | null }): string {
+  const t = (doc.document_type || "").replace(/_/g, " ").toLowerCase();
+  return !t || t === "other" ? "Document" : t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** Issued by a regulator other than Bangladesh Bank (BSEC, ...)? */
+export function otherRegulator(doc: { issuer_code?: string | null }): boolean {
+  return !!doc.issuer_code && doc.issuer_code !== "BB";
+}
+
 /** The number, or for an unnumbered document of another regulator "BSEC Directive"; else "Circular". */
 export function docLabel(doc: {
   reference_number?: string | null; issuer_code?: string | null; document_type?: string | null;
 }): string {
   if (doc.reference_number) return doc.reference_number;
-  if (doc.issuer_code && doc.issuer_code !== "BB") {
-    const t = (doc.document_type || "").replace(/_/g, " ").toLowerCase();
-    const kind = !t || t === "other" ? "Document" : t.charAt(0).toUpperCase() + t.slice(1);
-    return `${doc.issuer_code} ${kind}`;
-  }
+  if (otherRegulator(doc)) return `${doc.issuer_code} ${docKind(doc)}`;
   return "Circular";
+}
+
+/** For lists that show a regulator tag next to it: the number, else "Directive" (BSEC) or "Circular". */
+export function rowLabel(doc: {
+  reference_number?: string | null; issuer_code?: string | null; document_type?: string | null;
+}): string {
+  return doc.reference_number || (otherRegulator(doc) ? docKind(doc) : "Circular");
 }
 
 export interface Source {
@@ -1039,6 +1053,7 @@ export interface SearchHit {
   publication_status: string;
   document_type: string;
   department_code?: string | null;
+  issuer_code?: string | null;
   current_version_id?: string | null;
   is_private: boolean;
   title_match: boolean;
@@ -1058,6 +1073,7 @@ export interface SearchResponse {
 export interface SearchParams {
   q: string;
   department?: string;
+  regulator?: string;
   year_from?: string;
   year_to?: string;
   date_from?: string;

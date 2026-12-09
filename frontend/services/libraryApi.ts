@@ -33,6 +33,8 @@ export interface FeedCounts {
   uncited_points?: number;
   departments: Choice[];
   topics: Choice[];
+  /** Regulators with their document counts, Bangladesh Bank first. */
+  regulators?: Choice[];
 }
 
 export interface FeedPage {
@@ -45,6 +47,7 @@ export type Period = "today" | "week" | "month";
 export interface FeedQuery {
   period?: Period | null;
   department?: string | null;
+  regulator?: string | null;
   topic?: string | null;
   saved?: "READ_LATER" | "FAVOURITES" | null;
   list_id?: string | null;
@@ -60,8 +63,9 @@ export async function fetchFeed(q: FeedQuery, signal?: AbortSignal): Promise<Fee
   return json(await apiFetch(`/feed?${p.toString()}`, { cache: "no-store", signal }), "Could not load circulars.");
 }
 
-export async function fetchFeedCounts(): Promise<FeedCounts> {
-  return json(await apiFetch(`/feed/counts`, { cache: "no-store" }), "Could not load the numbers.");
+export async function fetchFeedCounts(regulator?: string | null): Promise<FeedCounts> {
+  const q = regulator && regulator !== "ALL" ? `?regulator=${encodeURIComponent(regulator)}` : "";
+  return json(await apiFetch(`/feed/counts${q}`, { cache: "no-store" }), "Could not load the numbers.");
 }
 
 export async function fetchTopicNames(): Promise<Choice[]> {

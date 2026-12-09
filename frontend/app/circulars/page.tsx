@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SITE_URL } from "@/services/serverApi";
 import { getHubs, getList } from "@/services/publicApi";
-import { Breadcrumbs, CircularRows, HubLinks } from "@/components/seo/CircularHub";
+import { Breadcrumbs, CircularRows, HubLinks, RegulatorCards } from "@/components/seo/CircularHub";
 
 // Rendered on request: at build time the backend may still be the old version.
 export const dynamic = "force-dynamic";
 
-const TITLE = "Latest Bangladesh Bank circulars (BRPD, FEPD, DOS, BFIU) | Amar Circular";
+const TITLE = "Latest Bangladesh Bank and BSEC circulars (BRPD, FEPD, DOS, BFIU, BSEC) | Amar Circular";
 const DESC =
-  "Every new Bangladesh Bank circular in one list, newest first, with a plain-English summary, deadlines and a link to the original PDF. বাংলাদেশ ব্যাংকের সর্বশেষ সার্কুলার।";
+  "Every new Bangladesh Bank circular and BSEC directive in one list, newest first, with a plain-English summary, deadlines and a link to the original PDF. বাংলাদেশ ব্যাংক ও বিএসইসির সর্বশেষ সার্কুলার।";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -21,6 +21,31 @@ export const metadata: Metadata = {
 export default async function CircularsIndex() {
   const [hubs, latest] = await Promise.all([getHubs(), getList("latest", "all")]);
   if (!hubs || !latest) notFound();
+  const regs = hubs.regulators ?? [];
+  const others = regs.filter((r) => r.code !== "BB");
+  if (others.length === 0) return <BankOnly hubs={hubs} latest={latest} />;
+  return (
+    <div className="mx-auto max-w-[920px] py-2 sm:py-6">
+      <Breadcrumbs trail={[{ name: "Home", href: "/" }, { name: "Circulars" }]} />
+      <h1 className="font-serif text-[30px] font-medium leading-[1.15] text-ink sm:text-[40px]">
+        Latest Bangladesh Bank and {others.map((r) => r.code).join(" and ")} circulars
+      </h1>
+      <p lang="bn" className="mt-1 font-bangla text-[17px] text-ink-2">
+        বাংলাদেশ ব্যাংক ও বিএসইসির সর্বশেষ সার্কুলার ও নির্দেশনা
+      </p>
+      <p className="mt-3 max-w-[680px] text-[16px] leading-relaxed text-ink-2">
+        {hubs.total.toLocaleString("en")} documents from Bangladesh Bank{others.length ? ` and the ${others.map((r) => r.name).join(" and the ")}` : ""}, newest
+        first. New Bangladesh Bank circulars appear here within the hour. {hubs.analysed.toLocaleString("en")} are Ready, with a
+        plain-English summary: what changed, who must act, deadlines, and the page of the original each point comes from.
+      </p>
+      <RegulatorCards hubs={hubs} />
+      <CircularRows list={latest} heading="Newest" />
+      <HubLinks hubs={hubs} />
+    </div>
+  );
+}
+
+function BankOnly({ hubs, latest }: { hubs: NonNullable<Awaited<ReturnType<typeof getHubs>>>; latest: NonNullable<Awaited<ReturnType<typeof getList>>> }) {
   return (
     <div className="mx-auto max-w-[920px] py-2 sm:py-6">
       <Breadcrumbs trail={[{ name: "Home", href: "/" }, { name: "Circulars" }]} />

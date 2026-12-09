@@ -243,6 +243,7 @@ async def search_documents(
     query: str,
     department: Optional[str] = None,
     year_from: Optional[int] = None,
+    regulator: Optional[str] = None,
     year_to: Optional[int] = None,
     doc_type: Optional[str] = None,
     status: Optional[str] = None,
@@ -269,6 +270,10 @@ async def search_documents(
             Document.department_id.in_(select(InstitutionDepartment.id).where(func.upper(InstitutionDepartment.code) == dept.upper())),
             func.coalesce(Document.reference_number, "").ilike(_like(dept), escape="\\"),
         ))
+    if regulator and regulator.strip() and regulator.strip().upper() != "ALL":
+        from backend.app.modules.institutions.models import Institution
+        conditions.append(Document.institution_id.in_(
+            select(Institution.id).where(func.upper(Institution.code) == regulator.strip().upper())))
     if year_from:
         conditions.append(Document.publication_date >= date(year_from, 1, 1))
     if year_to:
@@ -298,6 +303,10 @@ async def search_documents(
     if not docs:
         return SearchResponse(query=query, terms=terms, total=total, limit=limit, offset=offset, results=[])
     doc_ids = [d.id for d in docs]
+    from backend.app.modules.institutions.models import Institution
+    issuer_codes = dict((await db.execute(
+        select(Institution.id, Institution.code).where(Institution.id.in_({d.institution_id for d in docs if d.institution_id}))
+    )).all())
 
     # Up to 3 matching pages per document, in page order.
     rank = func.row_number().over(
@@ -361,6 +370,7 @@ async def search_documents(
                 publication_status=d.publication_status,
                 document_type=d.document_type,
                 department_code=d.department.code if d.department else None,
+                issuer_code=issuer_codes.get(d.institution_id),
                 current_version_id=d.current_version_id,
                 is_private=d.owner_user_id is not None,
                 title_match=meta_hit,

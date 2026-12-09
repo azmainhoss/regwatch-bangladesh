@@ -2,6 +2,47 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { SITE_URL } from "@/services/serverApi";
 import { type CircularList, type Hubs, longDate, refLabel } from "@/services/publicApi";
+import RegulatorTag from "@/components/RegulatorTag";
+
+const REGULATOR_BLURB: Record<string, { what: string; kinds: string; href: string }> = {
+  BB: { what: "Banking regulation, foreign exchange, supervision, payments.", kinds: "circulars", href: "#by-department" },
+  BSEC: { what: "Listed company governance, disclosure, merchant banks, brokers and mutual funds.", kinds: "directives & orders", href: "/circulars/bsec" },
+};
+
+/** One card per regulator, each linking to its own documents (Bangladesh Bank: its departments below). */
+export function RegulatorCards({ hubs }: { hubs: Hubs }) {
+  const regs = hubs.regulators ?? [];
+  if (regs.length < 2) return null;
+  return (
+    <section aria-label="Regulators" className="mt-6 grid gap-3 sm:grid-cols-2">
+      {regs.map((r) => {
+        const b = REGULATOR_BLURB[r.code] || { what: "", kinds: "documents", href: `/circulars/${r.code.toLowerCase()}` };
+        return (
+          <Link key={r.code} href={b.href} className="group block rounded-[14px] border border-line bg-surface p-4 hover:border-accent">
+            <div className="flex items-center gap-2">
+              <RegulatorTag code={r.code} />
+              <span className="text-[16px] font-bold text-ink">{r.code === "BB" ? "Bangladesh Bank" : r.code}</span>
+              <span className="ml-auto text-[13px] tabular-nums text-ink-3">
+                {r.total.toLocaleString("en")} {b.kinds}
+              </span>
+            </div>
+            <p className="mt-1.5 text-[14px] leading-snug text-ink-2">{b.what}</p>
+            {r.code === "BB" ? (
+              <p className="mt-2 flex flex-wrap gap-1.5 text-[12.5px] font-semibold text-ink-3">
+                {hubs.departments.slice(0, 5).map((d) => (
+                  <span key={d.code} className="rounded-full bg-sunken px-2 py-0.5">{d.code.toUpperCase()}</span>
+                ))}
+                {hubs.departments.length > 5 && <span className="px-1 py-0.5">+{hubs.departments.length - 5}</span>}
+              </p>
+            ) : (
+              <p className="mt-2 text-[13px] font-semibold text-accent group-hover:underline">See all {r.code} documents →</p>
+            )}
+          </Link>
+        );
+      })}
+    </section>
+  );
+}
 
 /**
  * A server-rendered list of circulars (one department, subject or year). Search engines read it as a normal page,
@@ -40,6 +81,8 @@ export function Breadcrumbs({ trail }: { trail: { name: string; href?: string }[
 }
 
 export function CircularRows({ list, heading }: { list: CircularList; heading?: string }) {
+  // A tag on each row when the list mixes regulators ("S.R.O. 245" or a bare date doesn't say who issued it).
+  const mixed = new Set(list.items.map((i) => i.regulator || "BB")).size > 1;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",
@@ -58,7 +101,10 @@ export function CircularRows({ list, heading }: { list: CircularList; heading?: 
           <li key={i.path}>
             <Link href={i.path} className="block px-4 py-3 hover:bg-sunken focus-visible:bg-sunken">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
-                <span className="font-semibold text-accent">{refLabel(i.reference_number, i.publication_date) || i.department}</span>
+                {mixed && <RegulatorTag code={i.regulator} />}
+                {(refLabel(i.reference_number, i.publication_date) || !mixed) && (
+                  <span className="font-semibold text-accent">{refLabel(i.reference_number, i.publication_date) || i.department}</span>
+                )}
                 <span className="text-ink-3">{longDate(i.publication_date)}</span>
                 {i.analysed && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2 py-0.5 text-[12px] font-semibold text-ok">
@@ -113,7 +159,7 @@ export function HubLinks({ hubs, skip }: { hubs: Hubs; skip?: string }) {
   );
   return (
     <div className="mt-10 space-y-6 border-t border-line pt-6">
-      {group("Circulars by department", "/circulars/", hubs.departments, true)}
+      <div id="by-department" className="scroll-mt-24">{group("Bangladesh Bank circulars by department", "/circulars/", hubs.departments, true)}</div>
       {group("Circulars by subject", "/circulars/topic/", hubs.topics)}
       {group("Circulars by year", "/circulars/", hubs.years)}
     </div>

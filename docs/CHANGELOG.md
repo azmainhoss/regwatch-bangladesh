@@ -5,6 +5,20 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 9 December 2026: BSEC across the site (regulator switch, tags, cards)
+
+- Built from the regulators mockup (BSEC parts; NBR later). Dashboard: a regulator switch above the boxes
+  (All regulators / Bangladesh Bank / BSEC with counts); picking one changes the boxes, categories and the
+  Department menu (hidden for BSEC, which has no departments). Subtitle names every regulator. Each card has a
+  regulator tag (BB, BSEC), and unnumbered BSEC documents show their type ("Directive").
+- Search: the Department menu is grouped by regulator ("All Bangladesh Bank", its departments, "All BSEC");
+  each hit has a regulator tag. API: `regulator` on `/feed`, `/feed/counts` (which also lists `regulators`) and
+  `/documents/search`; search hits carry `issuer_code`.
+- Public /circulars: title and text cover both regulators, one card per regulator (BSEC links to /circulars/bsec,
+  Bangladesh Bank to its departments), and a regulator tag on each row of the mixed newest list. Public lists
+  carry `regulator`; hubs list `regulators`.
+- Home page: under the boxes, "Also: N BSEC directives and orders" links to /circulars/bsec.
+
 ## 9 December 2026: BSEC documents name BSEC on the signed-in circular page
 
 - The signed-in circular panel said "Bangladesh Bank" and "Circular" for BSEC documents. The document API now

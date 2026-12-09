@@ -360,3 +360,34 @@ def test_unnumbered_document_of_another_regulator_gets_its_code_in_the_address()
         assert public.dept_code(brpd, None) == "brpd"  # a reference still wins
     finally:
         public._OTHER_REGULATORS.pop(str(inst_id), None)
+
+
+@pytest.mark.asyncio
+async def test_feed_and_search_filter_by_regulator_and_count_each_one():
+    from backend.app.modules.documents.models import Document
+    from backend.app.modules.documents.search import search_documents
+    from backend.app.modules.institutions.models import Institution
+    from backend.app.modules.library.feed import feed, feed_counts
+    from backend.app.tests.factories import make_document
+
+    doc, _, _ = await make_document(status="PUBLISHED_MACHINE_PROCESSED", title="Zebracrossing disclosure directive")
+    async with AsyncSessionLocal() as db:
+        row = await db.get(Document, doc.id)
+        row.is_synthetic_fixture = False
+        code = (await db.get(Institution, row.institution_id)).code
+        await db.commit()
+
+    async with AsyncSessionLocal() as db:
+        counts = await feed_counts(regulator=None, user=None, db=db)
+        assert code in {r.code for r in counts.regulators}
+        scoped = await feed_counts(regulator=code, user=None, db=db)
+        assert scoped.library == next(r.count for r in counts.regulators if r.code == code)
+        page = await feed(period=None, department=None, regulator=code, topic=None, list_id=None, saved=None, q=None,
+                          analysed=None, for_you=None, limit=100, offset=0, user=None, db=db)
+        assert page.items and all(i.issuer_code == code for i in page.items)
+        none = await feed(period=None, department=None, regulator="NOSUCH", topic=None, list_id=None, saved=None, q=None,
+                          analysed=None, for_you=None, limit=5, offset=0, user=None, db=db)
+        assert none.total == 0
+        hits = await search_documents(db, None, "Zebracrossing", regulator=code)
+        assert hits.total == 1 and hits.results[0].issuer_code == code
+        assert (await search_documents(db, None, "Zebracrossing", regulator="NOSUCH")).total == 0

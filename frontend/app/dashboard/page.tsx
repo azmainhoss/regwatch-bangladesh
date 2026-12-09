@@ -20,6 +20,7 @@ import {
   type ResearchCitation,
   openRegister,
   docLabel,
+  rowLabel,
 } from "@/services/api";
 import { pageCorrected } from "@/services/claimsStore";
 import AccountModal from "@/components/AccountModal";
@@ -37,6 +38,7 @@ import AssignedPanel from "@/components/AssignedPanel";
 import { QuickSave } from "@/components/SaveButtons";
 import TeamSetup from "@/components/growth/TeamSetup";
 import { RowForYou } from "@/components/ForYou";
+import RegulatorTag from "@/components/RegulatorTag";
 import { fetchFeed, fetchFeedCounts, fetchTopicNames, type Choice, type FeedCounts } from "@/services/libraryApi";
 import { toggleKind, useLists } from "@/services/listsStore";
 
@@ -84,6 +86,7 @@ function CircularsPageInner() {
   // Filters live in the address too (?dept=BRPD&topic=ECL&q=...), so a view can be shared and Back restores it.
   const [search, setSearch] = useState(() => searchParams.get("q") || "");
   const [dept, setDept] = useState(() => (searchParams.get("dept") || "ALL").toUpperCase());
+  const [reg, setReg] = useState(() => (searchParams.get("reg") || "ALL").toUpperCase());
   const [topic, setTopic] = useState(() => (searchParams.get("topic") || "ALL").toUpperCase());
   const [box, setBox] = useState<Box | null>(() => (["today", "week", "month", "later"].includes(boxParam || "") ? (boxParam as Box) : null));
   const [total, setTotal] = useState(0);
@@ -175,6 +178,7 @@ function CircularsPageInner() {
     period: box && box !== "later" ? box : null,
     saved: box === "later" ? ("READ_LATER" as const) : null,
     department: dept !== "ALL" ? dept : null,
+    regulator: reg !== "ALL" ? reg : null,
     topic: topic !== "ALL" && topic !== "FOR_YOU" ? topic : null,
     for_you: topic === "FOR_YOU" ? true : null,
     q: search.trim(),
@@ -183,7 +187,7 @@ function CircularsPageInner() {
   });
 
   const loadCounts = () => {
-    fetchFeedCounts()
+    fetchFeedCounts(reg)
       .then(setCounts)
       .catch(() => undefined);
   };
@@ -261,7 +265,7 @@ function CircularsPageInner() {
     const t = window.setTimeout(loadData, search ? 250 : 0);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, box, dept, topic, currentUser?.id]);
+  }, [search, box, dept, topic, reg, currentUser?.id]);
 
   // The numbers on the boxes: on load, when the person changes, and whenever a saved list changes
   // (a bookmark tapped anywhere updates the Read later box at once). The Read later list itself is
@@ -269,7 +273,7 @@ function CircularsPageInner() {
   useEffect(() => {
     loadCounts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser?.id, lists.version]);
+  }, [currentUser?.id, lists.version, reg]);
   // The numbers stay live: re-read every 5 minutes while the page is open and visible.
   useEffect(() => {
     const t = window.setInterval(() => {
@@ -334,6 +338,7 @@ function CircularsPageInner() {
   useEffect(() => {
     const p = new URLSearchParams();
     if (box) p.set("box", box);
+    if (reg !== "ALL") p.set("reg", reg);
     if (dept !== "ALL") p.set("dept", dept);
     if (topic !== "ALL") p.set("topic", topic);
     if (search.trim()) p.set("q", search.trim());
@@ -350,7 +355,7 @@ function CircularsPageInner() {
     const qs = p.toString();
     if (window.location.search !== (qs ? `?${qs}` : "")) router.replace(qs ? `/dashboard?${qs}` : "/dashboard", { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDoc?.id, pagePanelOpen, pageNumber, viewVersion, box, dept, topic, search]);
+  }, [selectedDoc?.id, pagePanelOpen, pageNumber, viewVersion, box, dept, topic, reg, search]);
 
   // Coming back to the dashboard (Back from History & links, a circular page, search): return to where the
   // reader was, once the list has loaded. Saved when leaving; used once.
@@ -437,6 +442,7 @@ function CircularsPageInner() {
   const boxCount = (b: Box) => (counts ? (b === "later" ? (laterList ? laterList.document_ids.length : counts.read_later) : counts[b]) : null);
   // Departments: all in one searchable list, each with its full name where known.
   const allDepts: Choice[] = counts?.departments ?? [];
+  const regulators: Choice[] = counts?.regulators ?? [];
   const deptName = (code: string) => {
     const fromDb = institutions.flatMap((i) => i.departments).find((d) => d.code === code)?.name;
     return fromDb && fromDb !== code ? fromDb : DEPT_NAMES[code];
@@ -551,8 +557,39 @@ function CircularsPageInner() {
       {/* Page heading */}
       <div>
         <h1 className="text-[26px] font-semibold tracking-[-0.015em] text-ink">Dashboard</h1>
-        <p className="mt-0.5 text-[14.5px] text-ink-3">Bangladesh Bank circulars, newest first. Tap a box to see only those.</p>
+        <p className="mt-0.5 text-[14.5px] text-ink-3">
+          {regulators.length > 1
+            ? `Circulars, orders and directives from ${regulators.map((r) => r.label).join(" and ")}, newest first. Tap a box to see only those.`
+            : "Bangladesh Bank circulars, newest first. Tap a box to see only those."}
+        </p>
       </div>
+
+      {/* Regulator switch: "All" is the default; picking one changes the boxes, categories and department menu. */}
+      {regulators.length > 1 && (
+        <div role="group" aria-label="Regulator" className="-mb-1 flex gap-1.5 overflow-x-auto pb-1">
+          {[{ code: "ALL", label: "All regulators", count: regulators.reduce((n, r) => n + r.count, 0) }, ...regulators].map((r) => {
+            const active = reg === r.code;
+            return (
+              <button
+                key={`reg-${r.code}`}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setReg(r.code);
+                  setDept("ALL");
+                  setTopic("ALL");
+                }}
+                className={`flex shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13.5px] font-semibold transition-colors ${
+                  active ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink-2 hover:bg-sunken hover:text-ink"
+                }`}
+              >
+                {r.label}
+                <span className={`text-[12px] tabular-nums ${active ? "opacity-80" : "text-ink-3"}`}>{r.count.toLocaleString("en-US")}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Today / This week / This month / Read later */}
       <DashboardCards
@@ -560,6 +597,7 @@ function CircularsPageInner() {
         allActive={!box && !search && dept === "ALL" && topic === "ALL"}
         onAll={() => {
           setBox(null);
+          setReg("ALL");
           setDept("ALL");
           setTopic("ALL");
         }}
@@ -622,7 +660,7 @@ function CircularsPageInner() {
               options={[{ code: "ALL", label: "All categories" }, ...topicOptions.map((t) => ({ code: t.code, label: topicNames[t.code] || t.label, count: t.count }))]}
             />
           )}
-          <FilterMenu
+          {allDepts.length > 0 && <FilterMenu
             label={dept === "ALL" ? "Department" : dept}
             title="Departments"
             placeholder="Search departments"
@@ -630,7 +668,7 @@ function CircularsPageInner() {
             active={dept !== "ALL"}
             onChange={setDept}
             options={[{ code: "ALL", label: "All departments" }, ...allDepts.map((d) => ({ code: d.code, label: d.code, sub: deptName(d.code), count: d.count }))]}
-          />
+          />}
         </div>
       </section>
 
@@ -735,7 +773,8 @@ function CircularsPageInner() {
                       <span className="relative block">
                         <span className="flex items-center justify-between gap-2">
                           <span className="flex min-w-0 items-center gap-2">
-                            <span className="refno truncate">{docLabel(doc)}</span>
+                            {regulators.length > 1 && <RegulatorTag code={doc.issuer_code} />}
+                            <span className="refno truncate">{regulators.length > 1 ? rowLabel(doc) : docLabel(doc)}</span>
                             {doc.is_private && <PrivateTag />}
                           </span>
                           <span className="shrink-0 pr-[60px] text-[12.5px] text-ink-3 tabular-nums">{shortDate(doc.publication_date)}</span>

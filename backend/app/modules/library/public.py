@@ -54,6 +54,11 @@ def _ascii_words(text: str) -> List[str]:
 
 # Institution id -> code for regulators other than Bangladesh Bank (BSEC, ...), filled when the path index is built.
 _OTHER_REGULATORS: Dict[str, str] = {}
+REGULATOR_NAMES = {
+    "BB": "Bangladesh Bank",
+    "BSEC": "Bangladesh Securities and Exchange Commission",
+    "NBR": "National Board of Revenue",
+}
 
 
 def dept_code(doc: Document, dept: Optional[str]) -> str:
@@ -134,6 +139,7 @@ async def _build_index(db: AsyncSession) -> Dict[str, Any]:
                 "id": str(doc.id),
                 "path": path,
                 "dept": dept_code(doc, dept),
+                "regulator": _OTHER_REGULATORS.get(str(doc.institution_id), "BB"),
                 "reference_number": doc.reference_number or _reference_from_title(doc.title),
                 "title": _TITLE_REF.sub("", doc.title or "", count=1) or (doc.title or ""),
                 "title_bn": doc.title_bn,
@@ -322,6 +328,8 @@ class HubLink(BaseModel):
 
 
 class Hubs(BaseModel):
+    # One per regulator (code BB, BSEC...), Bangladesh Bank first.
+    regulators: List[HubLink] = []
     departments: List[HubLink]
     topics: List[HubLink]
     years: List[HubLink]
@@ -335,6 +343,8 @@ class ListItem(BaseModel):
     title: str
     title_bn: Optional[str] = None
     department: str
+    # Issuing regulator code: BB, BSEC...
+    regulator: str = "BB"
     publication_date: Optional[date] = None
     analysed: bool
     topics: List[str] = []
@@ -358,6 +368,7 @@ def _item(it: Dict[str, Any]) -> ListItem:
         title=it["title"],
         title_bn=it["title_bn"],
         department=it["dept"].upper(),
+        regulator=it.get("regulator", "BB"),
         publication_date=it["publication_date"],
         analysed=it["indexable"],
         topics=it["topics"],
@@ -368,8 +379,12 @@ def _hubs_from(items: List[Dict[str, Any]]) -> Hubs:
     dept: Dict[str, List[int]] = {}
     topic: Dict[str, List[int]] = {}
     year: Dict[str, List[int]] = {}
+    reg: Dict[str, List[int]] = {}
     for it in items:
         ok = 1 if it["indexable"] else 0
+        c = reg.setdefault(it.get("regulator", "BB"), [0, 0])
+        c[0] += 1
+        c[1] += ok
         keys = [(dept, it["dept"])] + [(topic, t) for t in it["topics"]]
         if it["publication_date"]:
             keys.append((year, str(it["publication_date"].year)))
@@ -391,7 +406,10 @@ def _hubs_from(items: List[Dict[str, Any]]) -> Hubs:
     topics.sort(key=lambda h: -h.total)
     years = [HubLink(code=k, name=k, total=v[0], analysed=v[1]) for k, v in year.items() if v[1] >= HUB_MIN_INDEXABLE]
     years.sort(key=lambda h: h.code, reverse=True)
+    regulators = [HubLink(code=k, name=REGULATOR_NAMES.get(k, k), total=v[0], analysed=v[1]) for k, v in reg.items()]
+    regulators.sort(key=lambda h: (h.code != "BB", -h.total))
     return Hubs(
+        regulators=regulators,
         departments=depts, topics=topics, years=years, total=len(items), analysed=sum(1 for i in items if i["indexable"])
     )
 

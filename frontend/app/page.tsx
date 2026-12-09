@@ -13,6 +13,7 @@ import TeamBand from "@/components/home/TeamBand";
 import FeatureSplits from "@/components/home/FeatureSplits";
 import Reveal from "@/components/home/Reveal";
 import HeroDots from "@/components/home/HeroDots";
+import RegulatorTag from "@/components/RegulatorTag";
 import "@/components/home/home.css";
 
 /** amarcircular.com: what the site does, the four cards, and Ask. The library itself is at /dashboard. */
@@ -93,6 +94,12 @@ export default function HomePage() {
           <div className="mt-4">
             <DashboardCards total={counts ? counts.library ?? null : null} onAll={() => router.push("/dashboard")} count={count} signedIn={!!user} onPick={pick} noLater />
           </div>
+          {(counts?.regulators ?? []).filter((r) => r.code !== "BB").map((r) => (
+            <a key={r.code} href={`/circulars/${r.code.toLowerCase()}`} className="-mt-3 inline-flex w-fit items-center gap-2 text-[15px] font-semibold text-ink-2 hover:text-accent sm:text-[16px]">
+              <RegulatorTag code={r.code} />
+              Also: {r.count.toLocaleString("en-US")} {r.code} directives and orders →
+            </a>
+          ))}
         </div>
       </section>
 

@@ -20,7 +20,7 @@ from backend.app.modules.documents.schemas import DocumentRead
 from backend.app.modules.documents.search import _like, document_matches_condition, meta_matches_condition, query_terms
 from backend.app.modules.documents.synthetic import synthetic_sql_condition
 from backend.app.modules.identity.models import User
-from backend.app.modules.institutions.models import InstitutionDepartment
+from backend.app.modules.institutions.models import Institution, InstitutionDepartment
 from backend.app.modules.library.models import UserList, UserListItem
 from backend.app.modules.topics.models import DocumentTopic
 from backend.app.modules.topics.taxonomy import TOPICS
@@ -50,6 +50,8 @@ class FeedCounts(BaseModel):
     uncited_points: int = 0
     departments: List[Choice]
     topics: List[Choice]
+    # Regulators with their document counts (Bangladesh Bank first), for the switch above everything.
+    regulators: List[Choice] = []
 
 
 def today_local() -> date:
@@ -67,6 +69,15 @@ def period_start(period: Optional[str], today: Optional[date] = None) -> Optiona
     if p == "month":
         return today.replace(day=1)
     return None
+
+
+def regulator_condition(code: str):
+    """Documents issued by one regulator (Institution code such as BB or BSEC)."""
+    return Document.institution_id.in_(select(Institution.id).where(func.upper(Institution.code) == code.strip().upper()))
+
+
+def regulator_label(code: str, name: str) -> str:
+    return "Bangladesh Bank" if code == "BB" else code
 
 
 def _dept_condition(code: str):
@@ -90,6 +101,7 @@ def _base(user: Optional[User]):
 async def feed(
     period: Optional[str] = Query(None, description="today, week or month"),
     department: Optional[str] = Query(None),
+    regulator: Optional[str] = Query(None, description="Regulator code such as BB or BSEC"),
     topic: Optional[str] = Query(None),
     list_id: Optional[UUID] = Query(None, description="One of your saved lists"),
     saved: Optional[str] = Query(None, description="READ_LATER or FAVOURITES"),
@@ -105,6 +117,8 @@ async def feed(
     start = period_start(period)
     if start:
         conditions.append(Document.publication_date >= start)
+    if regulator and regulator.upper() != "ALL":
+        conditions.append(regulator_condition(regulator))
     if department and department.upper() != "ALL":
         conditions.append(_dept_condition(department))
     if topic and topic.upper() != "ALL":
@@ -150,8 +164,24 @@ async def feed(
 
 
 @router.get("/counts", response_model=FeedCounts)
-async def feed_counts(user: Optional[User] = Depends(get_listing_reader), db: AsyncSession = Depends(get_async_db)):
+async def feed_counts(
+    regulator: Optional[str] = Query(None, description="Count only this regulator's documents (BB, BSEC)"),
+    user: Optional[User] = Depends(get_listing_reader),
+    db: AsyncSession = Depends(get_async_db),
+):
     base = _base(user)
+    reg_rows = (await db.execute(
+        select(Institution.code, Institution.name, func.count(Document.id))
+        .join(Document, Document.institution_id == Institution.id)
+        .where(*base)
+        .group_by(Institution.code, Institution.name)
+    )).all()
+    regulators = sorted(
+        (Choice(code=c, label=regulator_label(c, n), count=k) for c, n, k in reg_rows if c),
+        key=lambda r: (r.code != "BB", -r.count),
+    )
+    if regulator and regulator.upper() != "ALL":
+        base = base + [regulator_condition(regulator)]
     today = today_local()
 
     async def count_since(d: date) -> int:
@@ -199,6 +229,7 @@ async def feed_counts(user: Optional[User] = Depends(get_listing_reader), db: As
         # Department codes as the circulars carry them; tiny one-off codes (typos in old circulars) are left out.
         departments=[Choice(code=c, label=c, count=n) for c, n in dept_rows if n >= 5 and c and " " not in c and "." not in c],
         topics=[Choice(code=t.code, label=t.label, count=int(topic_rows.get(t.code, 0))) for t in TOPICS if topic_rows.get(t.code)],
+        regulators=regulators,
     )
 
 

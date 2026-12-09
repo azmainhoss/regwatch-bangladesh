@@ -18,6 +18,8 @@ import {
 import DashboardAsk from "@/components/DashboardAsk";
 import AccountModal from "@/components/AccountModal";
 import { fetchFeedCounts } from "@/services/libraryApi";
+import RegulatorTag from "@/components/RegulatorTag";
+import { rowLabel } from "@/services/api";
 import StatusBadge, { PrivateTag, Tag } from "@/components/StatusBadge";
 import { EmptyState, Notice, SkeletonLine, hasBangla, titleWithoutRef } from "@/components/ui";
 
@@ -39,6 +41,8 @@ const STATUS_OPTIONS = [
 
 interface Filters {
   department: string;
+  /** A regulator code (BB, BSEC) when a whole regulator is picked in the Department menu. */
+  regulator: string;
   /** Published: "" (any time), 30d, 12m, 3y, year (this calendar year). Replaces the free-text year boxes. */
   when: string;
   doc_type: string;
@@ -46,7 +50,7 @@ interface Filters {
   /** "" = newest first (default), "relevance" = best matches first. */
   sort: string;
 }
-const NO_FILTERS: Filters = { department: "", when: "", doc_type: "", status: "", sort: "" };
+const NO_FILTERS: Filters = { department: "", regulator: "", when: "", doc_type: "", status: "", sort: "" };
 
 const WHEN_OPTIONS = [
   { value: "", label: "Any time" },
@@ -139,9 +143,13 @@ export default function SearchPage() {
 
   // Departments as the library has them (the dashboard's chips); the short list stays if this fails.
   const [departments, setDepartments] = useState<string[]>(DEPARTMENTS);
+  const [regulators, setRegulators] = useState<Array<{ code: string; label: string }>>([]);
   useEffect(() => {
     fetchFeedCounts()
-      .then((c) => c.departments.length > 0 && setDepartments(c.departments.map((d) => d.code)))
+      .then((c) => {
+        if (c.departments.length > 0) setDepartments(c.departments.map((d) => d.code));
+        setRegulators(c.regulators ?? []);
+      })
       .catch(() => {});
   }, []);
 
@@ -163,6 +171,7 @@ export default function SearchPage() {
     setTab(p.get("tab") === "ask" ? "ask" : "search");
     setFilters({
       department: p.get("department") || "",
+      regulator: (p.get("regulator") || "").toUpperCase(),
       when: p.get("when") || "",
       sort: p.get("sort") || "",
       doc_type: p.get("doc_type") || "",
@@ -195,6 +204,7 @@ export default function SearchPage() {
         {
           q: query,
           department: f.department,
+          regulator: f.regulator,
           date_from: dateFrom(f.when),
           sort: f.sort === "relevance" ? "relevance" : "newest",
           doc_type: f.doc_type,
@@ -290,13 +300,36 @@ export default function SearchPage() {
               <label htmlFor="f-dept" className="field-label">
                 Department
               </label>
-              <select id="f-dept" className="field h-10" value={filters.department} onChange={(e) => setFilter("department", e.target.value)}>
+              <select
+                id="f-dept"
+                className="field h-10"
+                value={filters.regulator ? `reg:${filters.regulator}` : filters.department}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  // A whole regulator, or one Bangladesh Bank department (never both).
+                  setFilters((f) => ({ ...f, regulator: v.startsWith("reg:") ? v.slice(4) : "", department: v.startsWith("reg:") ? "" : v }));
+                }}
+              >
                 <option value="">All</option>
-                {departments.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
+                {regulators.length > 1 ? (
+                  regulators.map((r) => (
+                    <optgroup key={r.code} label={r.label}>
+                      <option value={`reg:${r.code}`}>All {r.label}</option>
+                      {r.code === "BB" &&
+                        departments.map((d) => (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))
+                ) : (
+                  departments.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
             <div>
@@ -393,7 +426,8 @@ export default function SearchPage() {
                     <li key={hit.document_id} className="border-b border-line px-4 py-4 last:border-0">
                       <Link href={openHref(hit.document_id)} className="group block">
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="refno">{hit.reference_number || "Circular"}</span>
+                          {regulators.length > 1 && <RegulatorTag code={hit.issuer_code} />}
+                          <span className="refno">{regulators.length > 1 ? rowLabel(hit) : hit.reference_number || "Circular"}</span>
                           {hit.is_private && <PrivateTag />}
                           <StatusBadge status={hit.publication_status} size="sm" reader />
                           {hit.title_match && <Tag tone="accent">Title match</Tag>}

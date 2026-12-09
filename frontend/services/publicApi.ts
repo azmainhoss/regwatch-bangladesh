@@ -9,6 +9,8 @@ export interface HubLink {
   analysed: number;
 }
 export interface Hubs {
+  /** One per regulator (BB, BSEC...), Bangladesh Bank first. */
+  regulators?: HubLink[];
   departments: HubLink[];
   topics: HubLink[];
   years: HubLink[];
@@ -21,6 +23,8 @@ export interface ListItem {
   title: string;
   title_bn?: string | null;
   department: string;
+  /** Issuing regulator code: BB, BSEC... */
+  regulator?: string;
   publication_date?: string | null;
   analysed: boolean;
   topics: string[];
