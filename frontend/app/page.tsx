@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AUTH_CHANGED_EVENT, AuthUser, fetchCurrentUser, getStoredUser } from "@/services/api";
 import AccountModal from "@/components/AccountModal";
@@ -55,8 +55,10 @@ export default function HomePage() {
     return () => window.clearInterval(t);
   }, []);
 
-  // Snap scrolling between sections, only while the home page is open.
-  useEffect(() => {
+  // Snap scrolling between sections, only while the home page is open. A layout effect, so the class is gone in
+  // the same step the next page arrives: removed any later, the browser snaps the new page to its footer
+  // (the footer is a snap point) and it then scrolls back up.
+  useLayoutEffect(() => {
     document.documentElement.classList.add("hx-snap");
     return () => document.documentElement.classList.remove("hx-snap");
   }, []);

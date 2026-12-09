@@ -5,6 +5,15 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 9 December 2026: mind map titles in view, Dashboard opens at the top
+
+- Mind map: a branch title sat at the middle of its points, so on a long branch (many requirements) it was off screen
+  until the reader scrolled halfway down. A branch taller than about 260 px now has its title beside its first point;
+  short branches stay centred.
+- Going from the home page to Dashboard on a computer opened at the footer and then scrolled up. The home page's
+  section snapping (the footer is a snap point) was still on for a moment as the dashboard arrived, so the browser
+  snapped to the footer. It is now switched off in the same step the page changes.
+
 ## 9 December 2026: a restart no longer delays the Bangladesh Bank check
 
 - The server checks bb.org.bd every hour, and the schedule started over at each restart, so every deploy pushed the

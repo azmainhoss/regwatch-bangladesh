@@ -188,6 +188,12 @@ function layout(branches: MindBranch[], full = false) {
   return { placed, height: Math.max(y, 220) };
 }
 
+// A branch taller than this has its title beside its first point, not at its middle: on a tall branch (long
+// requirements) the middle is off screen, and the title must be seen where the branch starts.
+const TALL_BRANCH = 260;
+const pillMid = (pb: Placed) =>
+  pb.h > TALL_BRANCH && pb.leaves.length ? pb.leaves[0].y + pb.leaves[0].h / 2 : pb.y + pb.h / 2;
+
 /** The mind map as one SVG string. `interactive` adds data attributes the screen uses to open pages;
  * `full` draws every point in full (no "+ N more", no cut-off text). */
 export function mindMapSvg(doc: DocumentItem, branches: MindBranch[], p: Palette = LIGHT, interactive = false, full = false): string {
@@ -203,7 +209,7 @@ export function mindMapSvg(doc: DocumentItem, branches: MindBranch[], p: Palette
   // One trunk from the circular down (and up) past every branch, with a short coloured arm to each:
   // no bundle of overlapping curves on tall maps.
   const trunkX = ROOT_X + ROOT_W + 36;
-  const mids = placed.map((pb) => pb.y + pb.h / 2);
+  const mids = placed.map(pillMid);
   const top = Math.min(rootMid, ...mids);
   const bottom = Math.max(rootMid, ...mids);
   parts.push(`<path d="M ${ROOT_X + ROOT_W} ${rootMid} H ${trunkX}" fill="none" stroke="${p.ink2}" stroke-width="2" opacity="0.55"/>`);
@@ -211,7 +217,7 @@ export function mindMapSvg(doc: DocumentItem, branches: MindBranch[], p: Palette
     parts.push(`<path d="M ${trunkX} ${top + 10} V ${bottom - 10}" fill="none" stroke="${p.ink2}" stroke-width="2" opacity="0.55"/>`);
   }
   for (const pb of placed) {
-    const bMid = pb.y + pb.h / 2;
+    const bMid = pillMid(pb);
     const c = pb.branch.color;
     const r = Math.min(10, Math.abs(bMid - rootMid));
     const dir = bMid < rootMid ? -1 : 1;
