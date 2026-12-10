@@ -5,6 +5,23 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 10 December 2026: the 6 unreadable NBR documents read from their images and analysed
+
+- The 6 NBR documents left out earlier (SRO-141, VAT general orders 11 and 12/Mushak/2026, income tax orders 02 and
+  03/2026, special order 1/2026) were not an old Bangla font: they are scans with a built-in OCR layer that turned
+  the Bangla into English letters ("roHqlE-fr <l.(Etrfft ..."), and the damaged-text test passed them as text.
+  Their 17 text-layer pages were set back to PENDING_VISION (copy saved first: regwatch.before-nbr-requeue-20261210.db)
+  and the page-image job read them all cleanly within minutes.
+- All 6 then analysed the Phase 1 way: eVAT online returns mandatory for banks, insurers, mobile banking and eight
+  manufacturing sectors; online income tax returns for individuals with five exempt groups; the section 272
+  penalty rules; "specified persons" for deduction at source; the sea-going vessels VAT exemption extended to
+  30 June 2028; cigarette price tiers and stamp rules from 16 September 2026. 7 points held at first (numbers
+  written as words, links to SROs not in the library) were reworded or dropped; none held.
+- Same problem elsewhere: a word-shape scan of every text-layer page finds about 120 more pages of this English-
+  letter garbage in about 55 Bangladesh Bank documents, 13 of them already analysed. Not fixed yet: a simple
+  word-shape threshold also catches English rating tables and annexes, so the detector needs a second signal
+  before it goes into `extraction/quality.py`.
+
 ## 10 December 2026: 14 older BSEC documents analysed (2025 backfill)
 
 - The BSEC source brought in older 2025 documents today. 14 short ones were analysed by hand (Phase 1) and loaded
