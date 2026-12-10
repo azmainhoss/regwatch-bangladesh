@@ -5,6 +5,16 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 10 December 2026: server disk filled up with database safety copies
+
+- The server disk reached 100% (24 GB): 16 full database copies of about 780 MB each in `data/`, made before
+  uploads, re-checks, requeues and deploys. A copy failed part-way; nothing else was changed and the live
+  database passed `pragma quick_check`. The broken copy and the 6 copies from 6-8 December were deleted (owner
+  approved), leaving 5.0 GB free. Keep at most the latest one or two `regwatch.before-*.db` copies and delete
+  older ones once a change is checked; nightly off-server backups go to R2.
+- A second misread-scan check in `extraction/quality.py` (1a75b58) was withdrawn (8d56af1): `page_router.
+  looks_like_scrambled_text` (cdf1f5e) already covers it. The live server keeps it until the next deploy.
+
 ## 10 December 2026: the 6 unreadable NBR documents read from their images and analysed
 
 - The 6 NBR documents left out earlier (SRO-141, VAT general orders 11 and 12/Mushak/2026, income tax orders 02 and
