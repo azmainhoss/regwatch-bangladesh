@@ -5,6 +5,13 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 10 December 2026: NBR Customs SROs and General Orders added
+
+- The NBR checker read only the income tax and VAT lists, so Customs SROs and General Orders (newest: a Customs
+  General Order of 6 Dec 2026) never appeared. `NBR_LISTS` now defaults to income-tax,vat,customs; the same
+  oldest date (1 Dec 2025) applies, so only customs documents from then on are imported. As for every other
+  regulator, only documents issued in the last 7 days send a new-circular alert.
+
 ## 10 December 2026: STD Circular No. 04 analysed
 
 - New Bangladesh Bank master circular (Statistics Department, 10 December 2026) for all scheduled banks on the SBS-1,
