@@ -39,7 +39,7 @@ const OTHER_REGULATORS: Record<string, { name: string; kinds: string; bn: string
     name: "National Board of Revenue",
     kinds: "SROs and orders",
     bn: "এনবিআর এসআরও ও আদেশ",
-    about: "NBR's income tax and VAT SROs and general orders, including tax and VAT deducted at source.",
+    about: "NBR's income tax, VAT and customs SROs and general orders, including tax and VAT deducted at source.",
   },
 };
 
