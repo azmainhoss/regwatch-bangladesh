@@ -242,3 +242,30 @@ def test_requeue_sends_back_only_the_safe_pages(tmp_path):
         assert [p for p, _d, _t in groups["damaged"]] == ["damaged_handed"]
     finally:
         conn.close()
+
+
+def test_scrambled_mode_sends_back_read_pages_of_unanalysed_circulars(tmp_path):
+    from backend.app.tests.test_scrambled_text import CLEAN, SCRAMBLED
+
+    script = _load_script()
+    db = tmp_path / "app.db"
+    _make_db(db)
+    conn = sqlite3.connect(db)
+    fresh_v = conn.execute("select v.id from document_versions v join documents d on d.id=v.document_id "
+                           "where d.title='fresh'").fetchone()[0]
+    done_v = conn.execute("select v.id from document_versions v join documents d on d.id=v.document_id "
+                          "where d.title='analysed'").fetchone()[0]
+    for name, version, text in (("scr_fresh", fresh_v, SCRAMBLED[0]), ("scr_analysed", done_v, SCRAMBLED[1]),
+                                ("eng_fresh", fresh_v, CLEAN[0])):
+        conn.execute("insert into document_pages values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                     (name, version, 2, text, text, None, "TEXT_LAYER", "SUCCESS_NATIVE", 0.9, None, 0, None, 0, None))
+    conn.commit()
+    conn.close()
+
+    assert script.main(["--db", str(db), "--scrambled", "--yes"]) == 0
+    rows = _rows(db)
+    assert rows["scr_fresh"][:4] == ("PENDING_VISION", "GEMINI_VISION", "", SCRAMBLED[0])
+    assert rows["scr_analysed"][0] == "SUCCESS_NATIVE"  # an analysis may cite it
+    assert rows["eng_fresh"][0] == "SUCCESS_NATIVE"
+    # The scrambled mode leaves the other kinds of page to the normal run.
+    assert rows["short_clean"][0] == "NEEDS_HUMAN_REVIEW" and rows["key_page"][0] == "NEEDS_HUMAN_REVIEW"

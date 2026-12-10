@@ -39,6 +39,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from backend.app.modules.extraction.quality import ExtractionQualityAssessor, text_layer_looks_damaged  # noqa: E402
+from backend.app.modules.extraction.page_router import looks_like_scrambled_text  # noqa: E402
 from backend.app.modules.extraction.vision import is_dead_key_reply  # noqa: E402
 from backend.app.core.config import settings  # noqa: E402
 
@@ -138,6 +139,35 @@ def plan(conn: sqlite3.Connection, done_keys: Set[str], redo: Optional[Set[str]]
     return out
 
 
+def plan_scrambled(conn: sqlite3.Connection, done_keys: Set[str], redo: Optional[Set[str]] = None,
+                   approved: Optional[Set[str]] = None) -> Dict[str, List[tuple]]:
+    """Text-layer pages that count as read but hold scrambled OCR noise (page_router.looks_like_scrambled_text).
+
+    Same rule as damaged pages: a circular already analysed or handed out keeps them unless approved for a redo."""
+    redo = redo or set()
+    approved = approved or set()
+    rows = conn.execute(
+        """
+        select p.id, d.id, d.title, p.raw_text,
+               (select count(*) from document_analyses a where a.document_version_id = v.id) as analyses
+        from document_pages p
+        join document_versions v on v.id = p.document_version_id
+        join documents d on d.id = v.document_id
+        where p.extraction_method = ? and p.quality_status in (?, ?) and coalesce(p.is_human_corrected, 0) = 0
+        """,
+        (TEXT_LAYER, NATIVE, REVIEW),
+    ).fetchall()
+    out: Dict[str, List[tuple]] = {"key": [], "damaged": [], "damaged_kept": [], "short": [], "failed": [], "other": []}
+    for page_id, doc_id, title, text, analyses in rows:
+        if not looks_like_scrambled_text(text or ""):
+            continue
+        if _key(doc_id) not in approved and (analyses or (_key(doc_id) in done_keys and _key(doc_id) not in redo)):
+            out["damaged_kept"].append((page_id, doc_id, title))
+        else:
+            out["damaged"].append((page_id, doc_id, title))
+    return out
+
+
 def apply(conn: sqlite3.Connection, groups: Dict[str, List[tuple]]) -> int:
     now = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S.%f")
     changed = 0
@@ -153,8 +183,8 @@ def apply(conn: sqlite3.Connection, groups: Dict[str, List[tuple]]) -> int:
             "update document_pages set quality_status = ?, extraction_method = ?, native_text = coalesce(native_text, raw_text), "
             "raw_text = '', cleaned_text = '', line_boxes = null, quality_score = 0.0, vision_attempts = 0, "
             "vision_error = null, updated_at = ? "
-            "where id = ? and quality_status = ? and coalesce(is_human_corrected, 0) = 0 and extraction_method = ?",
-            (PENDING, VISION, now, page_id, REVIEW, TEXT_LAYER),
+            "where id = ? and quality_status in (?, ?) and coalesce(is_human_corrected, 0) = 0 and extraction_method = ?",
+            (PENDING, VISION, now, page_id, REVIEW, NATIVE, TEXT_LAYER),
         ).rowcount
     for page_id, _doc, _title in groups["short"]:
         changed += conn.execute(
@@ -198,6 +228,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--db", type=Path, help="database file (default: the app's own)")
     ap.add_argument("--repo", type=Path, help="the shared analysis work repo, so circulars handed out there are left alone")
+    ap.add_argument("--scrambled", action="store_true",
+                    help="instead: text-layer pages marked as read that hold scrambled OCR noise")
     ap.add_argument("--yes", action="store_true", help="make the change (a copy of the database is saved first)")
     args = ap.parse_args(argv)
 
@@ -205,7 +237,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     folders = list(LOCAL_FOLDERS) + ([args.repo / f for f in REPO_FOLDERS] if args.repo else [])
     done_keys = handed_out(folders)
     with sqlite3.connect(db, timeout=60) as conn:
-        groups = plan(conn, done_keys, redo_keys(), redo_keys(approved_only=True))
+        planner = plan_scrambled if args.scrambled else plan
+        groups = planner(conn, done_keys, redo_keys(), redo_keys(approved_only=True))
         print(_summary(groups))
         if not args.repo:
             print("(No --repo given: circulars handed out only in the shared work repo are not known here.)")
