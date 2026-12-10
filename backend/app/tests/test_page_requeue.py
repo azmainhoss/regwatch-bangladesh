@@ -21,7 +21,7 @@ import pytest
 from backend.app.core.config import settings
 from backend.app.database.session import AsyncSessionLocal
 from backend.app.modules.extraction import vision
-from backend.app.modules.extraction.page_router import REASON_DAMAGED_TEXT, TEXT_LAYER, route_page
+from backend.app.modules.extraction.page_router import REASON_DAMAGED_TEXT, REASON_SCRAMBLED_TEXT, TEXT_LAYER, route_page
 from backend.app.modules.extraction.service import extraction_service
 from backend.app.modules.extraction.vision import VisionResult, is_dead_key_reply, read_page_image
 from backend.app.modules.extraction.vision_jobs import process_pending_vision_pages
@@ -108,10 +108,12 @@ def _garbled_pdf() -> bytes:
 def test_damaged_text_layer_is_read_from_the_page_image():
     pdf = _garbled_pdf()
     with pymupdf.open(stream=pdf, filetype="pdf") as doc:
-        assert route_page(doc[0]).route == TEXT_LAYER  # the font name gives nothing away
+        # The font name gives nothing away; the scrambled-text check in the router or the quality check after it
+        # catches the page.
+        assert route_page(doc[0]).reason in (REASON_SCRAMBLED_TEXT, "clean_text_layer")
     page = extraction_service.extract_document_pages(pdf)[0]
     assert page["quality_status"] == "PENDING_VISION"
-    assert page["route_reason"] == REASON_DAMAGED_TEXT
+    assert page["route_reason"] in (REASON_DAMAGED_TEXT, REASON_SCRAMBLED_TEXT)
     assert page["raw_text"] == "" and page["cleaned_text"] == ""
     assert "\\5W'R" in page["native_text"]  # the text layer is kept aside for a person
 

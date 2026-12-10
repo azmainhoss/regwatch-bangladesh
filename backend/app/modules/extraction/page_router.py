@@ -27,6 +27,7 @@ REASON_BANGLA_UNICODE = "bangla_unicode"
 REASON_NEAR_EMPTY = "near_empty"
 REASON_CLEAN_TEXT = "clean_text_layer"
 REASON_DAMAGED_TEXT = "damaged_text_layer"  # set by the extraction service after its quality check
+REASON_SCRAMBLED_TEXT = "scrambled_text_layer"
 
 BANGLA_REASONS = {REASON_LEGACY_FONT, REASON_LEGACY_GLYPHS, REASON_BROKEN_BANGLA, REASON_BANGLA_UNICODE}
 
@@ -84,6 +85,38 @@ def looks_like_legacy_glyphs(text: str) -> bool:
     hits = sum(1 for c in text if c in _LEGACY_GLYPH_CHARS)
     letters = sum(1 for c in text if not c.isspace())
     return hits >= 5 and hits / max(letters, 1) >= 0.01
+
+
+# Scanned pages whose hidden text layer came from a bad OCR run (often of a legacy Bangla font) hold
+# Latin letters and symbols that spell nothing: "Erfl{I, sM €Ts qrm-< a$i-cil {ls". They pass every
+# check above because each character is an ordinary one. Three signs together give them away: almost
+# none of the commonest English words, odd symbols among the letters, and many words with no vowel.
+_COMMON_EN = frozenset("""the of and to in for is be by shall with on or as this that any under are from will all
+which such bank banks may an at it not have has been other their its per date no must each if within into made
+also should following said above these those than more case where who whom can upon only being was were there
+them they he she his her we our you your one two three new year years month day days order notice circular
+section act rules rule clause sub para paragraph company companies amount taka tk total name address office head
+government department policy dated issued effect effective provided regarding further time accordance""".split())
+_SCRAMBLE_SYMBOLS = set("{}<>|\\€$^~[]`®¥©‡")
+_LATIN_WORD = re.compile(r"[A-Za-z]+")
+_MARKUP_TAG = re.compile(r"</?[A-Za-z][\w:.-]*(?:\s[^<>]*)?/?>")  # XML samples in annexes are not damage
+_VOWEL = re.compile(r"[aeiouyAEIOUY]")
+
+
+def looks_like_scrambled_text(text: str) -> bool:
+    """True when a text layer is Latin-letter noise from a bad OCR run rather than real English."""
+    text = _MARKUP_TAG.sub(" ", text or "")
+    visible = [c for c in text if not c.isspace()]
+    if len(visible) < MIN_TEXT_CHARS:
+        return False
+    words = _LATIN_WORD.findall(text)
+    common = sum(1 for w in words if w.lower() in _COMMON_EN) / max(len(words), 1)
+    if common >= 0.05:
+        return False
+    symbols = sum(1 for c in visible if c in _SCRAMBLE_SYMBOLS) / len(visible)
+    lower_words = [w for w in words if len(w) >= 4 and any(ch.islower() for ch in w)]
+    no_vowel = sum(1 for w in lower_words if not _VOWEL.search(w)) / max(len(lower_words), 1)
+    return (len(words) >= 20 and (symbols >= 0.01 or no_vowel >= 0.2)) or symbols >= 0.15
 
 
 def bangla_char_count(text: str) -> int:
@@ -191,6 +224,9 @@ def route_page(page) -> PageRoute:
             return PageRoute(VISION, REASON_BROKEN_BANGLA, text, fonts, language="bn")
         if bangla / len(visible) >= BANGLA_SHARE:
             return PageRoute(VISION, REASON_BANGLA_UNICODE, text, fonts, language="bn")
+
+    if looks_like_scrambled_text(text):
+        return PageRoute(VISION, REASON_SCRAMBLED_TEXT, text, fonts)
 
     lines = text_layer_lines(page_dict, rect.width, rect.height, page.get_text("words"))
     return PageRoute(TEXT_LAYER, REASON_CLEAN_TEXT, text, fonts, lines, language="en")
