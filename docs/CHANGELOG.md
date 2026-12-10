@@ -5,6 +5,18 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 10 December 2026: STD Circular No. 04 analysed
+
+- New Bangladesh Bank master circular (Statistics Department, 10 December 2026) for all scheduled banks on the SBS-1,
+  SBS-2, SBS-3 and other money and banking returns under the Sixth Edition of the SBS guidelines: SBS-1, treasury
+  bills and bonds and NFCD interest returns monthly by the 10th; SBS-2/SBS-3 quarterly within 11 working days;
+  rate-of-interest returns within 7 and sub-branch data within 5 working days; KYC and eKYC to carry the SBS-2/SBS-3
+  fields, with all old accounts updated within 6 months; applies from the January 2027 data. 18 duties.
+- First upload held 4 points: a summary date ("January 2027" read as 20 January 2027 by the date check), an
+  upload duty typed as reporting, and the link to Statistics Department Circular 06/2014 named in English (now in
+  Bangla, as printed). Reworded or dropped; none held.
+- The page letterhead reads "১০ ডিসেম্বর ২০২৩"; the date used is Bangladesh Bank's listing date, 10 December 2026.
+
 ## 10 December 2026: server disk filled up with database safety copies
 
 - The server disk reached 100% (24 GB): 16 full database copies of about 780 MB each in `data/`, made before
