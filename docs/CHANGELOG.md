@@ -27,7 +27,9 @@ is in the commits (`git log`) and the linked documents.
 - Readers: NBR is in "Which regulators do you follow?"; on by default for auditors and importer / exporter
   companies; the dashboard offers it once to others (after the BSEC offer). Daily email subject names every
   regulator in it ("4 new documents today: 1 Bangladesh Bank, 1 BSEC, 2 NBR").
-- Home page, titles and footer now name Bangladesh Bank, BSEC and NBR.
+- Home page, titles and footer now name Bangladesh Bank, BSEC and NBR. The /circulars/bsec and /circulars/nbr pages
+  no longer call their documents "circular letters of Bangladesh Bank".
+- Live: 40 NBR documents since 1 Dec 2025 imported (TAX 6, VAT 34); hourly check switched on.
 
 ## 9 December 2026: capital-market institution types; choose the regulators you follow
 

@@ -27,6 +27,22 @@ const ABOUT: Record<string, string> = {
   fe: "FE circulars are the older series of foreign exchange rules, many still cited by newer FEPD circulars.",
 };
 
+// Regulators other than Bangladesh Bank have one hub each (/circulars/bsec, /circulars/nbr).
+const OTHER_REGULATORS: Record<string, { name: string; kinds: string; bn: string; about: string }> = {
+  bsec: {
+    name: "Bangladesh Securities and Exchange Commission",
+    kinds: "directives and orders",
+    bn: "বিএসইসি নির্দেশনা ও আদেশ",
+    about: "BSEC sets the rules for listed companies, stock brokers and dealers, merchant banks and mutual funds.",
+  },
+  nbr: {
+    name: "National Board of Revenue",
+    kinds: "SROs and orders",
+    bn: "এনবিআর এসআরও ও আদেশ",
+    about: "NBR's income tax and VAT SROs and general orders, including tax and VAT deducted at source.",
+  },
+};
+
 type Params = { params: { code: string } };
 const isYear = (code: string) => /^(19|20)\d{2}$/.test(code);
 
@@ -39,6 +55,14 @@ function titles(code: string, name: string) {
       desc: `All Bangladesh Bank circulars issued in ${code} (BRPD, FEPD, DOS, BFIU and more), newest first, with plain-English summaries, deadlines and the original PDF.`,
     };
   const short = code.toUpperCase();
+  const reg = OTHER_REGULATORS[code];
+  if (reg)
+    return {
+      h1: `${short} ${reg.kinds}`,
+      bn: reg.bn,
+      title: `${short} ${reg.kinds} ${new Date().getFullYear()}: full list with summaries and PDF | Amar Circular`,
+      desc: `All ${reg.kinds} of the ${reg.name} (${short}), newest first, with plain-English summaries, deadlines and the original PDF.`,
+    };
   const bn = bnDeptName(short);
   return {
     h1: `${short} circulars`,
@@ -79,15 +103,19 @@ export default async function DepartmentOrYear({ params }: Params) {
           {[t.bn, list.name_bn].filter(Boolean).join(" · ")}
         </p>
       )}
-      {!year && list.name !== code.toUpperCase() && <p className="mt-2 text-[15px] font-semibold text-ink-2">Bangladesh Bank, {list.name}</p>}
+      {!year && list.name !== code.toUpperCase() && (
+        <p className="mt-2 text-[15px] font-semibold text-ink-2">{OTHER_REGULATORS[code] ? OTHER_REGULATORS[code].name : `Bangladesh Bank, ${list.name}`}</p>
+      )}
       <p className="mt-3 max-w-[680px] text-[16px] leading-relaxed text-ink-2">
         {year
           ? `Bangladesh Bank issued ${list.total.toLocaleString("en")} circulars and circular letters in ${code}. `
-          : `${ABOUT[code] ? `${ABOUT[code]} ` : ""}${list.total.toLocaleString("en")} ${code.toUpperCase()} circulars so far. `}
+          : OTHER_REGULATORS[code]
+            ? `${OTHER_REGULATORS[code].about} ${list.total.toLocaleString("en")} ${OTHER_REGULATORS[code].kinds} so far. `
+            : `${ABOUT[code] ? `${ABOUT[code]} ` : ""}${list.total.toLocaleString("en")} ${code.toUpperCase()} circulars so far. `}
         {list.analysed.toLocaleString("en")} are Ready, with a plain-English summary, deadlines and the page of the original each point
         comes from.
       </p>
-      <CircularRows list={list} heading={year ? `All circulars of ${code}` : `All ${code.toUpperCase()} circulars, newest first`} />
+      <CircularRows list={list} heading={year ? `All circulars of ${code}` : `All ${code.toUpperCase()} ${OTHER_REGULATORS[code]?.kinds ?? "circulars"}, newest first`} />
       <HubLinks hubs={hubs} skip={`/circulars/${code}`} />
     </div>
   );
