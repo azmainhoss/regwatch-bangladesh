@@ -5,6 +5,14 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 10 December 2026: BSEC directive on Investors' Protection Fund claims analysed
+
+- New BSEC directive (CMRRCD, 10 December 2026, immediate effect) to Dhaka Stock Exchange and the trustee board of
+  its Investors' Protection Fund: affected investors of the four defaulted TREC holders who received less than
+  Tk. 500,000 under directive BSEC/SMMID/TREC-Meeting/2022/673 may claim the balance up to Tk. 500,000; those paid
+  Tk. 500,000 or more get nothing further; unpaid amounts stay valid claims. 3 duties (Dhaka Stock Exchange as the
+  actor), all 14 points passed the checks including the second reading, shows as Ready.
+
 ## 9 December 2026: capital-market institution types; choose the regulators you follow
 
 - Institution type picker is grouped (Banks, Finance companies, Capital market NEW, Other) with four new types:
