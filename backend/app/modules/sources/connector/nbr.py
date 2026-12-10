@@ -11,11 +11,17 @@ Which lists are read is set by NBR_LISTS (income-tax, vat, customs); the departm
 CUSTOMS). Rows dated before NBR_OLDEST_DATE are ignored, so switching the source on never pulls in NBR's whole
 archive: the regular check reads page 1 of each list, the daily check walks pages until one is all older.
 
+NBR also posts tax instructions, clarifications and circulars (for example the 10 Dec 2026 instruction on cash
+subsidies) only in its "Latest Updates" feed, a single list of everything it uploads, staff orders included. That
+feed is read too, keeping only rows that are tax rules (`is_tax_rule`): the regular check reads the newest rows on
+the home page, the daily check the whole feed (one page, about 10 MB).
+
 Same rules as the other checkers: our own polite name, one request at a time through NBR's own gate, and
 anything but a clean table means "failed, try later", never "nothing new".
 """
 import asyncio
 import re
+import unicodedata
 from datetime import date, datetime, timezone
 from html import unescape
 from typing import Dict, List, Optional, Tuple
@@ -51,6 +57,67 @@ LISTS: List[Tuple[str, str, str, str]] = [
     ("customs", "CUSTOMS", "sros/customs-sros", "SRO"),
     ("customs", "CUSTOMS", "gos/customs-gos", "GENERAL_ORDER"),
 ]
+
+# "Latest Updates": the home page shows its newest rows, the feed page all of them (owner, 10 Dec 2026).
+UPDATES_HOME_URL = "https://nbr.gov.bd/eng"
+UPDATES_FEED_URL = "https://nbr.gov.bd/information-library/latest_updates/eng"
+
+_BN = "\u0980-\u09FF"
+# A rule, not news: an instruction, clarification or circular ...
+_RULE_KIND = re.compile(r"নির্দেশনা|নির্দেশিকা|স্পষ্টীকরণ|ব্যাখ্যা|পরিপত্র|অগ্রিম রুলিং|সময়সীমা বৃদ্ধি|সময় বৃদ্ধি|"
+                        r"instruction|clarification|circular", re.IGNORECASE)
+# ... about tax, VAT or customs ...
+_TAX_WORD = re.compile(
+    rf"আয়কর|উৎসে|করদাতা|রিটার্ন|দানকর|ভ্যাট|মূসক|মূল্য সংযোজন|শুল্ক|কাস্টমস|আমদানি|রপ্তানি|ট্যারিফ|এইচ\.?এস|বন্ড|"
+    rf"স্ট্যাম্প|ব্যান্ডরোল|(?<![{_BN}])কর(?![{_BN}])|\be?vat\b|customs|income tax|\btax", re.IGNORECASE)
+# ... and never about staff or office life.
+_STAFF = re.compile(
+    r"বদলি|transfer|posting|পদোন্নতি|ছুটি|পিআরএল|বরখাস্ত|নিয়োগ|দিবস|সম্মেলন|প্রশিক্ষণ|training|scholarship|"
+    r"tender|দরপত্র|কমিটি|কর্মকর্তা|কর্মচারী|অফিস আদেশ|উপস্থিত|সভা", re.IGNORECASE)
+_CUSTOMS_WORD = re.compile(r"কাস্টমস|শুল্ক|আমদানি|রপ্তানি|ট্যারিফ|এইচ\.?এস|বন্ড|customs", re.IGNORECASE)
+_VAT_WORD = re.compile(r"ভ্যাট|মূসক|মূল্য সংযোজন|\be?vat\b|স্ট্যাম্প|ব্যান্ডরোল", re.IGNORECASE)
+_UPDATES_TABLE = re.compile(r"<table\b[^>]*>(.*?)</table>", re.DOTALL | re.IGNORECASE)
+
+
+def _nfc(text: str) -> str:
+    """NBR writes some Bangla letters as one character and some as two (য় = য + ়): compare in one form."""
+    return unicodedata.normalize("NFC", text or "")
+
+
+for _name in ("_RULE_KIND", "_TAX_WORD", "_STAFF", "_CUSTOMS_WORD", "_VAT_WORD"):
+    _p = globals()[_name]
+    globals()[_name] = re.compile(_nfc(_p.pattern), _p.flags)
+
+
+def is_tax_rule(subject: str) -> bool:
+    """A Latest Updates row worth reading in: a tax, VAT or customs instruction, clarification or circular."""
+    subject = _nfc(subject)
+    return bool(_RULE_KIND.search(subject) and _TAX_WORD.search(subject) and not _STAFF.search(subject))
+
+
+def update_department(subject: str) -> str:
+    subject = _nfc(subject)
+    if _CUSTOMS_WORD.search(subject):
+        return "CUSTOMS"
+    if _VAT_WORD.search(subject):
+        return "VAT"
+    return "TAX"
+
+
+def update_type(subject: str) -> str:
+    subject = _nfc(subject)
+    if re.search(_nfc(r"স্পষ্টীকরণ|ব্যাখ্যা|clarification"), subject, re.IGNORECASE):
+        return "CLARIFICATION"
+    if re.search(_nfc(r"পরিপত্র|circular"), subject, re.IGNORECASE):
+        return "CIRCULAR"
+    if re.search(_nfc(r"নির্দেশিকা"), subject):
+        return "GUIDELINE"
+    if re.search(_nfc(r"অগ্রিম রুলিং"), subject):
+        return "ADVANCE_RULING"
+    if re.search(_nfc(r"সময়সীমা বৃদ্ধি|সময় বৃদ্ধি"), subject):
+        return "NOTICE"
+    return "INSTRUCTION"
+
 
 _BANGLA = re.compile(r"[ঀ-৿]")
 _TABLE = re.compile(r"<table\b[^>]*data-toggle=[\"']table[\"'][^>]*>(.*?)</table>", re.DOTALL | re.IGNORECASE)
@@ -175,6 +242,60 @@ class NbrConnector(BaseSourceConnector):
         return out
 
     @staticmethod
+    def updates_table(html: str) -> Optional[str]:
+        """The Latest Updates table: headers Sl. | Subject | Issue(s) Date | Download."""
+        for m in _UPDATES_TABLE.finditer(html or ""):
+            heads = " ".join(_clean(h).lower() for h in _HEAD.findall(m.group(1)))
+            if "subject" in heads and "date" in heads and "download" in heads:
+                return m.group(1)
+        return None
+
+    def parse_updates_html(self, html: str, page_url: str) -> List[CandidatePublication]:
+        """Tax rules from the Latest Updates table; staff orders and anything before NBR_OLDEST_DATE left out."""
+        # NBR leaves an old serial cell commented out in every row: drop comments before counting cells.
+        table = re.sub(r"<!--.*?-->", "", self.updates_table(html) or "", flags=re.DOTALL)
+        cutoff = oldest_date()
+        wanted = {d for _t, d, _p, _k in enabled_lists()}
+        out: List[CandidatePublication] = []
+        seen = set()
+        for row in _ROW.findall(table):
+            cells = _CELL.findall(row)
+            if len(cells) < 4:
+                continue
+            subject = _clean(cells[1])
+            pub_date = self.parse_date(_clean(cells[2]))
+            link = _LINK.search(cells[3])
+            if not subject or not pub_date or pub_date < cutoff or not link or not is_tax_rule(subject):
+                continue
+            department = update_department(subject)
+            if department not in wanted:
+                continue
+            href = unescape(link.group(1)).strip()
+            if ".pdf" not in href.lower():
+                continue
+            try:
+                file_url = validate_source_url(_encode_url(urljoin(page_url, href)), upgrade_http=True, hosts=NBR_HOSTS)
+            except DisallowedSourceURL:
+                continue
+            if file_url in seen:
+                continue
+            seen.add(file_url)
+            doc_type = update_type(subject)
+            out.append(CandidatePublication(
+                title=subject,
+                reference_number=None,
+                department_code=department,
+                publication_date=pub_date,
+                detail_url=UPDATES_FEED_URL,
+                file_url=file_url,
+                language="Bangla" if _BANGLA.search(subject) else "English",
+                publication_type=doc_type,
+                metadata={"listing_key": f"UPDATES|{file_url}", "raw_date": _clean(cells[2]),
+                          "nbr_list": UPDATES_FEED_URL},
+            ))
+        return out
+
+    @staticmethod
     def _page_rows(html: str) -> Tuple[int, List[date]]:
         """(table rows on the page, the dates that could be read)."""
         m = _TABLE.search(html or "")
@@ -205,7 +326,7 @@ class NbrConnector(BaseSourceConnector):
             return resp
         raise DisallowedSourceURL(f"Too many redirects while fetching {url}")
 
-    async def _read_page(self, url: str) -> Tuple[DiscoveryResult, str]:
+    async def _read_page(self, url: str, updates: bool = False) -> Tuple[DiscoveryResult, str]:
         result = DiscoveryResult()
         try:
             async with httpx.AsyncClient(timeout=120.0, follow_redirects=False, cookies=_SITE_COOKIES) as client:
@@ -226,6 +347,9 @@ class NbrConnector(BaseSourceConnector):
         result.status_code = status_code
         result.bytes_received = len(html.encode("utf-8", "replace"))
         outcome, detail = self.classify_listing(status_code, html)
+        if updates and outcome == ListingOutcome.NO_TABLE:
+            outcome, detail = (ListingOutcome.OK, "") if self.updates_table(html) is not None else (
+                ListingOutcome.NO_TABLE, "Reply has no NBR Latest Updates table (Subject | Date | Download).")
         result.outcome = outcome
         if outcome != ListingOutcome.OK:
             if outcome == ListingOutcome.CHALLENGE:
@@ -258,6 +382,16 @@ class NbrConnector(BaseSourceConnector):
                 rows, dates = self._page_rows(html)
                 if rows < PAGE_SIZE or not any(d >= cutoff for d in dates):
                     break  # last page, or the list has gone past the oldest date we keep
+        # Instructions, clarifications and circulars: only in the Latest Updates feed.
+        updates_url = UPDATES_FEED_URL if pages_per_list > 1 else UPDATES_HOME_URL
+        result, html = await self._read_page(updates_url, updates=True)
+        if result.outcome != ListingOutcome.OK:
+            return result
+        combined.pages_inspected += 1
+        combined.bytes_received += result.bytes_received
+        known = {c.file_url for c in combined.candidate_publications}
+        combined.candidate_publications = combined.candidate_publications + [
+            c for c in self.parse_updates_html(html, updates_url) if c.file_url not in known]
         logger.info(f"NBR check found {len(combined.candidate_publications)} documents on {combined.pages_inspected} pages")
         return combined
 

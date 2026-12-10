@@ -5,6 +5,19 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 10 December 2026: NBR instructions and clarifications from the Latest Updates feed
+
+- NBR posted an income tax instruction on cash subsidies and incentives (section 66(b), 10 Dec 2026) and was not
+  picked up: NBR puts instructions, clarifications and circulars only in its "Latest Updates" feed, never in the SRO
+  or General Order lists the checker read. The checker now reads that feed too: the newest rows on the home page at
+  every check, the whole feed (about 10 MB, one page) at the daily check.
+- The feed mixes everything NBR uploads (transfers, leave, tenders, meetings). Only rows that are a rule kind
+  (instruction, guideline, clarification, circular, advance ruling, deadline extension) about income tax, VAT or
+  customs, and not about staff or office matters, are read in (`is_tax_rule`). Types: INSTRUCTION, CLARIFICATION,
+  CIRCULAR, GUIDELINE, ADVANCE_RULING, NOTICE; the department comes from the subject. Same oldest date (1 Dec 2025).
+- NBR writes some Bangla letters (য়) as one character and some as two; subjects and keywords are compared after
+  Unicode normalisation, which is why the first try missed this very instruction.
+
 ## 10 December 2026: NBR Customs SROs and General Orders added
 
 - The NBR checker read only the income tax and VAT lists, so Customs SROs and General Orders (newest: a Customs
