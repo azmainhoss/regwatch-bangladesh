@@ -20,6 +20,7 @@ from datetime import date, datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from backend.app.core.config import settings
+from backend.app.core.logging import logger
 from backend.app.modules.claims import wording as W
 
 from sqlalchemy import select
@@ -505,13 +506,33 @@ def crop_png(page_png: bytes, box: List[int], pad: int = 0) -> bytes:
         return out.getvalue()
 
 
+def _should_fall_back(result: Any) -> bool:
+    """Out of today's quota, or still busy after the retries: worth trying the fallback model.
+    A missing or dead key is not (the fallback would use the same key)."""
+    if result is None or getattr(result, "success", False):
+        return False
+    if getattr(result, "no_key", False) or getattr(result, "key_dead", False):
+        return False
+    return bool(getattr(result, "quota_exhausted", False) or getattr(result, "transient", False))
+
+
 async def send_images(images: List[bytes], model: str, prompt: Optional[str] = None):
-    """One call that reads several strips at once (reuses the key rotation, gates and quota marks of the page reader)."""
+    """One call that reads several strips at once (reuses the key rotation, gates and quota marks of the page reader).
+
+    If the model is out of today's free quota or stays busy, the same call goes once to QUOTE_FALLBACK_MODEL;
+    the reading records the model that answered."""
     from backend.app.modules.extraction import vision
 
-    return await vision.read_images_json(
-        images, (prompt or STRICT_PROMPT).format(n=len(images)), READING_SCHEMA, model=model
-    )
+    text = (prompt or STRICT_PROMPT).format(n=len(images))
+    result = await vision.read_images_json(images, text, READING_SCHEMA, model=model)
+    fallback = settings.QUOTE_FALLBACK_MODEL
+    if fallback and fallback != model and _should_fall_back(result):
+        reason = "out of today's quota" if getattr(result, "quota_exhausted", False) else "busy"
+        logger.info(f"Second reading: {model} is {reason}; asking {fallback} instead.")
+        second = await vision.read_images_json(images, text, READING_SCHEMA, model=fallback)
+        # The fallback is resting too (nothing sent): the first answer says why the job waits.
+        return result if getattr(second, "not_sent", False) else second
+    return result
 
 
 def _texts_from_reply(data: Any, count: int) -> List[Optional[str]]:

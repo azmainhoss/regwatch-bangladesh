@@ -29,6 +29,26 @@ from backend.app.modules.institutions.models import InstitutionDepartment
 
 DEFAULT_PAGE_LIMIT = 20
 
+# When the job last logged that it is waiting (quota, busy, no key), and why: a stall shows in the log.
+_last_wait_log: Dict[str, Any] = {"at": 0.0, "why": None}
+
+
+def _log_waiting(summary: Dict[str, Any], pages: int) -> None:
+    import time
+
+    if summary.get("checked"):
+        _last_wait_log.update(at=0.0, why=None)
+        return
+    why = ("no Gemini key" if summary.get("waiting_no_key") else "every key is out of today's quota"
+           if summary.get("out_of_quota") else "Gemini is busy" if summary.get("waiting_busy") else None)
+    if why is None:
+        return
+    now = time.monotonic()
+    if why == _last_wait_log["why"] and now - _last_wait_log["at"] < settings.QUOTE_WAIT_LOG_SECONDS:
+        return
+    _last_wait_log.update(at=now, why=why)
+    logger.warning(f"Second reading waiting: {why}; {pages} page(s) in this batch keep waiting.")
+
 Sender = Callable[..., Awaitable[Any]]
 
 
@@ -137,6 +157,7 @@ async def process_pending_quote_checks(
 
         if not gemini_keys():
             summary["waiting_no_key"] = len(page_ids)
+            _log_waiting(summary, len(page_ids))
             return summary
         send = R.send_images
     codes = await _department_codes(db)
@@ -180,6 +201,7 @@ async def process_pending_quote_checks(
             break
     if summary["calls"] or summary["checked"]:
         logger.info(f"Second reading job: {summary}")
+    _log_waiting(summary, len(page_ids))
     return summary
 
 

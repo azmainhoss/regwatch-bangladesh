@@ -202,6 +202,11 @@ class Settings(BaseSettings):
     # Second reading of quoted sentences on image-read pages.
     QUOTE_CHECK_MODEL: str = "gemini-3.5-flash"
     QUOTE_TIEBREAK_MODEL: str = "gemini-3.5-flash-lite"
+    # When QUOTE_CHECK_MODEL is out of today's free quota or stays busy, the same call goes to this model
+    # instead of the whole second reading stopping (empty: no fallback).
+    QUOTE_FALLBACK_MODEL: str = "gemini-3.5-flash-lite"
+    # A waiting second reading (quota, busy, no key) is logged at most this often, so a stall is visible.
+    QUOTE_WAIT_LOG_SECONDS: int = 1800
     QUOTE_CHECK_DPI: int = 200
     QUOTE_TIEBREAK_DPI: int = 300
     QUOTE_CHECK_MAX_EDIT_SHARE: float = 0.03
