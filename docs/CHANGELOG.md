@@ -5,6 +5,17 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 10 December 2026: 34 NBR documents analysed
+
+- 34 of the 40 imported NBR documents (income tax and VAT SROs and General Orders, June 2026 budget set plus
+  February LP gas notices) were analysed the Phase 1 way and loaded through the server's checks. Each passed the
+  local wording checks first; the server's second reading then hid 19 points on 5 scanned documents where the page
+  could not be read clearly, which is the check working as intended.
+- 6 documents were not analysed because their text did not come through: SRO-141 (letterhead only), income tax
+  order 02/2026, special order 1/2026 and order 03/2026 (section 272) are in an old Bangla font that reads as
+  garbage, and VAT orders 11 and 12/Mushak/2026 the same. The import's damaged-text test missed these; they need
+  their pages read again before they can be summarised.
+
 ## 10 December 2026: BSEC directive on Investors' Protection Fund claims analysed
 
 - New BSEC directive (CMRRCD, 10 December 2026, immediate effect) to Dhaka Stock Exchange and the trustee board of
