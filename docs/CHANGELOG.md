@@ -35,7 +35,15 @@ is in the commits (`git log`) and the linked documents.
   under 5% of its words are common English words and it has odd symbols among the letters ({ < $ € and the like,
   1% or more) or many vowel-less words (20% or more). Name lists and XML samples in annexes have no odd symbols and
   are left alone. New imports send such pages to page-image reading. On the live library it flags 151 pages in 58
-  documents (13 analysed); those older pages have not been sent back yet.
+  documents (13 analysed).
+- Older pages sent back (10 Dec): `requeue_pages.py --scrambled` finds them. 103 pages in 38 unanalysed documents,
+  then 17 pages in the 13 analysed ones (only 4 points cited those pages, each saying the page was unreadable), all
+  re-read from page images: 120 of 120 now SUCCESS_VISION. Database copies before:
+  `regwatch.before-requeue-20261210-0800.db` and `regwatch.before-requeue-analysed-20261210.db`.
+- The 13 analysed documents were analysed again by hand (Phase 1) on the new text: the "unreadable" points are gone
+  and the enclosed government memos are summarised (Hajj IBAN rules and cost limits, Eid salary orders, holiday
+  notices, raw jute export rules and fee, primary dealer appointments). The second reading hides some points where it
+  disagrees with page 1, and links to ministry memos stay hidden (the memo number is not matched in Bangla quotes).
 
 ## 10 December 2026: 14 older BSEC documents analysed (2025 backfill)
 
