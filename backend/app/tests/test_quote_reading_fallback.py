@@ -61,3 +61,24 @@ def test_waiting_is_logged_once_per_reason(monkeypatch):
     J._log_waiting({"out_of_quota": True, "checked": 0}, 10)
     J._log_waiting({"waiting_busy": 1, "checked": 0}, 10)
     assert len(lines) == 2 and "quota" in lines[0] and "busy" in lines[1]
+
+
+def test_a_crop_miss_left_waiting_is_read_from_the_page_on_the_next_run(monkeypatch):
+    """A crop miss whose whole-page reading was cut short (out of quota) is picked up again next time."""
+    from backend.app.tests.test_quote_reading import FakeService, blank_pdf, page_of, row_for
+
+    monkeypatch.setattr(settings, "QUOTE_FALLBACK_MODEL", "")
+    ours = "সকল তফসিলি ব্যাংক প্রতি মাসে প্রতিবেদন দাখিল করবে।"
+    above, below = "পূর্ববর্তী অনুচ্ছেদের শেষ লাইন এখানে আছে", "পরবর্তী অনুচ্ছেদের প্রথম লাইন এখানে আছে এবং আরও কিছু"
+    page = page_of([ours])
+    row = row_for(page, 0)
+    vision._exhausted_until.clear()
+    fake = FakeService([[[above, below]], 429])
+    asyncio.run(R.check_page(page, [row], blank_pdf(), fake.sender()))
+    assert row.status == "WAITING" and [x["kind"] for x in row.reads] == ["CROP_MISS"]
+
+    vision._exhausted_until.clear()
+    fake = FakeService([[[above, ours, below]]])
+    out = asyncio.run(R.check_page(page, [row], blank_pdf(), fake.sender()))
+    assert row.status == "CLEAN" and out["calls"] == 1
+    assert [x["kind"] for x in row.reads] == ["CROP_MISS", "PAGE"]

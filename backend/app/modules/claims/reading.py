@@ -803,6 +803,11 @@ async def check_page(page: Any, rows: List[Any], pdf_bytes: bytes, send: Any, co
                 _finish(r, "UNCLEAR", summary)
 
     # --- crop misses: read the whole page once and find our lines in it ---------------------------
+    # A miss from an earlier run whose page reading never came (busy, out of quota) is picked up here too;
+    # otherwise it waited for ever and kept its page at the head of the queue.
+    seen = {id(r) for r in missed}
+    missed += [r for r in todo if id(r) not in seen and r.status == "WAITING"
+               and any((x or {}).get("kind") == "CROP_MISS" for x in (r.reads or []))]
     retry = [r for r in missed if r.status == "WAITING" and not any((x or {}).get("kind") == "PAGE" for x in (r.reads or []))]
     if retry:
         try:
