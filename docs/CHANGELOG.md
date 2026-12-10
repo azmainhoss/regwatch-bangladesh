@@ -5,6 +5,24 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 11 December 2026: second reading unstuck (crop-miss bug, Flash-Lite fallback, waiting log)
+
+- Bug: when a line's crop held other lines (CROP_MISS) the job reads the whole page instead; if that page call was
+  cut short (busy, out of quota) no later run took the check again. 46 checks on 14 pages had waited since
+  24 November, and because the job takes the newest pages first they held the head of the queue, so most runs did
+  nothing and logged nothing. `check_page` now picks such misses up (3366234). After the deploy the stuck count fell
+  to 17 within two runs and 54 sentences were checked.
+- The second reading's first call uses gemini-3.5-flash; when that model is out of today's free quota or stays busy,
+  the same call now goes once to `QUOTE_FALLBACK_MODEL` (gemini-3.5-flash-lite), and the reading records which model
+  answered. A waiting job (quota, busy, no key) logs "Second reading waiting: ..." at most every 30 minutes
+  (`QUOTE_WAIT_LOG_SECONDS`) (c34d0e4).
+- Gemini was not out of quota: a test request to both models answered 200 on 10 Dec evening. Page images got many
+  503 (busy) replies from Google that evening.
+- STD Circular No. 04: the address line's crop missed, so its 18 points were hidden; the points no longer cite that
+  line (no institution type named except Islamic banks and OBUs) and all 35 pass; Ready. The PDF letterhead says
+  10 December 2023 / 25 Agrahayan 1430, but the file name (dec102026sd04) and "January 2027" (confirmed by the
+  second reading) show it is the 2026 circular with an old template.
+
 ## 10 December 2026: NBR instructions and clarifications from the Latest Updates feed
 
 - NBR posted an income tax instruction on cash subsidies and incentives (section 66(b), 10 Dec 2026) and was not
