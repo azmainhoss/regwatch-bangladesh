@@ -67,7 +67,7 @@ export function longDate(value?: string | null) {
 /** "BRPD Circular No. 23/2026" style label: the reference plus the year when the reference has none. */
 export function refLabel(ref: string | null | undefined, date?: string | null) {
   if (!ref) return "";
-  if (/(19|20)\d{2}/.test(ref) || !date) return ref;
+  if (/(19|20)\d{2}|[১২][৯০][০-৯]{2}/.test(ref) || !date) return ref; // a year already there, in English or Bangla digits
   return `${ref}/${date.slice(0, 4)}`;
 }
 
