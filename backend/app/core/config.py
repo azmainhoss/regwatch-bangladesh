@@ -130,6 +130,11 @@ class Settings(BaseSettings):
     BB_REQUEST_INTERVAL_SECONDS: float = 15.0
     # Same rule for sec.gov.bd (BSEC), with its own gate.
     BSEC_REQUEST_INTERVAL_SECONDS: float = 10.0
+    # And for nbr.gov.bd (NBR), owner 10 Dec 2026. NBR_LISTS: which taxes' SRO and General Order lists are read
+    # (income-tax, vat, customs); rows dated before NBR_OLDEST_DATE are never imported.
+    NBR_REQUEST_INTERVAL_SECONDS: float = 10.0
+    NBR_LISTS: str = "income-tax,vat"
+    NBR_OLDEST_DATE: str = "2025-12-01"
     # How many days back the new-circular check asks the date filter for.
     BB_POLL_DAYS: int = 7
     # Back-off after repeated failed checks: starts here, doubles each time, stops rising at the max.

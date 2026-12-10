@@ -15,7 +15,7 @@ export default function SiteFooter({ links }: { links: [string, string][] }) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/lockup-dark.svg" alt="Amar Circular" width={150} height={50} className="h-[50px] w-auto" />
             </div>
-            <p className="mt-4 max-w-[340px] text-[15px] leading-relaxed text-[#a9bdb4]">Every Bangladesh Bank circular and BSEC directive, explained the day it&apos;s issued, with the page each point comes from.</p>
+            <p className="mt-4 max-w-[340px] text-[15px] leading-relaxed text-[#a9bdb4]">Every Bangladesh Bank circular, BSEC directive and NBR tax order, explained the day it&apos;s issued, with the page each point comes from.</p>
           </div>
           <div>
             <h5 className="mb-3 text-[14px] font-semibold text-white">Circulars</h5>
@@ -36,7 +36,7 @@ export default function SiteFooter({ links }: { links: [string, string][] }) {
         </div>
         <div className="flex flex-col gap-1 py-5 text-[13px] text-[#6f8178] sm:flex-row sm:justify-between">
           <span>This is not an official reference. Please verify the original reference at your own responsibility before making any decision.</span>
-          <span className="shrink-0">Sources: Bangladesh Bank and BSEC</span>
+          <span className="shrink-0">Sources: Bangladesh Bank, BSEC and NBR</span>
         </div>
       </div>
       <DotWord />

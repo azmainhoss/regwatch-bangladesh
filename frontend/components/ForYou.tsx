@@ -372,6 +372,7 @@ export function AccountInstitution() {
 const REGULATOR_ROWS: Array<{ code: string; name: string; what: string }> = [
   { code: "BB", name: "Bangladesh Bank", what: "All departments' circulars" },
   { code: "BSEC", name: "BSEC", what: "Directives and orders for listed companies and market intermediaries" },
+  { code: "NBR", name: "NBR", what: "Income tax and VAT SROs and orders, such as tax and VAT deducted at source" },
 ];
 
 /** "Which regulators do you follow?": the bell alert and the daily email cover these. Saves on each tap. */
@@ -412,24 +413,40 @@ export function RegulatorChoice({ me, onSaved }: { me: AudienceMe; onSaved: (me:
   );
 }
 
-const OFFER_KEY = "amar_bsec_offer_dismissed";
+const OFFERS: Array<{ code: string; key: string; title: string; text: string }> = [
+  {
+    code: "BSEC",
+    key: "amar_bsec_offer_dismissed",
+    title: "BSEC directives are here too",
+    text: "Get the bell alert and daily email for new BSEC documents as well? You can change this in Alerts settings.",
+  },
+  {
+    code: "NBR",
+    key: "amar_nbr_offer_dismissed",
+    title: "NBR tax and VAT orders are here too",
+    text: "Income tax and VAT SROs, such as tax and VAT deducted at source. Get the bell alert and daily email for them too? You can change this in Alerts settings.",
+  },
+];
 
-/** Dashboard, once: readers who follow Bangladesh Bank only are offered BSEC alerts (regulators mockup). */
+/** Dashboard: one regulator at a time, readers are offered the regulators they do not follow yet (BSEC, then
+ * NBR). Each is asked once. BSEC is not asked of readers who already chose their regulators in settings. */
 export function RegulatorOffer({ signedIn }: { signedIn: boolean }) {
   const [me, setMe] = useAudienceMe(signedIn);
-  const [hidden, setHidden] = useState(true);
+  const [dismissed, setDismissed] = useState<Set<string> | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => setHidden(typeof window !== "undefined" && localStorage.getItem(OFFER_KEY) === "1"), []);
-  if (!signedIn || !me || hidden || me.regulators_chosen || (me.regulators ?? []).includes("BSEC")) return null;
-  const close = () => {
-    localStorage.setItem(OFFER_KEY, "1");
-    setHidden(true);
-  };
+  useEffect(() => setDismissed(new Set(OFFERS.filter((o) => localStorage.getItem(o.key) === "1").map((o) => o.code))), []);
+  if (!signedIn || !me || !dismissed) return null;
+  const following = me.regulators ?? ["BB"];
+  const offer = OFFERS.find(
+    (o) => !following.includes(o.code) && !dismissed.has(o.code) && !(o.code === "BSEC" && me.regulators_chosen),
+  );
+  if (!offer) return null;
   const answer = async (follow: boolean) => {
     setBusy(true);
     try {
-      setMe(await saveRegulators(follow ? ["BB", "BSEC"] : ["BB"]));
-      close();
+      setMe(await saveRegulators(follow ? following.concat(offer.code) : following));
+      localStorage.setItem(offer.key, "1");
+      setDismissed(new Set(Array.from(dismissed).concat(offer.code)));
     } finally {
       setBusy(false);
     }
@@ -437,12 +454,12 @@ export function RegulatorOffer({ signedIn }: { signedIn: boolean }) {
   return (
     <div className="mx-auto mt-4 flex max-w-[760px] flex-wrap items-center justify-between gap-3 rounded-[12px] border border-accent/40 bg-accent-soft px-4 py-3">
       <div className="min-w-0">
-        <p className="text-[15px] font-bold text-accent">BSEC directives are here too</p>
-        <p className="text-[13px] text-accent/80">Get the bell alert and daily email for new BSEC documents as well? You can change this in Alerts settings.</p>
+        <p className="text-[15px] font-bold text-accent">{offer.title}</p>
+        <p className="text-[13px] text-accent/80">{offer.text}</p>
       </div>
       <div className="flex shrink-0 gap-2">
         <button type="button" disabled={busy} onClick={() => answer(true)} className="btn-primary h-9 px-3 text-[13px]">
-          Follow BSEC
+          Follow {offer.code}
         </button>
         <button type="button" disabled={busy} onClick={() => answer(false)} className="btn-secondary h-9 px-3 text-[13px]">
           No thanks

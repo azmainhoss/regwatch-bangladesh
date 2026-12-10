@@ -99,7 +99,7 @@ async def circular_fields(db: AsyncSession, doc) -> Dict[str, Any]:
         if getattr(doc, "institution_id", None) else None
     return {
         "document_id": str(doc.id),
-        "regulator": "BSEC" if regulator == "BSEC" else "BB",
+        "regulator": regulator if regulator in ("BSEC", "NBR") else "BB",
         "reference_number": doc.reference_number,
         "title": doc.title,
         "title_bn": getattr(doc, "title_bn", None),

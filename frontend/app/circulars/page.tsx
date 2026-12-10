@@ -7,9 +7,9 @@ import { Breadcrumbs, CircularRows, HubLinks, RegulatorCards } from "@/component
 // Rendered on request: at build time the backend may still be the old version.
 export const dynamic = "force-dynamic";
 
-const TITLE = "Latest Bangladesh Bank and BSEC circulars (BRPD, FEPD, DOS, BFIU, BSEC) | Amar Circular";
+const TITLE = "Latest Bangladesh Bank, BSEC and NBR circulars (BRPD, FEPD, DOS, BFIU, BSEC, NBR) | Amar Circular";
 const DESC =
-  "Every new Bangladesh Bank circular and BSEC directive in one list, newest first, with a plain-English summary, deadlines and a link to the original PDF. বাংলাদেশ ব্যাংক ও বিএসইসির সর্বশেষ সার্কুলার।";
+  "Every new Bangladesh Bank circular, BSEC directive and NBR tax order in one list, newest first, with a plain-English summary, deadlines and a link to the original PDF. বাংলাদেশ ব্যাংক ও বিএসইসির সর্বশেষ সার্কুলার।";
 
 export const metadata: Metadata = {
   title: TITLE,

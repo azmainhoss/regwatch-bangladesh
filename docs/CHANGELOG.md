@@ -13,6 +13,22 @@ is in the commits (`git log`) and the linked documents.
   Tk. 500,000 or more get nothing further; unpaid amounts stay valid claims. 3 duties (Dhaka Stock Exchange as the
   actor), all 14 points passed the checks including the second reading, shows as Ready.
 
+## 10 December 2026: NBR (income tax and VAT) as the third regulator
+
+- New checker `sources/connector/nbr.py` reads NBR's SRO and General Order lists on nbr.gov.bd (40 rows a page,
+  number, date, description, PDF), one request at a time through its own gate (`NBR_REQUEST_INTERVAL_SECONDS`).
+  `NBR_LISTS` = income-tax,vat (customs can be added later); rows dated before `NBR_OLDEST_DATE` (2025-12-01)
+  are never read in. Setup: `backend/scripts/nbr_source.py add | dry-run | import | on | off`.
+- Departments are the tax: TAX (Income Tax), VAT, CUSTOMS. Types SRO and GENERAL_ORDER. Addresses
+  `/circular/nbr/...`. Summaries use NBR rules (SROs, Acts and sections, exact rates and dates).
+- Six tax categories (TX_SOURCE, TX_VAT_SOURCE, TX_RATES, TX_RETURNS, TX_RULES, TX_TRADE), grouped "Tax (NBR)"
+  in the dashboard menu. Tax or VAT deducted at source shows "For you" to every reader whose institution type
+  is set (everyone deducts it on payments they make).
+- Readers: NBR is in "Which regulators do you follow?"; on by default for auditors and importer / exporter
+  companies; the dashboard offers it once to others (after the BSEC offer). Daily email subject names every
+  regulator in it ("4 new documents today: 1 Bangladesh Bank, 1 BSEC, 2 NBR").
+- Home page, titles and footer now name Bangladesh Bank, BSEC and NBR.
+
 ## 9 December 2026: capital-market institution types; choose the regulators you follow
 
 - Institution type picker is grouped (Banks, Finance companies, Capital market NEW, Other) with four new types:

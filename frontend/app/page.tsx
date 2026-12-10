@@ -83,12 +83,12 @@ export default function HomePage() {
       <section className="hx-screen hx-hero relative">
         <HeroDots />
         <div className="relative flex flex-col gap-7">
-          <span className="text-[15px] font-semibold text-accent sm:text-[17px]">Bangladesh Bank and BSEC circulars, summarised</span>
+          <span className="text-[15px] font-semibold text-accent sm:text-[17px]">Bangladesh Bank, BSEC and NBR circulars, summarised</span>
           <h1 className="font-serif text-[52px] font-medium leading-[0.98] tracking-[-0.025em] text-ink sm:text-[84px] lg:text-[112px]">
             Grab the updates <span className="hero-hl px-1">first!</span>
           </h1>
           <p className="max-w-[820px] text-[18px] leading-[1.55] text-ink-2 sm:text-[23px]">
-            Every new Bangladesh Bank circular and BSEC directive is notified on the day it’s issued, highlighting what has changed, what you need to do, and exactly
+            Every new Bangladesh Bank circular, BSEC directive and NBR tax order is notified on the day it’s issued, highlighting what has changed, what you need to do, and exactly
             where to find it in the original document.
           </p>
           <div className="mt-4">

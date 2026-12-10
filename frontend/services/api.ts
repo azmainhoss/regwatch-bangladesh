@@ -177,6 +177,7 @@ export function issuerName(doc: { issuer_code?: string | null; issuer_name?: str
 /** Directive, Order, Notification...; "Document" when the type is not known. */
 export function docKind(doc: { document_type?: string | null }): string {
   const t = (doc.document_type || "").replace(/_/g, " ").toLowerCase();
+  if (t === "sro") return "SRO";
   return !t || t === "other" ? "Document" : t.charAt(0).toUpperCase() + t.slice(1);
 }
 
@@ -203,6 +204,10 @@ export const BSEC_DEPT_SHORT: Record<string, string> = {
   CORPFIN: "Corporate Finance",
   MUTUALFUND: "Mutual Funds",
   FLD: "Financial Literacy",
+  // NBR (owner, 10 Dec 2026)
+  TAX: "Income Tax",
+  VAT: "VAT",
+  CUSTOMS: "Customs",
 };
 
 type Labelled = {

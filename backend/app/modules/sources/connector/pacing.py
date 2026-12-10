@@ -62,3 +62,5 @@ class RequestGate:
 bb_request_gate = RequestGate()
 # sec.gov.bd has its own gate: a slow BSEC check never holds up a Bangladesh Bank one.
 bsec_request_gate = RequestGate(setting="BSEC_REQUEST_INTERVAL_SECONDS")
+# nbr.gov.bd likewise (owner, 10 Dec 2026).
+nbr_request_gate = RequestGate(setting="NBR_REQUEST_INTERVAL_SECONDS")

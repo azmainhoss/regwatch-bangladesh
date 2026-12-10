@@ -18,6 +18,8 @@ class Topic(NamedTuple):
 
 
 BOTH = ("BB", "BSEC")
+REGULATOR_CODES = ("BB", "BSEC", "NBR")
+ALL_REGULATORS = REGULATOR_CODES
 
 
 TOPICS: List[Topic] = [
@@ -100,7 +102,20 @@ TOPICS: List[Topic] = [
           ("bond", "sukuk", "debt securities", "green bond", "সুকুক"), ("BSEC",)),
     Topic("CM_INVESTORS", "Investors, BO accounts and investor protection", "BO accounts, investor categories and qualified investors, investor protection and education, whistleblowing, complaints",
           ("BO account", "qualified investor", "investor protection", "investor education", "whistleblower", "বিনিয়োগকারী"), ("BSEC",)),
-    Topic("OTHER", "Other", "anything that fits none of the categories above", (), BOTH),
+    # Tax (NBR documents), owner 10 Dec 2026.
+    Topic("TX_SOURCE", "Tax deducted at source", "withholding and advance tax, tax deducted or collected at source (TDS/AIT), rates and who must deduct, deposit and certificates",
+          ("tax at source", "TDS", "AIT", "withholding", "advance tax", "উৎসে কর", "উৎসে কর্তন"), ("NBR",)),
+    Topic("TX_VAT_SOURCE", "VAT deducted at source", "VAT deducted or collected at source (VDS), withholding entities, VAT on services and supplies paid for by institutions",
+          ("VDS", "VAT deduction at source", "উৎসে মূসক", "উৎসে কর্তন"), ("NBR",)),
+    Topic("TX_RATES", "Tax and VAT rates, exemptions and rebates", "tax or VAT rates, reduced rates, exemptions, rebates, tax holidays and concessions, supplementary duty, surcharges",
+          ("exemption", "rebate", "reduced rate", "surcharge", "supplementary duty", "অব্যাহতি", "রেয়াত", "সম্পূরক শুল্ক"), ("NBR",)),
+    Topic("TX_RETURNS", "Returns, filing and payment", "tax and VAT returns, e-return, e-VAT, filing dates and extensions, challans and payment of tax, PSR, TIN and BIN registration",
+          ("return", "e-return", "e-VAT", "challan", "PSR", "TIN", "BIN", "দাখিলপত্র", "রিটার্ন"), ("NBR",)),
+    Topic("TX_RULES", "Tax rules and procedures", "income tax or VAT rules, their amendments, assessment, audit, appeals, penalties, powers and procedures of tax offices",
+          ("rules", "amendment", "assessment", "audit", "appeal", "penalty", "বিধিমালা", "সংশোধন"), ("NBR",)),
+    Topic("TX_TRADE", "Customs, import and export", "customs duty, import and export, bonded warehouses, tariff headings (HS codes), minimum import values",
+          ("customs", "import", "export", "HS code", "bond", "tariff", "কাস্টমস", "আমদানি", "রপ্তানি"), ("NBR",)),
+    Topic("OTHER", "Other", "anything that fits none of the categories above", (), REGULATOR_CODES),
 ]
 
 TOPIC_BY_CODE: Dict[str, Topic] = {t.code: t for t in TOPICS}
@@ -109,7 +124,7 @@ CODES = [t.code for t in TOPICS]
 
 def topics_for_regulator(code: str) -> List[Topic]:
     """The categories a regulator's documents may get (BSEC: capital market and shared ones)."""
-    reg = code if code in BOTH else "BB"
+    reg = code if code in REGULATOR_CODES else "BB"
     return [t for t in TOPICS if reg in t.regulators]
 
 

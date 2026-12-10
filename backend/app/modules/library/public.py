@@ -68,6 +68,8 @@ def dept_code(doc: Document, dept: Optional[str]) -> str:
     other = _OTHER_REGULATORS.get(str(getattr(doc, "institution_id", "")))
     if dept and not other:
         return "-".join(_ascii_words(dept)) or "bb"
+    if other == "NBR":
+        return "nbr"  # NBR numbers ("S.R.O No 213-...", "আদেশ নং-০২/২০২৬") say nothing an address can use
     words = _ascii_words((doc.reference_number or "").split(" ")[0].split("-")[0])
     if words:
         return words[0]

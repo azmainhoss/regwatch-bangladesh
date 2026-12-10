@@ -34,7 +34,10 @@ GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:ge
 
 def system_prompt(regulator: str = "BB") -> str:
     """Bangladesh Bank circulars get the banking categories; BSEC documents the capital-market ones."""
-    if regulator == "BSEC":
+    if regulator == "NBR":
+        who = ("You sort National Board of Revenue (NBR) SROs and general orders on income tax, VAT and customs "
+               "into subject categories for compliance and finance staff of banks and companies. ")
+    elif regulator == "BSEC":
         who = ("You sort Bangladesh Securities and Exchange Commission (BSEC) directives, orders, rules and "
                "notifications into subject categories for compliance staff of banks, listed companies and market intermediaries. ")
     else:
@@ -222,7 +225,7 @@ async def classify_pending(db: AsyncSession, limit: int = 200, pause_seconds: fl
     groups: Dict[str, List[Document]] = {}
     for d in docs:
         code = d.institution.code if d.institution else "BB"
-        groups.setdefault("BSEC" if code == "BSEC" else "BB", []).append(d)
+        groups.setdefault(code if code in ("BSEC", "NBR") else "BB", []).append(d)
     batches = [(reg, ds[i:i + BATCH_SIZE]) for reg, ds in groups.items() for i in range(0, len(ds), BATCH_SIZE)]
     try:
         for k, (reg, batch) in enumerate(batches):

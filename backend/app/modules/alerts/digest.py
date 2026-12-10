@@ -56,7 +56,7 @@ async def new_circulars(db: AsyncSession, start: datetime, end: datetime) -> Lis
         hit = idx["by_id"].get(str(d.id))
         url = f"{base}{hit[0]}" if hit else f"{base}/dashboard?doc={d.id}"
         title = templates.clip(re.sub(r"^[^:]{0,80}\bNo\.?\s*[0-9]+[^:]*:\s*", "", d.title or "").rstrip(".") or d.title, 200)
-        regulator = "BSEC" if codes.get(d.institution_id) == "BSEC" else "BB"
+        regulator = codes.get(d.institution_id) if codes.get(d.institution_id) in ("BSEC", "NBR") else "BB"
         kind = (str(d.document_type or "").replace("_", " ").capitalize() or "Document") if regulator != "BB" else "Circular"
         items.append(brand.DigestCircular(reference=d.reference_number or (f"{regulator} {kind}" if regulator != "BB" else "Circular"),
                                           title=title, date=templates.fmt_date(d.publication_date), url=url, point=point,

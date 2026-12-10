@@ -62,15 +62,19 @@ LISTABLE_TYPES = frozenset({"CONVENTIONAL_BANK", "ISLAMIC_BANK", "STATE_OWNED_BA
                             "MERCHANT_BANK", "STOCK_BROKER", "ASSET_MANAGER", "COMPANY"})
 
 # Regulators a reader can follow for alerts and the daily email.
-REGULATORS = ("BB", "BSEC")
+REGULATORS = ("BB", "BSEC", "NBR")
 
 
 def default_regulators(kind: Optional[str], listed: Optional[bool]) -> Tuple[str, ...]:
     """Until the reader chooses: Bangladesh Bank for everyone; BSEC too for capital-market types, listed
-    institutions and auditors (who follow everything)."""
+    institutions and auditors; NBR too for auditors and companies (importers / exporters). Others are offered
+    BSEC and NBR on the dashboard."""
+    out = ["BB"]
     if kind in CAPITAL_MARKET_TYPES or listed or kind == "AUDITOR":
-        return ("BB", "BSEC")
-    return ("BB",)
+        out.append("BSEC")
+    if kind in ("AUDITOR", "COMPANY"):
+        out.append("NBR")
+    return tuple(out)
 
 
 # Workspace (organisation) entity types, for members who have not picked a type themselves.

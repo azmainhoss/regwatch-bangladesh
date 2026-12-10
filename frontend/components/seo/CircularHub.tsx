@@ -8,6 +8,7 @@ import RegulatorTag from "@/components/RegulatorTag";
 const REGULATOR_BLURB: Record<string, { what: string; kinds: string; href: string }> = {
   BB: { what: "Banking regulation, foreign exchange, supervision, payments.", kinds: "circulars", href: "#by-department" },
   BSEC: { what: "Listed company governance, disclosure, merchant banks, brokers and mutual funds.", kinds: "directives & orders", href: "/circulars/bsec" },
+  NBR: { what: "Income tax and VAT: tax and VAT deducted at source, rates, exemptions, returns.", kinds: "SROs & orders", href: "/circulars/nbr" },
 };
 
 /** One card per regulator, each linking to its own documents (Bangladesh Bank: its departments below). */
@@ -15,7 +16,7 @@ export function RegulatorCards({ hubs }: { hubs: Hubs }) {
   const regs = hubs.regulators ?? [];
   if (regs.length < 2) return null;
   return (
-    <section aria-label="Regulators" className="mt-6 grid gap-3 sm:grid-cols-2">
+    <section aria-label="Regulators" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {regs.map((r) => {
         const b = REGULATOR_BLURB[r.code] || { what: "", kinds: "documents", href: `/circulars/${r.code.toLowerCase()}` };
         return (

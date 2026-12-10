@@ -153,6 +153,7 @@ USER_ANALYSIS_PROMPT_TEMPLATE = USER_ANALYSIS_PROMPT_TEMPLATE.replace("{entity_n
 REGULATORS = {
     "BB": {"name": "Bangladesh Bank", "kind": "circular"},
     "BSEC": {"name": "Bangladesh Securities and Exchange Commission", "kind": "directive or order"},
+    "NBR": {"name": "National Board of Revenue", "kind": "SRO or general order"},
 }
 
 
@@ -161,6 +162,8 @@ def user_prompt_template_for(regulator: str = "BB") -> str:
     if not regulator or regulator.upper() == "BB" or regulator.upper() not in REGULATORS:
         return USER_ANALYSIS_PROMPT_TEMPLATE
     name = REGULATORS[regulator.upper()]["name"]
+    if regulator.upper() == "NBR":
+        return _nbr_template(name)
     out = (
         USER_ANALYSIS_PROMPT_TEMPLATE
         .replace("publication pages from Bangladesh Bank.", f"publication pages from the {name} ({regulator.upper()}).")
@@ -311,3 +314,24 @@ ANALYSIS_RESPONSE_SCHEMA: Dict[str, Any] = {
     },
     "required": ["classification", "executive_summary", "provisions", "obligations", "relationships"],
 }
+
+
+def _nbr_template(name: str) -> str:
+    """NBR (tax) documents: an SRO or general order under the Income Tax Act 2023, the VAT and SD Act 2012 or the
+    Customs Act. Banks meet them mostly as deductors of tax and VAT at source."""
+    out = (
+        USER_ANALYSIS_PROMPT_TEMPLATE
+        .replace("publication pages from Bangladesh Bank.", f"publication pages from the {name} (NBR).")
+        .replace("to Bangladesh Bank;", "to the NBR or the tax office;")
+        .replace('("Bangladesh Bank has decided ...")', '("the Board hereby ...", "in exercise of the power conferred by section ...")')
+        .replace("what Bangladesh Bank itself will do", "what the Board itself will do")
+        .replace('"institution": "Bangladesh Bank"', f'"institution": "{name}"')
+        .replace('(e.g. BRPD Circular No. 14 dated 23 September 2012)', '(e.g. S.R.O. No. 213-Ain/Aykor-4/2026, or an Act or Rule and its section)')
+    )
+    return out + (
+        "\nThis document is issued by the National Board of Revenue, not by Bangladesh Bank. It is a statutory regulatory "
+        "order (SRO) or a general order on income tax, VAT or customs. Its addressees are usually taxpayers, persons who must "
+        "deduct or collect tax or VAT at source (banks among them), importers and exporters: name them as written. An SRO that "
+        "changes an Act, Rule or an earlier SRO AMENDS it: name that Act, Rule or SRO and its section in target_reference_hint. "
+        "Give rates, thresholds and the date it takes effect exactly as written.\n"
+    )

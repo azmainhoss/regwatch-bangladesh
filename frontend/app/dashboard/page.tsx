@@ -455,8 +455,10 @@ function CircularsPageInner() {
   // With every regulator in view, the menus are grouped: Bangladesh Bank's departments and banking categories
   // first, then BSEC's, so the smaller regulator's are not lost at the bottom of one long list.
   const grouped = reg === "ALL" && (counts?.regulators?.length ?? 0) > 1;
-  const deptRegulator = (code: string) =>
-    institutions.find((i) => i.departments.some((d) => d.code === code))?.code === "BSEC" ? "BSEC" : "Bangladesh Bank";
+  const deptRegulator = (code: string) => {
+    const owner = institutions.find((i) => i.departments.some((d) => d.code === code))?.code;
+    return owner === "BSEC" || owner === "NBR" ? owner : "Bangladesh Bank";
+  };
   const byGroup = <T extends { group?: string }>(list: T[], first: string) =>
     grouped ? [...list.filter((o) => o.group === first), ...list.filter((o) => o.group !== first)] : list.map((o) => ({ ...o, group: undefined }));
   // The three largest categories as pills (plus the selected one if it is not among them); the rest under "More".
@@ -556,11 +558,13 @@ function CircularsPageInner() {
   // What to call the documents in view: Bangladesh Bank issues circulars, BSEC directives and orders.
   const mixed = reg === "ALL" && regulators.length > 1;
   const noun = (n: number) =>
-    reg === "BSEC" ? (n === 1 ? "BSEC document" : "BSEC documents") : mixed ? (n === 1 ? "document" : "documents") : n === 1 ? "circular" : "circulars";
+    reg === "BSEC" || reg === "NBR" ? (n === 1 ? `${reg} document` : `${reg} documents`) : mixed ? (n === 1 ? "document" : "documents") : n === 1 ? "circular" : "circulars";
   const askPlaceholder =
     reg === "BSEC"
       ? "Search BSEC directives and orders, or ask a question (e.g. How much margin loan can one customer get?)"
-      : mixed
+      : reg === "NBR"
+        ? "Search NBR SROs and orders, or ask a question (e.g. What is the tax deducted at source on interest?)"
+        : mixed
         ? "Search circulars and directives, or ask a question (e.g. What is the SMA loan provision rate?)"
         : undefined;
 
@@ -623,7 +627,7 @@ function CircularsPageInner() {
       {/* Today / This week / This month / Read later */}
       <DashboardCards
         total={counts ? counts.library ?? null : null}
-        allLabel={reg === "BSEC" ? "All BSEC" : mixed ? "All documents" : "All circulars"}
+        allLabel={reg === "BSEC" || reg === "NBR" ? `All ${reg}` : mixed ? "All documents" : "All circulars"}
         allActive={!box && !search && dept === "ALL" && topic === "ALL"}
         onAll={() => {
           setBox(null);
@@ -688,7 +692,7 @@ function CircularsPageInner() {
               placeholder="Search categories"
               value={topic}
               onChange={setTopic}
-              options={[{ code: "ALL", label: "All categories" }, ...byGroup(topicOptions.map((t) => ({ code: t.code, label: topicNames[t.code] || t.label, count: t.count, group: t.code.startsWith("CM_") ? "Capital market (BSEC)" : "Banking" })), "Banking")]}
+              options={[{ code: "ALL", label: "All categories" }, ...byGroup(topicOptions.map((t) => ({ code: t.code, label: topicNames[t.code] || t.label, count: t.count, group: t.code.startsWith("CM_") ? "Capital market (BSEC)" : t.code.startsWith("TX_") ? "Tax (NBR)" : "Banking" })), "Banking")]}
             />
           )}
           {allDepts.length > 0 && <FilterMenu

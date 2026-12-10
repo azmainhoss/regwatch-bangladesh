@@ -16,9 +16,10 @@ from backend.app.modules.documents.service import document_ingestion_service
 from backend.app.modules.institutions.models import Institution, InstitutionDepartment
 from backend.app.modules.sources.connector.bangladesh_bank import BangladeshBankConnector
 from backend.app.modules.sources.connector.bsec import BsecConnector
+from backend.app.modules.sources.connector.nbr import NbrConnector
 from backend.app.modules.sources.connector.base import BaseSourceConnector, ListingOutcome
 from backend.app.modules.sources.models import Source, SourceDiscovery, SourceRun
-from backend.app.modules.sources.url_policy import BB_HOSTS, BSEC_HOSTS, DisallowedSourceURL, validate_source_url
+from backend.app.modules.sources.url_policy import BB_HOSTS, BSEC_HOSTS, NBR_HOSTS, DisallowedSourceURL, validate_source_url
 
 async def _announce_circular(db, doc) -> None:
     """Records a new-circular alert in this transaction. Never raises."""
@@ -109,6 +110,8 @@ class SourceMonitoringService:
         host = (urlsplit(source.base_url or "").hostname or "").lower()
         if kind == "bsec" or (kind is None and host in BSEC_HOSTS):
             return BsecConnector(base_url=source.base_url)
+        if kind == "nbr" or (kind is None and host in NBR_HOSTS):
+            return NbrConnector(base_url=source.base_url)
         return BangladeshBankConnector(base_url=source.base_url)
 
     @staticmethod

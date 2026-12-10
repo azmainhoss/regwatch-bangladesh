@@ -388,7 +388,7 @@ export default function SearchPage() {
           </div>
 
           <div aria-live="polite" className="text-[13.5px] text-ink-3">
-            {loading ? "Searching..." : searched && !error ? `${total} ${filters.regulator === "BSEC" ? (total === 1 ? "BSEC document" : "BSEC documents") : regulators.length > 1 && !filters.regulator ? (total === 1 ? "document" : "documents") : total === 1 ? "circular" : "circulars"} found` : " "}
+            {loading ? "Searching..." : searched && !error ? `${total} ${filters.regulator === "BSEC" || filters.regulator === "NBR" ? (total === 1 ? `${filters.regulator} document` : `${filters.regulator} documents`) : regulators.length > 1 && !filters.regulator ? (total === 1 ? "document" : "documents") : total === 1 ? "circular" : "circulars"} found` : " "}
           </div>
 
           {error && (

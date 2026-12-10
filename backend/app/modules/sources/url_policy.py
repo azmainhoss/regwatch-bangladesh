@@ -11,7 +11,8 @@ from urllib.parse import urlsplit, urlunsplit
 
 BB_HOSTS = frozenset({"bb.org.bd", "www.bb.org.bd"})
 BSEC_HOSTS = frozenset({"sec.gov.bd", "www.sec.gov.bd"})
-ALLOWED_SOURCE_HOSTS = BB_HOSTS | BSEC_HOSTS
+NBR_HOSTS = frozenset({"nbr.gov.bd", "www.nbr.gov.bd"})
+ALLOWED_SOURCE_HOSTS = BB_HOSTS | BSEC_HOSTS | NBR_HOSTS
 
 
 class DisallowedSourceURL(ValueError):

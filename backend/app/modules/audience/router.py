@@ -52,7 +52,7 @@ class ProfileIn(BaseModel):
 
 
 class RegulatorsIn(BaseModel):
-    regulators: List[str] = Field(..., max_length=5, description="Regulator codes to follow: BB, BSEC")
+    regulators: List[str] = Field(..., max_length=5, description="Regulator codes to follow: BB, BSEC, NBR")
 
 
 class MarkIn(BaseModel):

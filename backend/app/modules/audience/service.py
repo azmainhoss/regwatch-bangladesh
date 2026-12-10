@@ -363,6 +363,12 @@ class Scorer:
         tags = f.tags() - self.profile.muted
         score = sum(self.weights.get(t, 0) for t in tags)
         matches = bool(self.audiences) and (ALL in self.audiences or bool(f.entities & self.audiences))
+        # NBR: every institution deducts tax and VAT at source on what it pays, so those rules apply to any reader
+        # whose institution type is known (owner, 10 Dec 2026).
+        at_source = [t for t in ("TX_SOURCE", "TX_VAT_SOURCE") if t in f.topics]
+        if at_source and self.profile.kind and not matches and score > -3:
+            what = "Tax" if at_source[0] == "TX_SOURCE" else "VAT"
+            return Verdict(True, f"{what} deducted at source: your institution deducts it on payments it makes.")
         if matches:
             # Only repeated "Not for me" on the same kind of circular drops a profile match.
             if score <= -3 and any(self.weights.get(t, 0) <= -2 for t in tags):

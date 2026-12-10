@@ -103,14 +103,15 @@ def daily_digest(base: str, day_label: str, circulars: List[DigestCircular], uns
     """Sent every day (owner, 2026-11-25): how many circulars came that day, with each one listed. On a day with
     none, a short "no new circulars" note. No AI verified / AI draft marks in email (owner)."""
     n = len(circulars)
-    bsec = sum(1 for c in circulars if c.regulator == "BSEC")
-    if n and bsec:
+    names = {"BB": "Bangladesh Bank", "BSEC": "BSEC", "NBR": "NBR"}
+    counts = {r: sum(1 for c in circulars if (c.regulator or "BB") == r) for r in names}
+    if n and n != counts["BB"]:
         # Not only Bangladesh Bank: "3 new documents today: 1 Bangladesh Bank, 2 BSEC" (regulators mockup).
-        bb = n - bsec
-        parts = ([f"{bb} Bangladesh Bank"] if bb else []) + [f"{bsec} BSEC"]
-        subject = f"{n} new document{'s' if n != 1 else ''} today: {', '.join(parts)}"
+        present = [r for r in names if counts[r]]
+        subject = f"{n} new document{'s' if n != 1 else ''} today: " + ", ".join(f"{counts[r]} {names[r]}" for r in present)
         preheader = "; ".join(c.title for c in circulars[:2])[:140]
-        heading = f"{n} new document{'s' if n != 1 else ''} from {' and '.join(['Bangladesh Bank'] * bool(bb) + ['BSEC'])}"
+        who = [names[r] for r in present]
+        heading = f"{n} new document{'s' if n != 1 else ''} from " + (", ".join(who[:-1]) + " and " + who[-1] if len(who) > 1 else who[0])
         lead = ""
     elif n:
         first = circulars[0].reference
