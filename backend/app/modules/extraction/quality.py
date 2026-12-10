@@ -19,6 +19,7 @@ class PageQualityMetric(BaseModel):
     extraction_method: str
     status: str
     quality_score: float
+    misread_scan: bool = False
     issues: List[str] = Field(default_factory=list)
 
 
@@ -43,9 +44,37 @@ class DocumentCompletenessReport(BaseModel):
 
 def text_layer_looks_damaged(metric: PageQualityMetric) -> bool:
     """True when a text-layer page holds broken characters or runs of odd symbols (legacy fonts,
-    broken encodings), as opposed to a page that is merely short. Such a page is read from its image."""
+    broken encodings), or is a scan whose built-in OCR read Bangla as English letters, as opposed to a
+    page that is merely short. Such a page is read from its image."""
     return (metric.replacement_char_count > 0 or metric.garbled_char_count > 5
-            or metric.printable_ratio < 0.98)
+            or metric.printable_ratio < 0.98 or metric.misread_scan)
+
+
+# A scanned Bangla page often carries an invisible OCR layer made by an English-only scanner, which turns the
+# Bangla into Latin junk ("roHqlE-fr <l.(Etrfft T{<Frd"). Those tokens rarely look like words and are full of
+# odd symbols or case flips inside a word. On the library (10 Dec 2026) real English pages, tables and annexes
+# included, stay at or below 2% odd tokens; misread scans start at 11%. Both tests must agree.
+_XML_TAG = re.compile(r"</?[A-Za-z][\w:.-]*/?>")
+_WORD_SHAPE = re.compile(r"^[(\[\"'\u201c\u2018]*([A-Za-z][a-z]+|[A-Z]{2,}|[A-Z]|[0-9][0-9.,/%:\-]*|[a-z]+)"
+                         r"[)\]\"'\u201d\u2019.,;:!?%]*$")
+_ODD_IN_WORD = set("{}<>~\\$\u20ac\u00a5\u00ae\u00a9|^`")
+_CASE_FLIP = re.compile(r"[a-z][A-Z]")
+MISREAD_MIN_TOKENS = 40
+MISREAD_MAX_WORD_SHAPE = 0.6
+MISREAD_MIN_ODD = 0.08
+
+
+def looks_like_misread_scan(text: str) -> bool:
+    """True when the Latin part of a page's text is mostly junk from an English OCR of a Bangla scan."""
+    tokens = [t for t in _XML_TAG.sub(" ", text or "").split()
+              if any(c.isalnum() for c in t)
+              and not any("\u0980" <= c <= "\u09ff" for c in t)
+              and not t.lower().startswith(("http", "www"))]
+    if len(tokens) < MISREAD_MIN_TOKENS:
+        return False
+    shape = sum(1 for t in tokens if _WORD_SHAPE.match(t)) / len(tokens)
+    odd = sum(1 for t in tokens if any(c in _ODD_IN_WORD for c in t) or _CASE_FLIP.search(t)) / len(tokens)
+    return shape < MISREAD_MAX_WORD_SHAPE and odd >= MISREAD_MIN_ODD
 
 
 class ExtractionQualityAssessor:
@@ -150,6 +179,11 @@ class ExtractionQualityAssessor:
         if quality_score < 0.65 and status not in ("LOW_CONFIDENCE", "EMPTY") and extraction_method not in VISION_METHODS:
             status = "NEEDS_HUMAN_REVIEW"
 
+        misread_scan = extraction_method not in VISION_METHODS and looks_like_misread_scan(text)
+        if misread_scan:
+            issues.append("Text layer looks like an English OCR of a Bangla scan")
+            status = "NEEDS_HUMAN_REVIEW"
+
         return PageQualityMetric(
             page_number=page_number,
             char_count=char_count,
@@ -162,6 +196,7 @@ class ExtractionQualityAssessor:
             extraction_method=extraction_method,
             status=status,
             quality_score=quality_score,
+            misread_scan=misread_scan,
             issues=issues
         )
 
