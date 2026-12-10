@@ -5,6 +5,23 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 10 December 2026: 14 older BSEC documents analysed (2025 backfill)
+
+- The BSEC source brought in older 2025 documents today. 14 short ones were analysed by hand (Phase 1) and loaded
+  through the upload checks: withdrawal of two enquiry orders, repeal of the CCA interest directive, the Shari'ah
+  Advisory Council orders (repeal, cancelled and new nomination committee, new council), two 5-year prohibitory
+  orders on former issue-manager CEOs, female independent director deadline moved to 31 December 2025, the CCA
+  interest rule change (25% to the IPF half-yearly, report within 10 days), cash dividend in a separate account,
+  conditions on extended negative-equity provisioning, the BO account fee (Tk. 150) and the investment-education
+  rules change.
+- First uploads held 15 points; all were reworded or dropped and re-uploaded with none held. Points show once the
+  second reading of their scanned pages reaches them (the queue was about 4,800 checks behind at the time).
+- Gaps found: "abstain from appointing" is not a prohibition word, so the two prohibitory orders carry the ban in
+  their summary, not as requirements. Links to rule books outside the library (Depository Regulations 2003,
+  Investment Education Rules 2016) were left out.
+- Not done yet: the three long BSEC rule books (Margin Rules 2025, 20 pages; Mutual Fund Rules 2025, 84 pages;
+  Public Offer of Equity Securities Rules, 84 pages).
+
 ## 10 December 2026: 34 NBR documents analysed
 
 - 34 of the 40 imported NBR documents (income tax and VAT SROs and General Orders, June 2026 budget set plus
