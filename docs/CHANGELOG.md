@@ -21,6 +21,11 @@ is in the commits (`git log`) and the linked documents.
   letter garbage in about 55 Bangladesh Bank documents, 13 of them already analysed. Not fixed yet: a simple
   word-shape threshold also catches English rating tables and annexes, so the detector needs a second signal
   before it goes into `extraction/quality.py`.
+- Detector added (`page_router.looks_like_scrambled_text`, reason `scrambled_text_layer`): a page is scrambled when
+  under 5% of its words are common English words and it has odd symbols among the letters ({ < $ € and the like,
+  1% or more) or many vowel-less words (20% or more). Name lists and XML samples in annexes have no odd symbols and
+  are left alone. New imports send such pages to page-image reading. On the live library it flags 151 pages in 58
+  documents (13 analysed); those older pages have not been sent back yet.
 
 ## 10 December 2026: 14 older BSEC documents analysed (2025 backfill)
 
