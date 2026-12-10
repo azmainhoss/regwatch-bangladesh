@@ -372,7 +372,7 @@ export function AccountInstitution() {
 const REGULATOR_ROWS: Array<{ code: string; name: string; what: string }> = [
   { code: "BB", name: "Bangladesh Bank", what: "All departments' circulars" },
   { code: "BSEC", name: "BSEC", what: "Directives and orders for listed companies and market intermediaries" },
-  { code: "NBR", name: "NBR", what: "Income tax and VAT SROs and orders, such as tax and VAT deducted at source" },
+  { code: "NBR", name: "NBR", what: "Income tax, VAT and customs SROs and orders, such as tax and VAT deducted at source" },
 ];
 
 /** "Which regulators do you follow?": the bell alert and the daily email cover these. Saves on each tap. */
@@ -424,7 +424,7 @@ const OFFERS: Array<{ code: string; key: string; title: string; text: string }> 
     code: "NBR",
     key: "amar_nbr_offer_dismissed",
     title: "NBR tax and VAT orders are here too",
-    text: "Income tax and VAT SROs, such as tax and VAT deducted at source. Get the bell alert and daily email for them too? You can change this in Alerts settings.",
+    text: "Income tax, VAT and customs SROs, such as tax and VAT deducted at source. Get the bell alert and daily email for them too? You can change this in Alerts settings.",
   },
 ];
 
