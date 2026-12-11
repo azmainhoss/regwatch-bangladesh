@@ -1,3 +1,14 @@
+# START HERE (11 Dec 2026): speed, excise titles, guides
+
+- **Speed:** `app/template.tsx` no longer fades the first page in after JavaScript (it was hiding all content and made
+  mobile LCP 5-6 s). PageSpeed mobile now: home 99, circular page 97. Logos and brand files cached 30 days
+  (`next.config.js`). Left: circular page layout shift 0.109 from the free-reads meter appearing after load.
+- **Search title overrides:** `services/seoOverrides.ts` (by page path). Used for the two excise duty pages.
+- **Guides:** `/guides` (list in `app/guides/guides.ts`) and guide 1 on loan rescheduling. Add the For banks link to
+  each guide when that page exists.
+- **Baseline numbers:** `docs/seo/BASELINE-2026-12-11.md` (Bing and PostHog still to read; need sign-in).
+- Cloudflare gave about 1 in 6 requests a 52x or timeout on 11 Dec while the server itself answered every time.
+
 # START HERE (7 Dec 2026): register wall
 
 - Visitors get **2 free circulars**, then a Register wall that cannot be closed into reading. Ask, mind map, full
