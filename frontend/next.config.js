@@ -10,6 +10,14 @@ const nextConfig = {
       { source: "/ingest/:path*", destination: "https://us.i.posthog.com/:path*" },
     ];
   },
+  // Logos and brand files change rarely: let browsers keep them for 30 days (PageSpeed flagged the 4 h default).
+  async headers() {
+    const cache = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }];
+    return [
+      { source: "/brand/:path*", headers: cache },
+      { source: "/logos/:path*", headers: cache },
+    ];
+  },
   skipTrailingSlashRedirect: true,
 };
 

@@ -29,7 +29,8 @@ const serif = Newsreader({
   subsets: ["latin"],
   weight: ["500", "600"],
   variable: "--font-serif",
-  display: "swap",
+  // "optional": the headline never re-paints late when the font arrives, so it no longer delays LCP on slow phones.
+  display: "optional",
 });
 
 const mono = JetBrains_Mono({
@@ -37,6 +38,7 @@ const mono = JetBrains_Mono({
   weight: ["400", "500"],
   variable: "--font-mono",
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
