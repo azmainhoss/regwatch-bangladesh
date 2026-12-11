@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL, serverApi } from "@/services/serverApi";
 import { getHubs } from "@/services/publicApi";
+import { GUIDES } from "./guides/guides";
 
 // Built on request (not at build time, when the backend may be restarting); the circular list is cached an hour.
 export const dynamic = "force-dynamic";
@@ -10,6 +11,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/circulars`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/guides`, changeFrequency: "weekly", priority: 0.7 },
+    ...GUIDES.map((g) => ({ url: `${SITE_URL}/guides/${g.slug}`, lastModified: g.updated, changeFrequency: "monthly" as const, priority: 0.8 })),
   ];
   try {
     const hubs = await getHubs();

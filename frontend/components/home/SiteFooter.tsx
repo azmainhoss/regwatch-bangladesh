@@ -30,6 +30,7 @@ export default function SiteFooter({ links }: { links: [string, string][] }) {
             <nav className="grid gap-2 text-[14.5px]">
               <Link href="/dashboard">Dashboard</Link>
               <Link href="/search">Search &amp; Ask</Link>
+              <Link href="/guides">Guides</Link>
             </nav>
           </div>
         </div>
