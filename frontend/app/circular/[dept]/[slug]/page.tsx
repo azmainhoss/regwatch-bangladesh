@@ -9,6 +9,7 @@ import { AppliesBar } from "@/components/ForYou";
 import YearLinks from "@/components/YearLinks";
 import { Breadcrumbs, CircularRows } from "@/components/seo/CircularHub";
 import MeteredBody from "@/components/seo/MeteredBody";
+import { SEO_OVERRIDES } from "@/services/seoOverrides";
 
 /**
  * A circular's public page: rendered on the server so search engines and shared links see the real content
@@ -81,8 +82,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const c = await load(params.dept, params.slug);
   if (!c) return { title: "Circular not found | Amar Circular", robots: { index: false } };
   const ref = refLabel(c.reference_number, c.publication_date);
-  const title = `${ref ? `${ref}: ` : ""}${c.title} | Amar Circular`;
-  const desc = description(c);
+  const override = SEO_OVERRIDES[c.path];
+  const title = override?.title ?? `${ref ? `${ref}: ` : ""}${c.title} | Amar Circular`;
+  const desc = override?.description ?? description(c);
   const url = `${SITE_URL}${c.path}`;
   return {
     title,
