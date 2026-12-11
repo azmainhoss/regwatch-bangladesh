@@ -5,6 +5,24 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 11 December 2026: home page review and a source ticker in the top bar
+
+- **Newest circulars on the home page.** A section under the hero lists the 8 newest from Bangladesh Bank, BSEC and
+  NBR, each linking to its page, with a Ready badge when analysed. It is read on the server
+  (`/public/lists/latest/all`), so search engines see the links; `app/page.tsx` is now a server component around
+  `components/home/HomeClient.tsx`.
+- **No more "Today 0".** On a day with nothing new, the Today card shows "Latest", the newest circular's date and
+  who issued it, and opens that circular.
+- **A real ending.** After the feature sections comes a "Free for everyone" close: Register free (or, signed in, the
+  dashboard and Search & Ask). The footer's Plans link went: plans are gone and it only led back to the home page.
+- **Copy for all three regulators.** "What banks must do" is now "What you must do"; How it works says Bangladesh
+  Bank, BSEC and NBR are checked every hour; the hero shows the three regulators as equal links with their counts.
+- **Source ticker (owner, 11 Dec).** A slow strip under the top bar on every page except admin: the 5 newest of
+  each regulator, taken in turn, each with its logo (`public/logos/bb.png`, `bsec.png`, `nbr.png`, the NBR one cut to
+  its seal). Pointing at it or pressing it slows it to 40% so a title can be read; a click opens that circular. It
+  sets `--ticker-h` (34px) on the page, and the sticky panels on the dashboard, compare and circular pages sit below
+  it. With reduced motion turned on, it does not move.
+
 ## 11 December 2026: two NBR income-tax instructions of 10 December analysed
 
 - Both showed "Analysing" only because Phase 1 (the first reading) is still done by hand; nothing was broken.
