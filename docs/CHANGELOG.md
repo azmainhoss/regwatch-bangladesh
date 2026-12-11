@@ -5,6 +5,17 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 11 December 2026: two NBR income-tax instructions of 10 December analysed
+
+- Both showed "Analysing" only because Phase 1 (the first reading) is still done by hand; nothing was broken.
+- 3f79339b (No. 284, 10 Dec 2026): government cash subsidy or incentive received through the taxpayer's business is
+  business income; otherwise income from other sources (Income Tax Act 2023 s.66(b), s.342). 7 points.
+- 5a4a5f42 (No. 186): no withholding tax when export-oriented industries pay laboratories in DTAA countries for
+  sample testing and certification. 6 points. The letterhead prints 10 December 2023 / 25 Agrahayan 1430 while NBR
+  listed it on 10 Dec 2026; publication date kept as listed. The exemption point was dropped (the check needs an
+  exception word in the quote; the same fact is in the key change).
+- Both wait for the second reading before they show Ready.
+
 ## 11 December 2026: second reading unstuck (crop-miss bug, Flash-Lite fallback, waiting log)
 
 - Bug: when a line's crop held other lines (CROP_MISS) the job reads the whole page instead; if that page call was
