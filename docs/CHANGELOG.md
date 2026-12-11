@@ -11,10 +11,11 @@ is in the commits (`git log`) and the linked documents.
 - 3f79339b (No. 284, 10 Dec 2026): government cash subsidy or incentive received through the taxpayer's business is
   business income; otherwise income from other sources (Income Tax Act 2023 s.66(b), s.342). 7 points.
 - 5a4a5f42 (No. 186): no withholding tax when export-oriented industries pay laboratories in DTAA countries for
-  sample testing and certification. 6 points. The letterhead prints 10 December 2023 / 25 Agrahayan 1430 while NBR
-  listed it on 10 Dec 2026; publication date kept as listed. The exemption point was dropped (the check needs an
-  exception word in the quote; the same fact is in the key change).
-- Both wait for the second reading before they show Ready.
+  sample testing and certification. 6 points. Our text layer read the date as 10 December 2023 / 1430, but the second
+  reading shows 10 December 2026 / 1433, so the listed date is right. The exemption point was dropped (the check
+  needs an exception word in the quote; the same fact is in the key change).
+- After the second reading, points citing the letterhead (reference number read three ways) and the "laboratories"
+  lines were unclear; they now cite clean lines and the reference numbers are left blank. Both Ready, all points pass.
 
 ## 11 December 2026: second reading unstuck (crop-miss bug, Flash-Lite fallback, waiting log)
 
