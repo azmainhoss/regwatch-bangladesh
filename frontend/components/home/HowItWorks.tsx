@@ -9,14 +9,14 @@ const STEPS = [
   {
     n: "01. Caught",
     h: "The day it's issued.",
-    p: "We check Bangladesh Bank's website every hour. A new circular is on your dashboard, and in your evening email, the same day.",
+    p: "We check Bangladesh Bank, BSEC and NBR every hour. Anything new is on your dashboard, and in your evening email, the same day.",
     title: "Caught the day it's issued",
     tags: ["Hourly checks", "Same day", "Evening email"],
   },
   {
     n: "02. Explained",
     h: "What changed, in plain English.",
-    p: "A short summary, what has changed and what banks must do. Bangla circulars are explained in English, with the Bangla original one tap away.",
+    p: "A short summary, what has changed and what you must do. Bangla circulars are explained in English, with the Bangla original one tap away.",
     title: "Explained in plain English",
     tags: ["Summary", "What changed", "Requirements", "Bangla original"],
   },
@@ -71,7 +71,7 @@ export default function HowItWorks() {
   return (
     <section ref={box} aria-labelledby="hx-how-h" className="flex flex-col gap-10">
       <h2 id="hx-how-h" className="hx-h2 text-center">
-        From Bangladesh Bank&apos;s PDF
+        From the regulator&apos;s PDF
         <br />
         to your team&apos;s evidence.
       </h2>
@@ -128,7 +128,7 @@ function Scene({ i }: { i: number }) {
         <p className="mt-1 text-[13.5px] leading-snug text-ink-2">Authorised dealers must set up a price-monitoring cell and subscribe to a price-verification platform.</p>
         <div className="hx-eyebrow mt-3">What has changed</div>
         <p className="mt-1 text-[13.5px] leading-snug text-ink-2">New requirement, in force from 1 January 2027.</p>
-        <div className="hx-eyebrow mt-3">What banks must do</div>
+        <div className="hx-eyebrow mt-3">What you must do</div>
         <div className="mt-1.5 space-y-1.5"><div className="hx-line" /><div className="hx-line w-4/5" /></div>
         <div className="mt-3 inline-block rounded-md border border-line px-2 py-1 font-bangla text-[12px] text-ink-2">বাংলা মূল কপি</div>
       </div>

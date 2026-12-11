@@ -274,3 +274,6 @@ html.dark {
 /* Phone bottom tab bar: same glass and green as the header, stroke on top (owner, 2026-11-28). */
 .hx-glass-bottom { box-shadow: 0 -1px 0 rgb(34 94 72 / .12); }
 .dark .hx-glass-bottom { box-shadow: 0 -1px 0 rgb(104 194 155 / .1); }
+
+/* Newest-circulars strip under the top bar: fades at both edges. */
+.hx-ticker { mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }

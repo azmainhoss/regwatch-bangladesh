@@ -10,7 +10,7 @@ export default function FeatureSplits() {
           </div>
           <div className="hx-mono mt-4 text-[13px] font-semibold text-accent">FEPD-2 Circular Letter No. 03</div>
           <div className="mt-1 text-[18px] font-bold leading-snug text-ink">Price-verification platform and a central price-monitoring cell</div>
-          <div className="hx-eyebrow mt-4" style={{ color: "rgb(var(--ink-3))" }}>What banks must do</div>
+          <div className="hx-eyebrow mt-4" style={{ color: "rgb(var(--ink-3))" }}>What you must do</div>
           <p className="mt-1.5 text-[15px] leading-relaxed text-ink-2">
             Set up a dedicated cell to verify trade prices, and subscribe to an international price-verification platform.{" "}
             <span className="font-semibold text-accent">Page 1</span>
@@ -31,7 +31,7 @@ export default function FeatureSplits() {
             <rect x="10" y="100" width="140" height="50" rx="10" fill="#225E48" />
             <text x="80" y="122" textAnchor="middle" fill="#fff" fontSize="13" fontWeight="700">FEPD-2 CL 03</text>
             <text x="80" y="139" textAnchor="middle" fill="#cfe7dc" fontSize="11">Price verification</text>
-            {[["What changed", 45, "#2563eb"], ["What banks must do", 105, "#225E48"], ["Who it applies to", 165, "#b7791f"], ["Dates", 220, "#7c3aed"]].map(([t, y, c]) => (
+            {[["What changed", 45, "#2563eb"], ["What you must do", 105, "#225E48"], ["Who it applies to", 165, "#b7791f"], ["Dates", 220, "#7c3aed"]].map(([t, y, c]) => (
               <g key={t as string}>
                 <rect x="250" y={(y as number) - 17} width="180" height="34" rx="17" fill="rgb(var(--surface))" stroke={c as string} strokeWidth="1.5" />
                 <text x="340" y={(y as number) + 5} textAnchor="middle" fill={c as string} fontSize="13" fontWeight="600">{t as string}</text>

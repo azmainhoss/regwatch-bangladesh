@@ -1,5 +1,6 @@
 "use client";
 
+import SourceTicker from "./SourceTicker";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -172,6 +173,7 @@ export default function AppHeader() {
 
           </div>
         </div>
+        <SourceTicker />
       </header>
 
       {/* Phones: the main sections as a bar at the bottom, in thumb reach. */}

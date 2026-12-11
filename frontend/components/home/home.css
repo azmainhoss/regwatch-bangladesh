@@ -105,9 +105,9 @@
 .hx-word { display: block; width: 100%; }
 
 /* ---------- full-screen sections (owner, 2026-11-28) ---------- */
-.hx-screen { min-height: calc(100svh - 78px); display: flex; flex-direction: column; justify-content: center; padding: 110px 0; }
+.hx-screen { min-height: calc(100svh - 78px - var(--ticker-h, 0px)); display: flex; flex-direction: column; justify-content: center; padding: 110px 0; }
 .hx-screen.hx-split { display: grid; }
-.hx-hero { min-height: calc(100svh - 78px); padding: 64px 0 96px; }
+.hx-hero { min-height: calc(100svh - 78px - var(--ticker-h, 0px)); padding: 64px 0 96px; }
 .hx-cardslot > * { min-height: 360px; display: flex; flex-direction: column; justify-content: center; }
 @media (max-width: 900px) {
   .hx-screen { min-height: auto; padding: 72px 0; }
@@ -117,7 +117,8 @@
 
 /* ---------- snap scrolling, home page on computers only (owner, 2026-11-28) ---------- */
 @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
-  html.hx-snap { scroll-snap-type: y mandatory; scroll-padding-top: 78px; }
+  html.hx-snap { scroll-snap-type: y mandatory; scroll-padding-top: calc(78px + var(--ticker-h, 0px)); }
   html.hx-snap .hx-screen { scroll-snap-align: start; }
   html.hx-snap footer { scroll-snap-align: end; }
 }
+

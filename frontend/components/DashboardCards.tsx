@@ -40,6 +40,7 @@ export default function DashboardCards({
   onAll,
   noLater = false,
   allLabel = "All circulars",
+  emptyToday = null,
 }: {
   count: (b: Box) => number | null;
   active?: Box | null;
@@ -55,6 +56,8 @@ export default function DashboardCards({
   noLater?: boolean;
   /** "All documents" once other regulators are in view. */
   allLabel?: string;
+  /** Home page: shown in place of "Today 0", so a quiet day doesn't look like an idle site. */
+  emptyToday?: { label: string; value: string; hint: string; onClick: () => void } | null;
 }) {
   const withAll = total !== undefined;
   // "All circulars" sits 4th, before Read later (owner, 2026-11-26).
@@ -86,6 +89,20 @@ export default function DashboardCards({
     <div className={`grid grid-cols-2 gap-3 ${withAll && noLater ? "md:grid-cols-4 md:gap-4" : withAll ? (compact ? "sm:grid-cols-5" : "md:grid-cols-5 md:gap-4") : compact ? "sm:grid-cols-4" : "md:grid-cols-4 md:gap-4"}`}>
       {CARDS.map(({ id, label, hint }) => {
         const n = count(id);
+        const quiet = id === "today" && n === 0 && emptyToday && active !== "today" ? emptyToday : null;
+        if (quiet)
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={quiet.onClick}
+              className={`rounded-[14px] border-2 px-4 py-4 text-left transition-colors ${compact ? "" : "sm:px-5 sm:py-5"} ${TINTS.today}`}
+            >
+              <span className="text-[15px] font-bold">{quiet.label}</span>
+              <span className={`mt-2 block ${compact ? "text-[30px]" : "text-[34px]"} font-bold leading-none tracking-tight`}>{quiet.value}</span>
+              <span className="mt-2.5 block truncate text-[14px] text-ink-2">{quiet.hint}</span>
+            </button>
+          );
         const locked = id === "later" && !signedIn;
         const fresh = id === "today" && !!n && n > 0;
         const on = active === id;

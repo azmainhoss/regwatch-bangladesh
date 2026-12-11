@@ -155,7 +155,7 @@ function Card({ d, prof, today }: { d: C; prof: Profile; today: string }) {
       <h3 className="mb-3 mt-1 text-[19px] font-bold leading-snug text-ink">{d.title}</h3>
       <div className="hx-eyebrow mt-3" style={{ color: "rgb(var(--ink-3))" }}>Who it applies to</div>
       <p className="mt-1.5 text-[15px] leading-relaxed text-ink-2">{who}</p>
-      <div className="hx-eyebrow mt-3" style={{ color: "rgb(var(--ink-3))" }}>What banks must do</div>
+      <div className="hx-eyebrow mt-3" style={{ color: "rgb(var(--ink-3))" }}>What you must do</div>
       <p className="mt-1.5 text-[15px] leading-relaxed text-ink-2">
         {d.mand ? `${d.mand} requirement${d.mand > 1 ? "s" : ""}, each linked to its page in the original.` : "Information only: no new requirement."}
       </p>
