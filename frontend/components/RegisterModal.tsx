@@ -312,6 +312,8 @@ export default function RegisterGate({ signedIn }: { signedIn: boolean }) {
     setOpen(false);
   };
   const close = wall ? undefined : () => setOpen(false);
+  // Mid sign-up the account exists, so X and the backdrop both finish (skip the details); on the wall neither closes.
+  const dismiss = inSteps ? done : close;
   const fromGate = source !== "header";
   const props = { source, ...(reason ? { feature: reason } : {}) };
 
@@ -351,7 +353,7 @@ export default function RegisterGate({ signedIn }: { signedIn: boolean }) {
           : "Every Bangladesh Bank circular, with summaries, search and alerts. It takes 20 seconds.";
 
   return (
-    <Modal open={open || wall} onClose={close ?? (() => undefined)} labelledBy="register-title" width="max-w-md">
+    <Modal open={open || wall} onClose={dismiss ?? (() => undefined)} locked={!dismiss} labelledBy="register-title" width="max-w-md">
       {view === "signin" ? (
         <>
           <ModalHeader id="register-title" title="Sign in" subtitle="Use the email and password you registered with." onClose={close} />
@@ -369,7 +371,7 @@ export default function RegisterGate({ signedIn }: { signedIn: boolean }) {
         </>
       ) : (
         <>
-          <ModalHeader id="register-title" title={title} subtitle={subtitle} onClose={inSteps ? done : close} />
+          <ModalHeader id="register-title" title={title} subtitle={subtitle} onClose={dismiss} />
           <div className="px-5 py-5">
             {freeStatus}
             <RegisterSteps

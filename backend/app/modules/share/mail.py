@@ -13,6 +13,7 @@ from email.utils import formataddr, formatdate, make_msgid
 from typing import Any, Dict, List, Optional
 
 from backend.app.core.config import settings
+from backend.app.modules.alerts import utm
 
 
 def _fmt(d: Optional[str]) -> str:
@@ -135,6 +136,7 @@ def build_share_email(
     )
     parts.append("<p style=\"color:#5b6661;font-size:13px\">Every point above comes from the circular itself. The original PDF is attached.</p></div>")
     html_body = "".join(parts)
+    text, html_body = utm.tag_email(text, html_body, "assignment" if is_assignment else "share")
 
     sender = (settings.SMTP_FROM or "").replace("\r", "").replace("\n", "")
     msg = EmailMessage()

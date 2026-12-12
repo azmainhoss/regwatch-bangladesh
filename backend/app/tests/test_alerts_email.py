@@ -174,9 +174,10 @@ async def test_instant_email_is_built_and_sent(client, smtp):
     assert msg["To"] == analyst.email and msg["Auto-Submitted"] == "auto-generated"
     plain = msg.get_body(("plain",)).get_content()
     html_part = msg.get_body(("html",)).get_content()
-    link = f"http://app.test/workspace/{ws.org_id}/items/{iid}#task-{tid}"
-    footer = "Change them here: http://app.test/alerts/settings"
-    assert link in plain and link in html_part and footer in plain
+    utm = "utm_source=email&utm_medium=email&utm_campaign=alert"
+    link = f"http://app.test/workspace/{ws.org_id}/items/{iid}?{utm}#task-{tid}"
+    footer = f"Change them here: http://app.test/alerts/settings?{utm}"
+    assert link in plain and link.replace("&", "&amp;") in html_part and footer in plain
     assert "Open in Amar Circular" in html_part
     row = await get_row(rows[0].id)
     assert row.status == "SENT" and row.sent_at is not None and row.attempts == 1

@@ -373,7 +373,7 @@ async def test_email(admin: User = Depends(get_current_superuser), db: AsyncSess
     await db.commit()
     started = _now()
     result = await asyncio.to_thread(
-        mailer.send_now, mailer.build_message(row.to_address, row.subject, row.text_body, row.html_body)
+        mailer.send_now, mailer.build_message(row.to_address, row.subject, row.text_body, row.html_body, campaign="test")
     )
     if not result.ok and result.outcome == "RETRY":
         result.outcome = "FAILED"  # a test is never retried in the background

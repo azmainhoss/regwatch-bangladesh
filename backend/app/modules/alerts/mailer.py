@@ -61,9 +61,13 @@ def _clean_header(value: str) -> str:
 
 
 def build_message(to: str, subject: str, text: str, html: str, sender_pair: Optional[tuple] = None,
-                  unsubscribe_post_url: Optional[str] = None) -> EmailMessage:
+                  unsubscribe_post_url: Optional[str] = None, campaign: Optional[str] = None) -> EmailMessage:
     """sender_pair: (name, address) for this email; default SMTP_FROM_NAME / SMTP_FROM.
-    unsubscribe_post_url: one-click unsubscribe (RFC 8058) for digests and alerts."""
+    unsubscribe_post_url: one-click unsubscribe (RFC 8058) for digests and alerts.
+    campaign: the email type; every link to the site gets UTM tags for it (utm.py)."""
+    from backend.app.modules.alerts import utm
+
+    text, html = utm.tag_email(text, html, campaign or "email")
     name, sender = sender_pair if sender_pair else (settings.SMTP_FROM_NAME, settings.SMTP_FROM or "")
     sender = _clean_header(sender)
     domain = sender.split("@", 1)[1] if "@" in sender else None

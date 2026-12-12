@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
 
 export const EASE_OUT = [0.16, 1, 0.3, 1] as const;
@@ -55,14 +55,28 @@ export function Modal({
   labelledBy,
   children,
   width = "max-w-lg",
+  locked = false,
 }: {
   open: boolean;
   onClose: () => void;
   labelledBy: string;
   children: React.ReactNode;
   width?: string;
+  /** The dialog must be answered (e.g. the free-limit wall): a backdrop click gives it a short shake instead of closing. */
+  locked?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const [nudge, setNudge] = useState(0);
+  const onBackdrop = () => {
+    if (!locked) return onClose();
+    setNudge((n) => n + 1);
+    panelRef.current?.querySelector<HTMLElement>("input, select, textarea, button")?.focus();
+  };
+  useEffect(() => {
+    if (!nudge) return;
+    const t = window.setTimeout(() => setNudge(0), 400);
+    return () => window.clearTimeout(t);
+  }, [nudge]);
 
   useEffect(() => {
     if (!open) return;
@@ -85,33 +99,31 @@ export function Modal({
     };
   }, [open, onClose]);
 
+  // Closing removes the dialog at once, with no exit animation. Two Android readers were left with a frozen dialog
+  // that ignored every tap after sign-up (PostHog, 28 Nov and 8 Dec 2026): its exit animation never finished.
+  if (!open) return null;
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="fixed inset-0 z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-        >
-          <div className="absolute inset-0 bg-[rgb(var(--shadow)/0.45)]" onClick={onClose} aria-hidden />
-          <motion.div
-            ref={panelRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={labelledBy}
-            initial={{ opacity: 0, y: 16, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.99 }}
-            transition={{ duration: 0.24, ease: EASE_OUT }}
-            className={`relative w-full ${width} max-h-[92dvh] overflow-hidden rounded-t-panel border border-line bg-surface shadow-pop sm:rounded-panel`}
-          >
-            {children}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <motion.div
+      className="fixed inset-0 z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.18 }}
+    >
+      <div className="absolute inset-0 bg-[rgb(var(--shadow)/0.45)]" onClick={onBackdrop} aria-hidden />
+      <motion.div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        initial={{ opacity: 0, y: 16, scale: 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.24, ease: EASE_OUT }}
+        data-nudge={nudge ? nudge % 2 : undefined}
+        className={`relative w-full ${width} max-h-[92dvh] overflow-hidden rounded-t-panel border border-line bg-surface shadow-pop sm:rounded-panel`}
+      >
+        {children}
+      </motion.div>
+    </motion.div>
   );
 }
 

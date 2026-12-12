@@ -13,6 +13,38 @@ const LIVE_HOSTS = ["amarcircular.com", "www.amarcircular.com"];
 
 let started = false;
 
+/**
+ * Dead clicks that are not bugs, so they are not sent (checked against PostHog data, 12 Dec 2026):
+ * - form fields: a native dropdown opens outside the page, and focusing a text box changes nothing PostHog can see;
+ * - blank page space (body, main), and plain text or padding inside a dialog;
+ * - anything marked data-no-deadclick.
+ * Only the clicked element itself is checked, so a dead button or link (or the dialog backdrop) is still reported.
+ */
+const FIELD_TAGS = new Set(["input", "select", "option", "textarea", "label"]);
+const BLANK_TAGS = new Set(["html", "body", "main"]);
+const TEXT_TAGS = new Set(["p", "h1", "h2", "h3", "span", "div"]);
+
+type El = { tag_name?: string; [k: string]: unknown };
+
+function clickedChain(props: Record<string, any>): El[] {
+  if (Array.isArray(props.$elements)) return props.$elements as El[];
+  const chain = typeof props.$elements_chain === "string" ? props.$elements_chain : "";
+  // "tag.class:attr__x=..;parent..": the tag name comes before the first "." or ":".
+  return chain ? chain.split(";").map((part: string) => ({ tag_name: part.split(/[.:]/)[0], raw: part })) : [];
+}
+
+export function isFalseDeadClick(props: Record<string, any> | undefined): boolean {
+  if (!props) return false;
+  const chain = clickedChain(props);
+  const tag = String(chain[0]?.tag_name || "").toLowerCase();
+  if (!tag) return false;
+  if (FIELD_TAGS.has(tag) || BLANK_TAGS.has(tag)) return true;
+  if (JSON.stringify(chain[0]).includes("data-no-deadclick")) return true;
+  const inControl = chain.some((el) => ["a", "button"].includes(String(el.tag_name || "").toLowerCase()));
+  const inDialog = chain.some((el) => JSON.stringify(el).includes("aria-modal"));
+  return inDialog && !inControl && TEXT_TAGS.has(tag);
+}
+
 function enabled(): boolean {
   if (typeof window === "undefined" || !KEY.startsWith("phc_")) return false;
   return LIVE_HOSTS.includes(window.location.hostname) || process.env.NEXT_PUBLIC_POSTHOG_ANY_HOST === "1";
@@ -34,6 +66,7 @@ export function startAnalytics() {
       maskAllInputs: true, // typed text (passwords, emails) never leaves the browser
     },
     before_send: (event) => {
+      if (event && event.event === "$dead_click" && isFalseDeadClick(event.properties)) return null;
       if (event && (event.event === "$pageview" || event.event === "$pageleave")) {
         event.properties = { ...event.properties, page_title: document.title };
       }

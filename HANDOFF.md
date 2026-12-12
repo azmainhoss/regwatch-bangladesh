@@ -1,3 +1,18 @@
+# START HERE (12 Dec 2026): email UTM tags, dead clicks (branch email-utm-and-dead-clicks, not deployed)
+
+- **Email UTM tags:** every link to the site in every email the app sends gets `utm_source=email`,
+  `utm_medium=email`, `utm_campaign=<type>` (daily_digest, alert, password_reset, welcome, share, assignment, test).
+  One helper, `backend/app/modules/alerts/utm.py`, called by `mailer.build_message` and `share/mail.py`. API links,
+  images, other sites and links already tagged are left alone. Invites are sent by people from their own apps and
+  already carry `utm_source=invite` (`services/growth.ts`). In PostHog: filter pageviews by `utm_source = email`.
+- **Stuck sign-up dialog (real bug):** two Android readers (28 Nov, 8 Dec) finished or closed sign-up and were left
+  with a frozen dialog that ignored every tap; its closing animation never finished. `Modal` (`components/ui.tsx`)
+  now disappears at once on close (no exit animation). On the free-limit wall a backdrop tap now shakes the dialog
+  and focuses the email box; mid sign-up the backdrop closes it like X.
+- **Dead-click noise:** `services/analytics.ts` `isFalseDeadClick` drops `$dead_click` events on form fields
+  (native dropdowns, text boxes, labels), blank body/main space, plain text or padding inside a dialog, and anything
+  marked `data-no-deadclick`. The dialog backdrop and buttons/links are still reported.
+
 # START HERE (11 Dec 2026): speed, excise titles, guides
 
 - **Speed:** `app/template.tsx` no longer fades the first page in after JavaScript (it was hiding all content and made
