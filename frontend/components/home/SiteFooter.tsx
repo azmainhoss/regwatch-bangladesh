@@ -31,6 +31,7 @@ export default function SiteFooter({ links }: { links: [string, string][] }) {
               <Link href="/dashboard">Dashboard</Link>
               <Link href="/search">Search &amp; Ask</Link>
               <Link href="/guides">Guides</Link>
+              <Link href="/privacy">Privacy</Link>
             </nav>
           </div>
         </div>

@@ -5,6 +5,17 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 14 December 2026: privacy policy page
+
+- New public page `/privacy` (`frontend/app/privacy/page.tsx`), linked from the footer and in the sitemap. It says
+  what the site collects (account details, reading activity, Ask questions, uploads, PostHog usage data linked to
+  signed-in accounts), why, who processes it (Brevo, PostHog in the US, Google Gemini, Cloudflare, Spaceship), how
+  long backups keep it (14 days on the server plus encrypted off-site copies), and how to have data deleted: email
+  privacy@amarcircular.com with "Delete my account"; confirmation within 30 days. Deletion is by hand (there is no
+  self-serve delete). Owner reviewed the text before it went live.
+- Needed by Meta to switch the "Amar Circular" Facebook app to Live (privacy policy and data deletion URLs), so Page
+  posts made through the Graph API are visible to the public.
+
 ## 14 December 2026: NBR's whole archive backfilled, like BSEC's
 
 - Until now NBR documents dated before 1 Dec 2025 were never read in, so the library had only 149 NBR documents
