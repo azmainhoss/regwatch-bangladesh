@@ -8,8 +8,9 @@ NBR keeps its rules in separate lists, one per tax and kind, 40 rows a page, new
 Each table row is: Sl. | number (link to the PDF) | Date (dd/mm/yyyy) | Description | [Amended by] | Download.
 
 Which lists are read is set by NBR_LISTS (income-tax, vat, customs); the department is the tax (TAX, VAT,
-CUSTOMS). Rows dated before NBR_OLDEST_DATE are ignored, so switching the source on never pulls in NBR's whole
-archive: the regular check reads page 1 of each list, the daily check walks pages until one is all older.
+CUSTOMS). Rows dated before NBR_OLDEST_DATE are ignored. Until 14 Dec 2026 that was 1 Dec 2025; since then it is
+2000-01-01, so NBR's archive is backfilled like BSEC's: the regular check reads page 1 of each list, the daily check
+walks every page, and the hourly checks download the waiting rows a few at a time, newest first.
 
 NBR also posts tax instructions, clarifications and circulars (for example the 10 Dec 2026 instruction on cash
 subsidies) only in its "Latest Updates" feed, a single list of everything it uploads, staff orders included. That
@@ -45,7 +46,7 @@ from backend.app.modules.sources.url_policy import NBR_HOSTS, DisallowedSourceUR
 MAX_REDIRECTS = 5
 REDIRECT_STATUSES = (301, 302, 303, 307, 308)
 PAGE_SIZE = 40
-MAX_PAGES = 25  # safety stop for the daily walk
+MAX_PAGES = 100  # safety stop for the daily walk (4,000 rows a list; customs SROs alone pass 760)
 _SITE_COOKIES = httpx.Cookies()
 
 # (tax setting name, department code, list path, document type)

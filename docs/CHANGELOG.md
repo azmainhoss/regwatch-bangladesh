@@ -5,6 +5,20 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 14 December 2026: NBR's whole archive backfilled, like BSEC's
+
+- Until now NBR documents dated before 1 Dec 2025 were never read in, so the library had only 149 NBR documents
+  (all imported on 10 Dec) while Bangladesh Bank goes back to 2000 and BSEC is walking back to 2008. The owner asked
+  for NBR to work the same way: old SROs are searched by number, and most SROs amend older ones, so History & links
+  needs them.
+- `NBR_OLDEST_DATE` is now 2000-01-01 (was 2025-12-01) and the daily walk reads up to 100 pages a list (was 25;
+  NBR's customs SRO list alone has over 760 rows). Nothing else changed: the daily check finds the older rows, and
+  each hourly check downloads a few waiting ones, newest first, through NBR's own one-request-at-a-time gate. About
+  2,000 documents, so expect a few weeks.
+- Old NBR documents are not announced: alerts and the daily email already skip other regulators' documents issued
+  more than 7 days before they arrive. They come in with the machine's first reading only (Analysing), like the
+  BSEC backlog, until Phase 1 analysis is run on them.
+
 ## 11 December 2026: home page review and a source ticker in the top bar
 
 - **Newest circulars on the home page.** A section under the hero lists the 8 newest from Bangladesh Bank, BSEC and
