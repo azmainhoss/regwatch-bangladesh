@@ -16,6 +16,9 @@ is in the commits (`git log`) and the linked documents.
 - Analysing a circular again used to delete every link that starts from it, which would have removed this one.
   It now keeps hand-added (MANUAL_ENTRY) links (`analysis/service.py` `_replace_analysis_results`, test in
   `test_analysis_upload.py`).
+- No. 03 had no summary. It got No. 02's approved answer (`manual-analysis-v1`), loaded through the same checks as
+  an upload: all 37 sentence IDs line up (only the signature scribble reads differently), 44/44 claims matched No. 03's
+  own text, and the hand-added link stayed in place.
 
 ## 14 December 2026: privacy policy page
 
