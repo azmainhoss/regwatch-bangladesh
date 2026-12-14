@@ -135,3 +135,24 @@ async def test_production_never_writes_mock_analyses(monkeypatch):
     monkeypatch.setattr(settings, "ENVIRONMENT", "development")
     monkeypatch.setattr(settings, "ANALYSIS_AUTO_ENABLED", False)
     assert auto_analysis_enabled() is False
+
+
+@pytest.mark.asyncio
+async def test_upload_keeps_a_hand_added_link(client, token):
+    """A link added by hand (e.g. "No. 03 reissues No. 02") survives the circular's analysis upload."""
+    from sqlalchemy import select
+
+    from backend.app.modules.relationships.models import DocumentRelationship
+
+    doc, _version, _rows = await shared_doc()
+    older, _v, _r = await shared_doc()
+    async with AsyncSessionLocal() as db:
+        db.add(DocumentRelationship(source_document_id=doc.id, target_document_id=older.id, relationship_type="REPLACES",
+                                    supporting_quote="", detection_method="MANUAL_ENTRY", verification_status="VERIFIED"))
+        await db.commit()
+    ok = await client.post(f"/api/v1/analysis-upload/circulars/{doc.id}/analysis", headers=AUTH,
+                           content=json.dumps(answer()))
+    assert ok.status_code == 200, ok.text
+    async with AsyncSessionLocal() as db:
+        kept = (await db.execute(select(DocumentRelationship).where(DocumentRelationship.source_document_id == doc.id))).scalars().all()
+    assert [(k.relationship_type, k.target_document_id) for k in kept] == [("REPLACES", older.id)]

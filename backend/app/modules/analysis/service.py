@@ -247,7 +247,13 @@ class AnalysisService:
         per shown item, and sets each row and the circular's status from the claims, in a single commit."""
         await db.execute(delete(Obligation).where(Obligation.document_version_id == version.id))
         await db.execute(delete(Provision).where(Provision.document_version_id == version.id))
-        await db.execute(delete(DocumentRelationship).where(DocumentRelationship.source_document_id == doc.id))
+        # Links added by hand (MANUAL_ENTRY, e.g. "No. 03 reissues No. 02") are not the analysis's to drop.
+        await db.execute(
+            delete(DocumentRelationship).where(
+                DocumentRelationship.source_document_id == doc.id,
+                DocumentRelationship.detection_method != "MANUAL_ENTRY",
+            )
+        )
         await db.flush()
 
         payload = result.structured_payload

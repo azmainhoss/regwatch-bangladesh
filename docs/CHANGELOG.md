@@ -5,6 +5,18 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 14 December 2026: SFD Circular Letter No. 03 is No. 02 reissued
+
+- Bangladesh Bank put up SFD Circular Letter No. 03 (dated 13 Dec) on 14 Dec. Its text is word for word the same as
+  SFD Circular Letter No. 02 (13 Dec); only the number at the top differs. Bangladesh Bank gives no reason, and the
+  No. 02 PDF is still on bb.org.bd.
+- So the library does not show two rules for one letter, a hand-added, confirmed link now says No. 03 replaces No. 02
+  (`detection_method` MANUAL_ENTRY, empty quote because the letter itself says nothing about it). No. 02 shows
+  "Replaced by SFD Circular Letter No. 03"; the feed and History & links agree.
+- Analysing a circular again used to delete every link that starts from it, which would have removed this one.
+  It now keeps hand-added (MANUAL_ENTRY) links (`analysis/service.py` `_replace_analysis_results`, test in
+  `test_analysis_upload.py`).
+
 ## 14 December 2026: privacy policy page
 
 - New public page `/privacy` (`frontend/app/privacy/page.tsx`), linked from the footer and in the sitemap. It says
