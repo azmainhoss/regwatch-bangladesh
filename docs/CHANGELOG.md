@@ -5,6 +5,21 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 15 December 2026: IBRPD circulars no longer filed as BRPD; three new circulars analysed
+
+- The live checker read "IBRPD" in Bangladesh Bank's listing as "BRPD" (the code list had no IBRPD and matched
+  "BRPD" inside "IBRPD"). IBRPD Circular No. 02 (15 Dec) and IBRPD Circular Letter No. 02 (2 Dec) showed as BRPD
+  circulars under /circular/brpd/. The parser now knows IBRPD and matches whole codes only
+  (`sources/connector/bangladesh_bank.py` `BB_DEPARTMENTS`); tests in `test_automatic_collection.py`.
+- The two circulars were corrected on the server (reference number and department), and the checker's five IBRPD
+  records with them. Their old /circular/brpd/... addresses send readers to the new /circular/ibrpd/... pages
+  (`library/public.py` `MOVED_PATHS`, checked before the number match so an old address never lands on a real BRPD
+  circular with the same number).
+- Analysed and loaded by hand (analysis runs are manual): IBRPD Circular No. 02 (uniform Shariah-compliant personal
+  guarantee form; the attached blank form is not counted as duties), FEPD-2 Circular Letter No. 05 (goods and service
+  payments kept apart, 9 duties) and FEPD-2 Circular No. 14 (centralized processing centres, guidelines enclosed and
+  part of the circular, 48 duties). All claims matched the page text.
+
 ## 14 December 2026: SFD Circular Letter No. 03 is No. 02 reissued
 
 - Bangladesh Bank put up SFD Circular Letter No. 03 (dated 13 Dec) on 14 Dec. Its text is word for word the same as

@@ -72,3 +72,13 @@ def test_bangla_reference_without_no_is_named():
     keys = reference_keys("SDAD Circular Letter No. 22 dated 22 November 2026")
     keys = keys + [k.replace(" no ", " ") for k in keys if " no " in k]
     assert any(re.search(r"(?<![\w/])" + re.escape(k) + r"(?![\w/])", quote) for k in keys)
+
+
+def test_relabelled_ibrpd_addresses_point_at_their_circulars():
+    """The old /circular/brpd/... addresses of the two IBRPD circulars filed as BRPD keep working."""
+    from backend.app.modules.library.public import MOVED_PATHS
+
+    assert MOVED_PATHS["/circular/brpd/2-2026-issuance-of-uniform-shariah-complied-personal-guarantee-form"] == "caf4671d-6a3e-4583-85b4-778d74b5cb48"
+    assert all(p.startswith("/circular/brpd/") and p == p.lower() for p in MOVED_PATHS)
+    d = doc("IBRPD Circular No. 02", "IBRPD Circular No. 02: Regarding issuance of uniform 'Shariah complied Personal Guarantee Form'", date(2026, 12, 15))
+    assert path_of(d, "IBRPD") == "/circular/ibrpd/2-2026-issuance-of-uniform-shariah-complied-personal-guarantee-form"

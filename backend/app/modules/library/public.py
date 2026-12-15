@@ -232,6 +232,15 @@ def _text(kind: str, f: Dict[str, Any]) -> str:
     return str(f.get("text") or "").strip()
 
 
+# Addresses that changed after a circular was relabelled, old path -> document id. Checked before the number match,
+# which could otherwise send an old address to a different circular with the same number (BRPD 2/2026).
+MOVED_PATHS: Dict[str, str] = {
+    # IBRPD circulars filed as BRPD by the listing parser until 15 Dec 2026.
+    "/circular/brpd/2-2026-formation-appointment-and-removal-of-shariah-supervisory-committee": "64efb7f0-8767-4591-b709-5eedc417221e",
+    "/circular/brpd/2-2026-issuance-of-uniform-shariah-complied-personal-guarantee-form": "caf4671d-6a3e-4583-85b4-778d74b5cb48",
+}
+
+
 @router.get("/circulars/{dept}/{slug}", response_model=PublicCircular)
 async def circular_by_path(dept: str, slug: str, db: AsyncSession = Depends(get_async_db)):
     """One circular by its readable address. A different spelling of the same number and year still finds it; the
@@ -241,6 +250,8 @@ async def circular_by_path(dept: str, slug: str, db: AsyncSession = Depends(get_
     idx = await path_index(db)
     wanted = f"/circular/{dept.lower()}/{slug.lower()}"
     doc_id = idx["by_path"].get(wanted)
+    if doc_id is None and wanted in MOVED_PATHS:
+        doc_id = next((i for i in idx["by_id"] if str(i) == MOVED_PATHS[wanted]), None)
     if doc_id is None:
         # Old or shortened address: match on department + number-year when that is unique.
         m = re.match(r"^([0-9]+(?:-(?:19|20)[0-9]{2})?)", slug)

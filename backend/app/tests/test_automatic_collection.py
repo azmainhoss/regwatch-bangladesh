@@ -97,6 +97,14 @@ def test_bb_infer_department_and_type():
     assert BangladeshBankConnector.infer_department_code("BRPD Circular No. 1", None, "https://example.com/file.pdf") == "BRPD"
     assert BangladeshBankConnector.infer_department_code("Foreign Exchange Notice", "FEPD-1", "https://example.com/file.pdf") == "FEPD"
 
+    # IBRPD is its own department: never read as BRPD (15 Dec 2026).
+    url = "https://www.bb.org.bd/mediaroom/circulars/ibrpd/dec152026ibrpd02.pdf"
+    title = "IBRPD Circular No. 02: Regarding issuance of uniform 'Shariah complied Personal Guarantee Form'"
+    assert BangladeshBankConnector.reference_from_title(title) == "IBRPD Circular No. 02"
+    assert BangladeshBankConnector.infer_department_code(title, "IBRPD Circular No. 02", url) == "IBRPD"
+    assert BangladeshBankConnector.infer_department_code("IBRPD Circular Letter No. 02", None, "https://example.com/x.pdf") == "IBRPD"
+    assert BangladeshBankConnector.reference_from_title("BRPD Circular Letter No. 41: Schedule of charges") == "BRPD Circular Letter No. 41"
+
     assert BangladeshBankConnector.infer_publication_type("BRPD Circular Letter No. 1", None) == "CIRCULAR_LETTER"
     assert BangladeshBankConnector.infer_publication_type("Credit Risk Guidelines", None) == "POLICY_GUIDELINE"
     assert BangladeshBankConnector.infer_publication_type("Master Circular on Capital Adequacy", None) == "CIRCULAR"

@@ -26,6 +26,13 @@ _SITE_COOKIES = httpx.Cookies()
 REDIRECT_STATUSES = (301, 302, 303, 307, 308)
 
 
+# Bangladesh Bank department codes read from listing URLs and titles. IBRPD (Islamic Banking Regulations and Policy
+# Department) is its own department, not BRPD.
+BB_DEPARTMENTS = (
+    "IBRPD", "BRPD", "DOS", "FEPD", "PSD", "DFIM", "SMESPD", "SFD", "FID", "FEID", "ACD", "DMD", "DCM", "DBI", "SDAD",
+)
+
+
 class BangladeshBankConnector(BaseSourceConnector):
     DEFAULT_BASE_URL = "https://www.bb.org.bd/en/index.php/mediaroom/circular"
 
@@ -69,17 +76,13 @@ class BangladeshBankConnector(BaseSourceConnector):
         url_match = re.search(r"/circulars/([a-zA-Z0-9]+)/", url, re.IGNORECASE)
         if url_match:
             dept_slug = url_match.group(1).upper()
-            if dept_slug in ["BRPD", "DOS", "FEPD", "PSD", "DFIM", "SMESPD", "SFD", "FID", "FEID", "ACD", "DMD", "DCM", "DBI", "SDAD"]:
+            if dept_slug in BB_DEPARTMENTS:
                 return dept_slug
 
-        # 2. Inspect title and reference number
+        # 2. Inspect title and reference number: whole words only, so "IBRPD" is never read as "BRPD".
         combined = f"{title} {ref_number or ''} {url}".upper()
-        depts = [
-            "BRPD", "DOS", "FEPD", "PSD", "DFIM", "SMESPD",
-            "SFD", "FID", "FEID", "ACD", "DMD", "DCM", "DBI", "SDAD"
-        ]
-        for dept in depts:
-            if dept in combined:
+        for dept in BB_DEPARTMENTS:
+            if re.search(rf"(?<![A-Z]){dept}(?![A-Z])", combined):
                 return dept
         return None
 
@@ -97,7 +100,7 @@ class BangladeshBankConnector(BaseSourceConnector):
     _ROW = re.compile(r"<tr[^>]*>(.*?)</tr>", re.DOTALL | re.IGNORECASE)
     _CELL = re.compile(r"<td[^>]*>(.*?)</td>", re.DOTALL | re.IGNORECASE)
     _REF = re.compile(
-        r"((?:BRPD|DOS|FEPD|PSD|SFD|DBI|SMESPD|ACD|SDAD|FID|FEID|DFIM|DMD|DCM)[\w\-]*(?:\s+Circular\s+Letter|\s+Circular|\s+Letter)?\s*(?:No\.|Letter No\.)?\s*[\w\-\/]+)",
+        r"(?<![A-Za-z])((?:IBRPD|BRPD|DOS|FEPD|PSD|SFD|DBI|SMESPD|ACD|SDAD|FID|FEID|DFIM|DMD|DCM)[\w\-]*(?:\s+Circular\s+Letter|\s+Circular|\s+Letter)?\s*(?:No\.|Letter No\.)?\s*[\w\-\/]+)",
         re.IGNORECASE,
     )
 
