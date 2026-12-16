@@ -118,8 +118,19 @@ export default function AppHeader() {
             })}
           </nav>
 
-          {/* Phones: the free space in the bar is a search field that opens the Search screen. */}
-          {pathname !== "/search" && (
+          {/* Phones: the free space in the bar is a search field that opens the Search screen. Signed-out
+              visitors also have the free-reads pill, Sign in and Register on this row, which squeezed the field
+              to "S…" (16 Dec 2026), so for them it is a search button instead. */}
+          {pathname !== "/search" && ready && !currentUser && (
+            <Link
+              href="/search"
+              aria-label="Search circulars"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-control border border-line bg-surface text-ink-3 sm:hidden"
+            >
+              <Search className="h-[18px] w-[18px]" strokeWidth={1.75} />
+            </Link>
+          )}
+          {pathname !== "/search" && !(ready && !currentUser) && (
             <Link
               href="/search"
               className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-control border border-line bg-surface px-3 text-[14px] text-ink-3 sm:hidden"
@@ -157,7 +168,7 @@ export default function AppHeader() {
                   onClick={() => openRegister("signin")}
                   className="flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2.5 text-[15px] font-semibold text-ink-2 transition-colors hover:bg-sunken hover:text-ink sm:h-10"
                 >
-                  <UserRound className="h-4 w-4" strokeWidth={1.75} />
+                  <UserRound className="hidden h-4 w-4 sm:block" strokeWidth={1.75} />
                   Sign in
                 </button>
                 <button

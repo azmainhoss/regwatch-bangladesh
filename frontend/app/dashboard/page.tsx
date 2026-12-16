@@ -585,7 +585,7 @@ function CircularsPageInner() {
         <h1 className="text-[26px] font-semibold tracking-[-0.015em] text-ink">Dashboard</h1>
         <p className="mt-0.5 text-[14.5px] text-ink-3">
           {regulators.length > 1
-            ? `Circulars, orders and directives from ${regulators.map((r) => r.label).join(" and ")}, newest first. Tap a box to see only those.`
+            ? `Circulars, orders and directives from ${regulators.length < 2 ? regulators.map((r) => r.label).join("") : `${regulators.slice(0, -1).map((r) => r.label).join(", ")} and ${regulators[regulators.length - 1].label}`}, newest first. Tap a box to see only those.`
             : "Bangladesh Bank circulars, newest first. Tap a box to see only those."}
         </p>
       </div>

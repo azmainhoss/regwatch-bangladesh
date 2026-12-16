@@ -71,11 +71,12 @@ export default function DashboardCards({
           }`}
         >
           <span className="flex items-center justify-between gap-2">
-            <span className="text-[15px] font-bold">{allLabel}</span>
+            <span className="min-w-0 text-[15px] font-bold">{allLabel}</span>
             {allActive && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-accent-ink/20 px-2 py-0.5 text-[11px] font-bold tracking-wide">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-ink/20 px-1.5 py-0.5 text-[11px] font-bold tracking-wide sm:px-2">
                 <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
-                Selected
+                {/* Phones: the tick alone, or the tag ran off a half-width card (16 Dec 2026). */}
+                <span className="sr-only sm:not-sr-only">Selected</span>
               </span>
             )}
           </span>
@@ -125,9 +126,9 @@ export default function DashboardCards({
             <span className="flex items-center justify-between gap-2">
               <span className="text-[15px] font-bold">{label}</span>
               {on ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-accent-ink/20 px-2 py-0.5 text-[11px] font-bold tracking-wide">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-ink/20 px-1.5 py-0.5 text-[11px] font-bold tracking-wide sm:px-2">
                   <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
-                  Selected
+                  <span className="sr-only sm:not-sr-only">Selected</span>
                 </span>
               ) : fresh && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-bad px-2 py-0.5 text-[11px] font-bold tracking-wide text-surface">

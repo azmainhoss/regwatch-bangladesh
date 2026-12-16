@@ -5,6 +5,18 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 16 December 2026: phone header, dashboard tag and list wording
+
+- **Phone header:** signed-out visitors had the search field, the free-reads pill, Sign in and Register on one
+  row, so the field shrank to "S…". For them it is now a search button (magnifier), and Sign in drops its small
+  person icon on phones. Signed-in readers keep the full "Search circulars" field (`components/AppHeader.tsx`).
+- **Dashboard:** the "✓ Selected" tag ran off the right edge of a half-width card on phones and pushed "All
+  documents" onto two lines. Phones now show the tick alone ("Selected" stays for screen readers)
+  (`components/DashboardCards.tsx`).
+- **Wording:** "Bangladesh Bank and BSEC and NBR" now reads "Bangladesh Bank, BSEC and NBR" on the dashboard and
+  /circulars, the /circulars intro names the three regulators the same way and says every new circular (not only
+  Bangladesh Bank's) appears within the hour, and its Bangla line names NBR too.
+
 ## 16 December 2026: points stuck in "checking" released; NBR Customs Order No. 59/2026 analysed
 
 - Six circulars had points stuck in "checking", hidden from readers for up to a month: FEPD-1 Circular No. 44,
