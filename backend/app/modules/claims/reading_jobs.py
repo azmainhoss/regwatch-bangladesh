@@ -138,6 +138,45 @@ async def reroute_other_pages(db, version_id, skip_page: int) -> int:
     return done
 
 
+async def reroute_finished_waits(db) -> int:
+    """Checks again undecided claims still waiting on a second reading whose page has no waiting check left.
+
+    The job re-checks claims only after it reads a page itself. When a page's readings end another way (the
+    page is read again from its text layer, so its checks become NOT_NEEDED, or a newer run settled them),
+    its claims were left in "checking" for good (FEPD-1 Circular No. 44 and three more, 3-16 Dec 2026).
+    """
+    claims = (
+        await db.execute(
+            select(AnalysisClaim, DocumentAnalysis.document_version_id)
+            .join(DocumentAnalysis, DocumentAnalysis.id == AnalysisClaim.analysis_id)
+            .join(Document, Document.current_version_id == DocumentAnalysis.document_version_id)
+            .where(AnalysisClaim.check_status == "CHECKING")
+        )
+    ).all()
+    stuck: Dict[Any, set] = {}
+    for claim, version_id in claims:
+        if not any(c.get("name") == "QUOTE_READING" and c.get("result") == WAIT for c in (claim.checks or [])):
+            continue
+        ids = [sid for v in (claim.evidence or {}).values() if isinstance(v, list) for sid in v if isinstance(sid, str)]
+        pages = {_page_of(sid) for sid in ids}
+        stuck.setdefault(version_id, set()).update(p for p in pages if p is not None)
+    done = 0
+    for version_id, numbers in stuck.items():
+        waiting = set((
+            await db.execute(
+                select(DocumentPage.page_number)
+                .join(QuoteReadingCheck, QuoteReadingCheck.page_id == DocumentPage.id)
+                .where(DocumentPage.document_version_id == version_id, QuoteReadingCheck.status == "WAITING")
+            )
+        ).scalars().all())
+        for n in sorted(numbers - waiting):
+            done += await reroute_claims_for_page(db, version_id, n)
+    if done:
+        await db.commit()
+        logger.info(f"Second reading: {done} point(s) whose readings were already done checked again")
+    return done
+
+
 async def process_pending_quote_checks(
     db,
     limit: int = DEFAULT_PAGE_LIMIT,
@@ -148,6 +187,7 @@ async def process_pending_quote_checks(
     Busy and out-of-quota replies leave the checks waiting and count no attempt.
     """
     summary = new_summary()
+    summary["claims_rerouted"] += await reroute_finished_waits(db)
     page_ids = await pending_page_ids(db, limit)
     summary["batch_full"] = len(page_ids) >= limit
     if not page_ids:

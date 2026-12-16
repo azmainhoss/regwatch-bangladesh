@@ -5,6 +5,19 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 16 December 2026: points stuck in "checking" released; NBR Customs Order No. 59/2026 analysed
+
+- Six circulars had points stuck in "checking", hidden from readers for up to a month: FEPD-1 Circular No. 44,
+  SDAD Circular Letter No. 26, DMD Circular Letter No. 13, BRPD-1 Circular Letter No. 41 (all 1 Dec), SDAD Circular
+  Letter No. 18/2026 and STD Circular No. 02/2026. Their pages' second readings were already done (or no longer
+  needed, after the pages were read again from the PDF text layer), but the job re-checks points only right after
+  it reads a page itself, so these were never looked at again. Each run of the second-reading job now first
+  re-checks points still waiting on a page that has nothing left to read (`claims/reading_jobs.py`
+  `reroute_finished_waits`; test in `test_quote_reading.py`).
+- NBR Customs Order No. 59/2026 (1 Dec, listed 6 Dec) analysed and loaded by hand: it cancels NBR Orders No. 51,
+  54 and 58 of 2026, which had withdrawn bond facility for 10-30 count cotton yarn (HS 5205-5207) and required
+  import against a bank guarantee. No duties of its own; three "cancels" links.
+
 ## 15 December 2026: IBRPD circulars no longer filed as BRPD; three new circulars analysed
 
 - The live checker read "IBRPD" in Bangladesh Bank's listing as "BRPD" (the code list had no IBRPD and matched

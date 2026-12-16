@@ -471,6 +471,29 @@ async def test_a_clean_second_reading_releases_the_points_and_recomputes_the_sta
 
 
 @pytest.mark.asyncio
+async def test_points_left_waiting_after_their_page_is_read_from_its_text_layer_are_released(monkeypatch):
+    # FEPD-1 Circular No. 44 and three more (Dec 2026): the page was read again from its text layer, so its
+    # second-reading rows became NOT_NEEDED without the job reading it, and the points stayed in "checking".
+    doc, _v, pages, analysis = await image_circular(monkeypatch)
+    assert counts_of(await claims_of(analysis.id))["checking"] > 0
+    async with AsyncSessionLocal() as db:
+        page = await db.get(DocumentPage, pages[0].id)
+        page.extraction_method = "TEXT_LAYER"
+        page.quality_status = "SUCCESS_NATIVE"
+        for row in (await db.execute(select(QuoteReadingCheck).where(QuoteReadingCheck.page_id == page.id))).scalars():
+            row.status = "NOT_NEEDED"
+        await db.commit()
+    fake = FakeService([])
+    async with AsyncSessionLocal() as db:
+        summary = await J.process_pending_quote_checks(db, limit=10, send=fake.sender())
+    assert fake.calls == [] and summary["claims_rerouted"] > 0
+    after = counts_of(await claims_of(analysis.id))
+    assert after["checking"] == 0 and after["shown"] > 0
+    async with AsyncSessionLocal() as db:  # nothing left to release
+        assert await J.reroute_finished_waits(db) == 0
+
+
+@pytest.mark.asyncio
 async def test_a_misread_sentence_hides_its_point_and_shows_the_second_reading_to_the_reviewer(client, monkeypatch):
     doc, _v, pages, analysis = await image_circular(monkeypatch)
     assert await doc_status(doc.id) == "PUBLISHED_MACHINE_VERIFIED"
