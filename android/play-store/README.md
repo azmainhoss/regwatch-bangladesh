@@ -5,12 +5,12 @@ need the owner's Google account and the one-time $25 developer fee.
 
 | File | What it is |
 |---|---|
-| `AmarCircular-1.2.0.aab` (in `../dist/`, not in git) | The signed App Bundle to upload (version 1.2.0, code 4) |
+| `AmarCircular-1.2.1.aab` (in `../dist/`, not in git) | The signed App Bundle to upload (version 1.2.1, code 5) |
 | `listing.md` | App name, short and full description, category, release notes |
 | `data-safety-and-rating.md` | Answers for Data safety, content rating and the other declarations |
 | `icon-512.png` | Store icon, 512 × 512 |
 | `feature-graphic-1024x500.png` | Feature graphic |
-| `screenshots/` | Phone screenshots, 1080 × 1920 |
+| `screenshots/` | Six phone screenshots, 1080 × 1920: each screen in a phone frame on the dark green and yellow gradient |
 
 Facts checked for the build:
 - Package name: `com.amarcircular.app`. It cannot be changed after the first upload.
@@ -48,7 +48,7 @@ Facts checked for the build:
 5. **Grow users → Store presence → Main store listing**: paste the texts from `listing.md`, then upload `icon-512.png`,
    `feature-graphic-1024x500.png` and the screenshots in `screenshots/`. Set the category and contact details in
    **Store settings**.
-6. **Test and release → Production → Create new release**. Upload `AmarCircular-1.2.0.aab`, paste the 1.2.0 release
+6. **Test and release → Production → Create new release**. Upload `AmarCircular-1.2.1.aab`, paste the release
    notes from `listing.md` and click **Next**. Fix anything it flags (I can help), then click **Save** and **Send for
    review**. On a personal account, do this under **Closed testing** first, as in step 1.
 7. **Countries:** under **Production → Countries/regions**, add Bangladesh (and any others you want).

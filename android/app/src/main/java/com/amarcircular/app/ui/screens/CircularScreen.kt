@@ -28,6 +28,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CalendarToday
@@ -139,6 +141,23 @@ fun CircularScreen(model: AppModel, go: Nav, id: String) {
             navigationIcon = { IconButton(onClick = { go.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             actions = {
                 if (l != null && canRead) {
+                    // Favourites star (owner, 17 Dec: star beside the bookmark, as on the website).
+                    val lists by model.lists.collectAsStateWithLifecycle()
+                    val fav = lists.firstOrNull { it.kind == "FAVOURITES" }
+                    val isFav = fav != null && id in fav.document_ids
+                    IconButton(onClick = {
+                        if (!signedIn) { go.needAccount("lists"); return@IconButton }
+                        scope.launch {
+                            val f = fav ?: run { model.loadAccount().join(); model.lists.value.firstOrNull { it.kind == "FAVOURITES" } }
+                            val err = if (f == null) "Couldn't save. Try again." else model.setInList(f.id, id, !isFav)
+                            snack.currentSnackbarData?.dismiss()
+                            snack.showSnackbar(err ?: if (!isFav) "Added to Favourites" else "Removed from Favourites")
+                        }
+                    }) {
+                        Icon(if (isFav) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                            if (isFav) "Remove from Favourites" else "Add to Favourites",
+                            tint = if (isFav) com.amarcircular.app.ui.BrandGold else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     val isSaved = id in saved
                     IconButton(onClick = {
                         if (!signedIn) { go.needAccount("read_later"); return@IconButton }

@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.HowToReg
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.Campaign
@@ -418,7 +419,7 @@ private fun FilterTiles(
     val tiles = buildList {
         add(Tile(View.TODAY, "Today", counts?.today, c(0xFFFCE9E7, 0xFF381A19), c(0xFFB02626, 0xFFEE8078)))
         add(Tile(View.WEEK, "This week", counts?.week, c(0xFFE5F4EB, 0xFF172C20), c(0xFF157345, 0xFF6EC48E)))
-        if (canForYou) add(Tile(View.FOR_YOU, "For you", forYouCount, c(0xFFE8EFFB, 0xFF182339), c(0xFF2456A6, 0xFF84ACEC), Icons.Filled.Star))
+        if (canForYou) add(Tile(View.FOR_YOU, "For you", forYouCount, c(0xFFE8EFFB, 0xFF182339), c(0xFF2456A6, 0xFF84ACEC), Icons.Filled.HowToReg))
         if (showDeadlines) add(Tile(View.DEADLINES, "Deadlines", deadlineCount, c(0xFFFBF2DC, 0xFF322711), c(0xFF925C00, 0xFFE4B058)))
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

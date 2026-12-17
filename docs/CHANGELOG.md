@@ -6,6 +6,17 @@ is in the commits (`git log`) and the linked documents.
 ---
 
 
+
+## 17 December 2026: Android 1.2.1, the star is for Favourites only
+
+- The phone app used a star for "For you" (circulars that apply to your institution type), while starring a circular
+  means adding it to Favourites. "For you" now has its own blue person-with-a-tick icon (Home tile, list rows, and
+  the "Only what applies to me" alert setting), and the star means only Favourites.
+- A star button beside the bookmark at the top of each circular adds it to Favourites or takes it out (as on the
+  website, owner 17 Dec).
+- Google Play images redone: each screen sits in a phone frame on a dark green and yellow gradient, and the feature
+  graphic uses the same gradient. The first Play upload is 1.2.1 (`android/dist/AmarCircular-1.2.1.aab`).
+
 ## 17 December 2026: Android app 1.2.0 has the website's features
 
 The phone app ([GitHub release android-v1.2.0](https://github.com/azmainhoss/regwatch-bangladesh/releases/tag/android-v1.2.0))

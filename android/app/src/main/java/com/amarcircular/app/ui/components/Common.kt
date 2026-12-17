@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.HowToReg
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Block
@@ -155,7 +156,7 @@ fun DocRow(doc: Doc, forYou: Boolean = false, due: String? = null, onClick: () -
                             color = LocalStatus.current.warn, maxLines = 1)
                     }
                 }
-                if (forYou) Icon(Icons.Filled.Star, "For you", tint = LocalStatus.current.forYou, modifier = Modifier.size(15.dp))
+                if (forYou) Icon(Icons.Filled.HowToReg, "For you", tint = LocalStatus.current.forYou, modifier = Modifier.size(15.dp))
                 force?.let { Icon(it.icon, it.label, tint = it.color, modifier = Modifier.size(16.dp)) }
                 ReadyMark(doc.publication_status, 15.dp)
             }

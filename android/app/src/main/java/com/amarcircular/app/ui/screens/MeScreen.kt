@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.HowToReg
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.BrightnessAuto
@@ -143,7 +144,7 @@ fun MeScreen(model: AppModel, go: Nav) {
             Switch(checked = alertsOn, onCheckedChange = { turnAlerts(it) })
         }
         if (settings.token != null && audience?.institution_type != null && alertsOn) {
-            Row_(Icons.Outlined.Star, "Only what applies to me", audience?.institution_label, onClick = { model.setAlertsForYou(!settings.alertsForYouOnly) }) {
+            Row_(Icons.Outlined.HowToReg, "Only what applies to me", audience?.institution_label, onClick = { model.setAlertsForYou(!settings.alertsForYouOnly) }) {
                 Switch(checked = settings.alertsForYouOnly, onCheckedChange = { model.setAlertsForYou(it) })
             }
         }

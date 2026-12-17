@@ -69,14 +69,14 @@ Privacy policy: https://amarcircular.com/privacy
 |---|---|---|
 | App icon | `icon-512.png` | 512 × 512 PNG |
 | Feature graphic | `feature-graphic-1024x500.png` | 1024 × 500 PNG or JPG |
-| Phone screenshots | `screenshots/*.png` | 2 to 8, 1080 × 1920 |
+| Phone screenshots | `screenshots/*.png` (phone frame on the brand gradient) | 2 to 8, 1080 × 1920 |
 
-## Release notes for 1.2.0 (500 characters max)
+## Release notes for the first Play release, 1.2.1 (500 characters max)
 
 ```
 • Bangladesh Bank, BSEC and NBR side by side: filter by regulator
 • Search filters: regulator, department, date, type and status
-• Your own lists, email a circular, assign it to a colleague
+• Star your favourite circulars, keep your own lists, email or assign a circular
 • Compare two circulars word by word; fuller history and links
 • Team workspace: registers, tasks, evidence, sign-off, report
 • Alerts inbox and email settings
