@@ -5,6 +5,15 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 17 December 2026 (evening): AI tab name, Beta contrast, moving Ask circular glow
+
+- The AI tab is called **Amar Circular AI** at every width, with its Beta tag (phones: on the icon in the bottom
+  bar). Tablets had shown "AI" / "Ask AI". To make room there, the free-reads pill says "1 free left" and Sign in is
+  its icon below laptop width.
+- **Beta** text is dark blue #1E40AF on #DBEAFE (contrast 7.1:1; was about 3.6:1).
+- **Ask circular**'s mint and lavender glow drifts slowly across the bar (7 s each way); it holds still for readers
+  who ask for reduced motion.
+
 ## 17 December 2026 (later): design pass on the new tabs and buttons
 
 Owner's review, approved from a preview before deploy:

@@ -63,8 +63,9 @@ export function FreeChip({ left }: { left: number }) {
       title={`Without an account you can read ${FREE_LIMIT} circulars in full.`}
       className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[12.5px] font-semibold tabular-nums sm:h-9 sm:px-3 sm:text-[13px] ${tone}`}
     >
-      <span className="hidden sm:inline">{text}</span>
-      <span className="sm:hidden">{short}</span>
+      {/* The long words only on wide screens, so the tabs (with "Amar Circular AI") fit on tablets. */}
+      <span className="hidden xl:inline">{text}</span>
+      <span className="xl:hidden">{short}</span>
     </button>
   );
 }

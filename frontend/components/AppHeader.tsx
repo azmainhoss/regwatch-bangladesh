@@ -68,10 +68,11 @@ export default function AppHeader() {
   };
 
   const nav = [
-    // Tabs (owner, 17 Dec 2026): Dashboard, Find a circular, Amar Circular AI (beta). Phones use the short names.
+    // Tabs (owner, 17 Dec 2026): Dashboard, Find a circular, Amar Circular AI (beta); the AI tab is always called
+    // "Amar Circular AI". Phones and tablets shorten only "Find a circular" to "Find".
     { href: "/dashboard", label: "Dashboard", short: "Dashboard", Icon: LayoutDashboard, show: true },
     { href: "/search", label: "Find a circular", short: "Find", Icon: Search, show: true },
-    { href: "/ai", label: "Amar Circular AI", short: "Ask AI", Icon: Sparkles, show: true, beta: true },
+    { href: "/ai", label: "Amar Circular AI", short: "Amar Circular AI", Icon: Sparkles, show: true, beta: true },
     { href: "/workspace", label: "Workspace", short: "Workspace", Icon: Briefcase, show: !!currentUser },
     { href: "/admin", label: "Admin", short: "Admin", Icon: Shield, show: !!currentUser?.is_superuser },
     { href: "/summary", label: "Status", short: "Status", Icon: Activity, show: !!currentUser?.is_superuser },
@@ -92,7 +93,7 @@ export default function AppHeader() {
     <>
       <header className="hx-glass sticky top-0 z-40 border-b backdrop-blur-md">
         {/* Phones: the full logo centred on its own row, then search and account on the row below. */}
-        <div className="relative mx-auto flex max-w-[1480px] items-center gap-x-2 px-4 py-1.5 sm:h-[78px] sm:gap-8 sm:px-6 sm:py-0 lg:px-8">
+        <div className="relative mx-auto flex max-w-[1480px] items-center gap-x-2 px-4 py-1.5 sm:h-[78px] sm:gap-4 sm:px-6 sm:py-0 lg:px-8 xl:gap-8">
           {/* Phones (owner, 17 Dec 2026): the logo shares the row with the account buttons; no search icon here,
               since Find and Ask AI sit in the bottom bar. */}
           <Link href="/" className="flex min-h-[44px] shrink-0 items-center" aria-label="Amar Circular home">
@@ -112,7 +113,7 @@ export default function AppHeader() {
                   <span className="whitespace-nowrap xl:hidden">{item.short}</span>
                   <span className="hidden whitespace-nowrap xl:inline">{item.label}</span>
                   {item.beta && (
-                    <span className="ml-1.5 hidden beta-pill rounded-full px-1.5 py-px text-[11px] font-semibold xl:inline">Beta</span>
+                    <span className="beta-pill ml-1.5 rounded-full px-1.5 py-px text-[11px] font-semibold">Beta</span>
                   )}
                   {active && (
                     <motion.span
@@ -152,10 +153,13 @@ export default function AppHeader() {
                   type="button"
                   data-free-click
                   onClick={() => openRegister("signin")}
+                  aria-label="Sign in"
+                  title="Sign in"
                   className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2 text-[14px] font-semibold text-ink-2 transition-colors hover:bg-sunken hover:text-ink sm:h-10 sm:px-2.5 sm:text-[15px]"
                 >
                   <UserRound className="hidden h-4 w-4 sm:block" strokeWidth={1.75} />
-                  Sign in
+                  {/* Tablets: the icon alone, so the tabs fit beside it. */}
+                  <span className="sm:hidden lg:inline">Sign in</span>
                 </button>
                 <button
                   type="button"
@@ -179,7 +183,7 @@ export default function AppHeader() {
         className="hx-glass hx-glass-bottom fixed inset-x-0 bottom-0 z-40 border-t pb-[max(6px,env(safe-area-inset-bottom))] backdrop-blur-md sm:hidden"
       >
         <div className="flex items-stretch justify-around">
-          {nav.map(({ href, short, Icon }) => {
+          {nav.map(({ href, short, Icon, beta }) => {
             const active = pathname.startsWith(href) || (href === "/dashboard" && pathname.startsWith("/circular"));
             return (
               <Link
@@ -190,8 +194,13 @@ export default function AppHeader() {
                   active ? "text-accent" : "text-ink-3 active:text-ink"
                 }`}
               >
-                <Icon className="h-6 w-6" strokeWidth={active ? 2.2 : 1.75} aria-hidden />
-                {short}
+                <span className="relative">
+                  <Icon className="h-6 w-6" strokeWidth={active ? 2.2 : 1.75} aria-hidden />
+                  {beta && (
+                    <span className="beta-pill absolute -right-7 -top-1.5 rounded-full px-1 py-px text-[9.5px] font-bold leading-tight">Beta</span>
+                  )}
+                </span>
+                <span className="whitespace-nowrap">{short}</span>
               </Link>
             );
           })}
