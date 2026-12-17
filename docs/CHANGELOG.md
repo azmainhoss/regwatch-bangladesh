@@ -5,6 +5,28 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 17 December 2026: new tabs (Find a circular, Amar Circular AI), circular page buttons, new fonts
+
+Owner's requests, on desktop and phone:
+- **Circular page buttons:** Ask circular, History & links and Assign to team on the left; Source pages and an ↗ icon
+  that opens the original circular on the regulator's website on the right. Favourite, Read later, Add to list and
+  Email are icons beside the title. The More button is gone; Compare and Add to register show in the row only when
+  they apply. The large mind map opens from "Open large" on the mind map section (the Mind map button went).
+- **Ask this circular** no longer sits at the bottom of the analysis; it opens under the buttons from Ask circular.
+- **Amar Circular AI (beta)** is a tab (`/ai`): a heading and one big box to start, with example questions; after a
+  question it reads as a conversation (question on the right, the answer, numbered sources that open the circular at
+  that page, follow-up questions built from the circulars it cited, and the box fixed at the bottom with Answered /
+  Writing the answer). Old `/search?tab=ask` links go there.
+- **Find a circular** replaces Search (`/search`): filters on the left (words or number, issued by, department,
+  published, type, status, sort, Reset search; folded behind "Filters" on phones and tablets), a results table on the
+  right (Circular, Issued, Department, Status, View) with page numbers; phones get cards. With no words and no filters
+  it lists the newest circulars. The server's search now lists matches for filters alone, newest first, without
+  snippets (`documents/search.py`, test in `test_search_and_ask.py`).
+- **Dashboard:** the big "Amar Circular Intelligence" box went; a slim box filters the list, beside an "Ask AI" link.
+- **Tabs:** Dashboard · Find a circular · Amar Circular AI (Beta); phones and tablets show Dashboard · Find · AI.
+- **Fonts:** Inter for text and headings (the serif headline face went), Hind Siliguri for Bangla, Geist Mono for codes
+  (the `geist` package, as Next 14's Google font list has no Geist Mono).
+
 ## 16 December 2026: phone header, dashboard tag and list wording
 
 - **Phone header:** signed-out visitors had the search field, the free-reads pill, Sign in and Register on one

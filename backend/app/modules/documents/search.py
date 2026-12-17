@@ -266,17 +266,27 @@ async def search_documents(
     sort: str = "newest",
 ) -> SearchResponse:
     terms = query_terms(query)
+    # Browse (Find a circular, 17 Dec 2026): no words but at least one filter lists the matching circulars,
+    # newest first, without snippets.
+    any_filter = any([
+        (department or "").strip() and (department or "").strip().upper() != "ALL",
+        (regulator or "").strip() and (regulator or "").strip().upper() != "ALL",
+        year_from, year_to, date_from, (doc_type or "").strip(), (status or "").strip(),
+    ])
     if not terms or sum(len(t) for t in terms) < 2:
-        return SearchResponse(query=query or "", terms=[], total=0, limit=limit, offset=offset, results=[])
+        if not any_filter:
+            return SearchResponse(query=query or "", terms=[], total=0, limit=limit, offset=offset, results=[])
+        terms = []
 
     live_version = DocumentVersion.status != "SUPERSEDED"
-    page_match = page_matches_any_condition(terms)
+    page_match = page_matches_any_condition(terms) if terms else None
 
     conditions = [
         visible_documents_condition(user),
         ~synthetic_sql_condition(),
-        document_matches_condition(terms),
     ]
+    if terms:
+        conditions.append(document_matches_condition(terms))
     dept = (department or "").strip()
     if dept and dept.upper() != "ALL":
         conditions.append(or_(
@@ -308,7 +318,7 @@ async def search_documents(
             select(Document)
             .options(selectinload(Document.department))
             .where(*conditions)
-            .order_by(*_search_order(terms, sort))
+            .order_by(*(_search_order(terms, sort) if terms else (Document.publication_date.desc(), Document.created_at.desc())))
             .limit(limit)
             .offset(offset)
         )
@@ -320,6 +330,18 @@ async def search_documents(
     issuer_codes = dict((await db.execute(
         select(Institution.id, Institution.code).where(Institution.id.in_({d.institution_id for d in docs if d.institution_id}))
     )).all())
+
+    if not terms:
+        return SearchResponse(query=query or "", terms=[], total=total, limit=limit, offset=offset, results=[
+            SearchHit(
+                document_id=d.id, reference_number=d.reference_number, title=d.title, title_bn=d.title_bn,
+                publication_date=d.publication_date, publication_status=d.publication_status, document_type=d.document_type,
+                department_code=d.department.code if d.department else None, issuer_code=issuer_codes.get(d.institution_id),
+                current_version_id=d.current_version_id, is_private=d.owner_user_id is not None, title_match=False,
+                matching_pages=0, snippets=[],
+            )
+            for d in docs
+        ])
 
     # Up to 3 matching pages per document, in page order.
     rank = func.row_number().over(

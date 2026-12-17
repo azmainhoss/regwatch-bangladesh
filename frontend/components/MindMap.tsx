@@ -205,7 +205,7 @@ export function mindMapSvg(doc: DocumentItem, branches: MindBranch[], p: Palette
   const rootY = Math.max(12, Math.min(height / 2 - rootH / 2, 150));
   const rootMid = rootY + rootH / 2;
   const parts: string[] = [];
-  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${height}" width="${W}" height="${height}" font-family="Source Sans 3, Segoe UI, Roboto, Noto Sans Bengali, Arial, sans-serif">`);
+  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${height}" width="${W}" height="${height}" font-family="Inter, Hind Siliguri, Segoe UI, Roboto, Noto Sans Bengali, Arial, sans-serif">`);
   parts.push(`<rect width="${W}" height="${height}" fill="${p.bg}"/>`);
   // One trunk from the circular down (and up) past every branch, with a short coloured arm to each:
   // no bundle of overlapping curves on tall maps.
@@ -316,7 +316,7 @@ export function mindMapSvgNarrow(doc: DocumentItem, branches: MindBranch[], p: P
   }
   const height = Math.max(y, 160);
   const parts: string[] = [];
-  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${NW} ${height}" width="${NW}" height="${height}" font-family="Source Sans 3, Segoe UI, Roboto, Noto Sans Bengali, Arial, sans-serif">`);
+  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${NW} ${height}" width="${NW}" height="${height}" font-family="Inter, Hind Siliguri, Segoe UI, Roboto, Noto Sans Bengali, Arial, sans-serif">`);
   parts.push(`<rect width="${NW}" height="${height}" fill="${p.bg}"/>`);
   parts.push(`<path d="M ${N_TRUNK} ${rootY + rootH} V ${lastMid}" fill="none" stroke="${p.ink2}" stroke-width="2" opacity="0.55"/>`);
   parts.push(...body);

@@ -3,7 +3,8 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { FileSearch, Search, X } from "lucide-react";
+import { FileSearch, Search, Sparkles, X } from "lucide-react";
+import Link from "next/link";
 import {
   AUTH_CHANGED_EVENT,
   AuthUser,
@@ -31,7 +32,6 @@ import StatusBadge, { InForceBadge, PrivateTag } from "@/components/StatusBadge"
 import { inForceOf, seedDocuments, useRelState } from "@/services/relationshipsStore";
 import { SEARCH_INPUT_ID } from "@/components/AppHeader";
 import { EASE_OUT, EmptyState, Notice, SkeletonLine, titleWithoutRef } from "@/components/ui";
-import DashboardAsk from "@/components/DashboardAsk";
 import FilterMenu from "@/components/FilterMenu";
 import DashboardCards, { BOX_HINTS, type Box } from "@/components/DashboardCards";
 import AssignedPanel from "@/components/AssignedPanel";
@@ -561,12 +561,12 @@ function CircularsPageInner() {
     reg === "BSEC" || reg === "NBR" ? (n === 1 ? `${reg} document` : `${reg} documents`) : mixed ? (n === 1 ? "document" : "documents") : n === 1 ? "circular" : "circulars";
   const askPlaceholder =
     reg === "BSEC"
-      ? "Search BSEC directives and orders, or ask a question (e.g. How much margin loan can one customer get?)"
+      ? "Filter BSEC directives by number or words"
       : reg === "NBR"
-        ? "Search NBR SROs and orders, or ask a question (e.g. What is the tax deducted at source on interest?)"
+        ? "Filter NBR SROs and orders by number or words"
         : mixed
-        ? "Search circulars and directives, or ask a question (e.g. What is the SMA loan provision rate?)"
-        : undefined;
+        ? "Filter circulars by number or words"
+        : "Filter Bangladesh Bank circulars by number or words";
 
   return (
     <div className="space-y-5">
@@ -657,10 +657,35 @@ function CircularsPageInner() {
           team (components/growth). */}
       {currentUser && <TeamSetup />}
 
-      {/* Search and Ask in one box, with the filters centred right under it. */}
-      <section className="pt-6 sm:pt-10" aria-label="Search, ask and filter">
-        <h2 className="mb-4 text-center font-serif text-[26px] font-medium tracking-[-0.01em] text-ink sm:text-[32px]">Amar Circular Intelligence</h2>
-        <DashboardAsk signedIn={!!currentUser} onSearch={setSearch} initial={search} inputId={SEARCH_INPUT_ID} placeholder={askPlaceholder} />
+      {/* A slim box that filters this list, with the filters centred under it. Questions moved to the Amar Circular AI
+          tab and the full search to Find a circular (owner, 17 Dec 2026). */}
+      <section className="pt-5 sm:pt-7" aria-label="Filter the list">
+        <div className="mx-auto flex max-w-[760px] items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" aria-hidden />
+            <label htmlFor={SEARCH_INPUT_ID} className="sr-only">
+              Filter the circulars
+            </label>
+            <input
+              id={SEARCH_INPUT_ID}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={askPlaceholder}
+              lang={/[\u0980-\u09FF]/.test(search) ? "bn" : undefined}
+              className="field h-11 rounded-full pl-10 pr-10"
+              autoComplete="off"
+            />
+            {search && (
+              <button type="button" onClick={() => setSearch("")} aria-label="Clear" className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-ink-3 hover:bg-sunken">
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          <Link href="/ai" className="btn-secondary h-11 shrink-0 rounded-full border-accent/40 px-4 text-accent">
+            <Sparkles className="h-4 w-4" strokeWidth={1.75} />
+            <span className="hidden sm:inline">Ask AI</span>
+          </Link>
+        </div>
         <RegulatorOffer signedIn={!!currentUser} />
         <div aria-label="Filter by category and department" className="mx-auto mt-4 flex max-w-[760px] flex-wrap items-center justify-center gap-1.5">
           {[...(currentUser ? [{ code: "FOR_YOU", label: "For you", count: -1 }] : []), { code: "ALL", label: "All", count: -1 }, ...topicPills].map((t) => {

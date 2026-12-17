@@ -1,6 +1,7 @@
 import SiteFooter from "@/components/home/SiteFooter";
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Newsreader, Noto_Sans_Bengali, Source_Sans_3 } from "next/font/google";
+import { Hind_Siliguri, Inter } from "next/font/google";
+import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import AppHeader from "../components/AppHeader";
 import Providers from "../components/Providers";
@@ -9,34 +10,18 @@ import InstallApp from "../components/InstallApp";
 import Analytics from "../components/Analytics";
 import Link from "next/link";
 
-const latin = Source_Sans_3({
+// Fonts (owner, 17 Dec 2026, "modern fintech"): Inter for text and headings, Hind Siliguri for Bangla, Geist Mono for
+// numbers and codes. Headings use Inter too; the old serif headline face is gone (font-serif now maps to Inter).
+const latin = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
   variable: "--font-latin",
   display: "swap",
 });
 
-const bangla = Noto_Sans_Bengali({
-  subsets: ["bengali"],
+const bangla = Hind_Siliguri({
+  subsets: ["bengali", "latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-bangla",
-  display: "swap",
-});
-
-// Headline face for the home page.
-const serif = Newsreader({
-  subsets: ["latin"],
-  weight: ["500", "600"],
-  variable: "--font-serif",
-  // "optional": the headline never re-paints late when the font arrives, so it no longer delays LCP on slow phones.
-  display: "optional",
-});
-
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-mono",
   display: "swap",
 });
 
@@ -124,7 +109,7 @@ const themeScript = `try{if(localStorage.getItem('theme')==='dark'){document.doc
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${latin.variable} ${bangla.variable} ${mono.variable} ${serif.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${latin.variable} ${bangla.variable} ${GeistMono.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SITE_JSON_LD }} />

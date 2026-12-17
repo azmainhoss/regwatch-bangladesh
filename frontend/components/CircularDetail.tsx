@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowUpRight, BookOpenText, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, MoreHorizontal, FileDown, FileText, GitBranch, ListPlus, Lock, Mail, Network, RefreshCw, Send, ShieldCheck, Sparkles, UserPlus, X } from "lucide-react";
+import { ArrowUpRight, BookOpenText, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, FileDown, FileText, GitBranch, ListPlus, Lock, Mail, Network, RefreshCw, Send, ShieldCheck, Sparkles, UserPlus, X } from "lucide-react";
 import {
   AuthUser,
   ClaimItem,
@@ -289,8 +289,8 @@ export default function CircularDetail(props: Props) {
   useEffect(() => setFolded(allFoldedState()), [doc.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const fold = { folded, toggle: (id: string) => setFolded((f) => ({ ...f, [id]: !f[id] })) };
   const allFolded = FOLDABLE.every((k) => folded[k]);
-  const [moreOpen, setMoreOpen] = useState(false);
-  useEffect(() => setMoreOpen(false), [doc.id]);
+  const [askOpen, setAskOpen] = useState(false);
+  useEffect(() => setAskOpen(false), [doc.id]);
   const [reextracting, setReextracting] = useState(false);
   const [adminMessage, setAdminMessage] = useState<{ type: "success" | "error" | "info"; text: string; canForce?: boolean } | null>(null);
 
@@ -708,7 +708,16 @@ export default function CircularDetail(props: Props) {
 
       {branches.length > 0 && (
         <div data-testid="inline-mind-map">
-          <Section id="mindmap" title="Mind map">
+          <Section
+            id="mindmap"
+            title="Mind map"
+            aside={currentUser ? (
+              <button type="button" onClick={() => setMapOpen(true)} className="btn-ghost h-8 px-2 text-[13px]" data-testid="mind-map-button">
+                <Network className="h-4 w-4" strokeWidth={1.75} />
+                Open large
+              </button>
+            ) : undefined}
+          >
             {currentUser ? (
               <MindMap doc={doc} branches={branches} dark={isDark} onOpenLeaf={openLeaf} full />
             ) : (
@@ -921,7 +930,23 @@ export default function CircularDetail(props: Props) {
         </Section>
       )}
 
-      <Section id="ask" title="Ask this circular">
+    </div>
+    </FoldContext.Provider>
+  );
+
+  // Ask this circular: opened from the "Ask circular" button at the top (owner, 17 Dec 2026: it was buried at the
+  // bottom of the analysis).
+  const askBlock = (
+    <div id="ask" className="mt-1 rounded-panel border border-accent/25 bg-accent-soft/30 p-4">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="flex items-center gap-1.5 text-[14px] font-semibold text-ink">
+          <Sparkles className="h-4 w-4 text-accent" strokeWidth={1.9} aria-hidden />
+          Ask this circular
+        </p>
+        <button type="button" onClick={() => setAskOpen(false)} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-control text-ink-3 hover:bg-sunken">
+          <X className="h-4 w-4" />
+        </button>
+      </div>
         {currentUser ? (
           <>
             <p className="mb-3 max-w-prose text-[14px] text-ink-3">Answers come only from this circular, with the page each quote is on.</p>
@@ -936,6 +961,7 @@ export default function CircularDetail(props: Props) {
                 onChange={(e) => setQaQuery(e.target.value)}
                 placeholder="For example: what is the deadline, and who must report?"
                 className="field flex-1"
+                autoFocus
               />
               <button type="submit" disabled={qaLoading || !qaQuery.trim()} className="btn-primary px-4 py-2">
                 <Send className="h-4 w-4" strokeWidth={1.75} />
@@ -1006,9 +1032,7 @@ export default function CircularDetail(props: Props) {
         ) : (
           <LockCard feature="ask" text="Register free to ask questions about this circular and get answers with the page each quote is on." />
         )}
-      </Section>
     </div>
-    </FoldContext.Provider>
   );
 
   // "Cites": the circulars this one names, by their number (or the name the circular gives, shortened). A link
@@ -1020,6 +1044,7 @@ export default function CircularDetail(props: Props) {
     const short = brief.length > 60 ? `${brief.slice(0, 57).trimEnd()}…` : brief;
     return [{ id: i.id, docId: i.link?.target_document_id ?? null, label: short, quote: short !== name ? `${name}\n\n${i.quote ?? ""}` : i.quote }];
   });
+  const originalUrl = doc.source_url || null;
   const panelBtn = (tab: "pdf" | "pages") =>
     pagePanelOpen && panelTab === tab ? "btn-secondary border-accent/50 bg-accent-soft text-accent hover:bg-accent-soft" : "btn-secondary";
 
@@ -1068,9 +1093,25 @@ export default function CircularDetail(props: Props) {
             </span>
           )}
         </div>
-        <h2 className={`${props.inRow ? "sr-only" : ""} max-w-[60ch] break-words text-[20px] font-semibold leading-[1.3] tracking-[-0.01em] text-ink [text-wrap:balance] sm:text-[24px]`}>
-          {titleWithoutRef(doc.title, doc.reference_number)}
-        </h2>
+        {/* Title with Favourite, Read later, Add to list and Email on its right (owner, 17 Dec 2026). */}
+        <div className="flex items-start gap-3">
+          <h2 className={`${props.inRow ? "sr-only" : ""} min-w-0 flex-1 max-w-[60ch] break-words text-[20px] font-semibold leading-[1.3] tracking-[-0.01em] text-ink [text-wrap:balance] sm:text-[24px]`}>
+            {titleWithoutRef(doc.title, doc.reference_number)}
+          </h2>
+          <div className={`${props.inRow ? "ml-auto" : ""} flex shrink-0 items-center gap-0.5`}>
+            <QuickSave documentId={doc.id} onNeedSignIn={() => needAccount("read_later")} />
+            <AddToList documentId={doc.id} onNeedSignIn={() => needAccount("lists")} iconOnly />
+            <button
+              type="button"
+              onClick={() => (currentUser ? setShareMode("email") : needAccount("email"))}
+              aria-label="Email this circular"
+              title="Email"
+              className="grid h-9 w-9 place-items-center rounded-control text-ink-3 transition-colors hover:bg-sunken hover:text-ink"
+            >
+              <Mail className="h-4 w-4" strokeWidth={1.9} />
+            </button>
+          </div>
+        </div>
         {doc.title_bn && (
           <p lang="bn" className="max-w-[60ch] text-[17px] text-ink-2">
             {doc.title_bn}
@@ -1092,87 +1133,70 @@ export default function CircularDetail(props: Props) {
         <Backtrail documentId={doc.id} status={relStatus} back={backLinks} />
         <YearLinks documentId={doc.id} />
         <AppliesBar documentId={doc.id} />
-        {/* Actions (audit 2026-11-25): primary first (source pages, mind map, history, assign), then save and email;
-            Original PDF, compare and add-to-register sit under "More". Phones show the first two and Save. */}
+        {/* Actions (owner, 17 Dec 2026): Ask circular, History & links, Assign to team on the left; Source pages and
+            the original circular on bb.org.bd (or the regulator's site) on the right. No "More": save, lists and email
+            sit beside the title. Compare and Add to register show only when they apply. */}
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          {pages.length > 0 ? (
-            <button type="button" onClick={() => showPanel("pages")} aria-pressed={pagePanelOpen && panelTab === "pages"} className={panelBtn("pages")}>
-              <BookOpenText className="h-4 w-4" strokeWidth={1.75} />
-              Source pages
-            </button>
-          ) : (
-            // No readable pages yet: the PDF is the only way to the original, so it stays up front.
-            <button type="button" onClick={() => showPanel("pdf")} aria-pressed={pagePanelOpen && panelTab === "pdf"} className={panelBtn("pdf")}>
-              <FileText className="h-4 w-4" strokeWidth={1.75} />
-              Original PDF
+          <button
+            type="button"
+            onClick={() => (currentUser ? setAskOpen((o) => !o) : needAccount("ask"))}
+            aria-expanded={askOpen}
+            className={askOpen ? "btn-primary" : "btn-secondary border-accent/40 text-accent"}
+            data-testid="ask-circular-button"
+          >
+            <Sparkles className="h-4 w-4" strokeWidth={1.75} />
+            Ask circular
+          </button>
+          <Link href={`/circular/${doc.id}/links`} className="btn-secondary" data-testid="history-links-button">
+            <GitBranch className="h-4 w-4" strokeWidth={1.75} />
+            History &amp; links
+          </Link>
+          <button type="button" className="btn-secondary" onClick={() => (currentUser ? setShareMode("assign") : needAccount("assign"))}>
+            <UserPlus className="h-4 w-4" strokeWidth={1.75} />
+            Assign to team
+          </button>
+          <CompareButtons doc={doc} outgoing={relStatus?.outgoing ?? []} />
+          {canAddToRegister && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setAddOpen(true)}
+              title="Add this circular's requirements to your bank's checklist, with owners, due dates and evidence"
+              data-testid="add-to-register-button"
+            >
+              <ListPlus className="h-4 w-4" strokeWidth={1.75} />
+              Add to register
             </button>
           )}
-          <button type="button" onClick={() => (currentUser ? setMapOpen(true) : needAccount("mind_map"))} className="btn-secondary" data-testid="mind-map-button">
-            <Network className="h-4 w-4" strokeWidth={1.75} />
-            Mind map
-          </button>
-          <span className="hidden sm:contents">
-            <Link href={`/circular/${doc.id}/links`} className="btn-secondary" data-testid="history-links-button">
-              <GitBranch className="h-4 w-4" strokeWidth={1.75} />
-              History &amp; links
-            </Link>
-            <button type="button" className="btn-secondary" onClick={() => (currentUser ? setShareMode("assign") : needAccount("assign"))}>
-              <UserPlus className="h-4 w-4" strokeWidth={1.75} />
-              Assign to team
-            </button>
+          <span className="ml-auto flex items-center gap-2">
+            {pages.length > 0 ? (
+              <button type="button" onClick={() => showPanel("pages")} aria-pressed={pagePanelOpen && panelTab === "pages"} className={panelBtn("pages")}>
+                <BookOpenText className="h-4 w-4" strokeWidth={1.75} />
+                Source pages
+              </button>
+            ) : (
+              // No readable pages yet: the PDF is the only way to the original.
+              <button type="button" onClick={() => showPanel("pdf")} aria-pressed={pagePanelOpen && panelTab === "pdf"} className={panelBtn("pdf")}>
+                <FileText className="h-4 w-4" strokeWidth={1.75} />
+                Original PDF
+              </button>
+            )}
+            {originalUrl && (
+              <a
+                href={originalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => { if (!currentUser) { e.preventDefault(); needAccount("pdf"); } }}
+                aria-label="Open the original circular on the regulator's website"
+                title="Original circular (opens the regulator's website)"
+                className="grid h-9 w-9 place-items-center rounded-control text-ink-2 ring-1 ring-inset ring-line transition-colors hover:bg-sunken hover:text-ink"
+              >
+                <ArrowUpRight className="h-4 w-4" strokeWidth={1.9} />
+              </a>
+            )}
           </span>
-          <span className="mx-0.5 hidden h-6 w-px bg-line sm:inline-block" aria-hidden />
-          <QuickSave documentId={doc.id} onNeedSignIn={() => needAccount("read_later")} />
-          <span className="hidden sm:contents">
-            <AddToList documentId={doc.id} onNeedSignIn={() => needAccount("lists")} />
-            <button type="button" className="btn-secondary" onClick={() => (currentUser ? setShareMode("email") : needAccount("email"))}>
-              <Mail className="h-4 w-4" strokeWidth={1.75} />
-              Email
-            </button>
-          </span>
-          <button type="button" onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen} className="btn-secondary">
-            <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} />
-            {moreOpen ? "Less" : "More"}
-          </button>
-          {moreOpen && (
-            <div className="flex w-full flex-wrap gap-2">
-              <span className="contents sm:hidden">
-                <Link href={`/circular/${doc.id}/links`} className="btn-secondary" data-testid="history-links-button-more">
-                  <GitBranch className="h-4 w-4" strokeWidth={1.75} />
-                  History &amp; links
-                </Link>
-                <button type="button" className="btn-secondary" onClick={() => (currentUser ? setShareMode("assign") : needAccount("assign"))}>
-                  <UserPlus className="h-4 w-4" strokeWidth={1.75} />
-                  Assign to team
-                </button>
-                <AddToList documentId={doc.id} onNeedSignIn={() => needAccount("lists")} />
-                <button type="button" className="btn-secondary" onClick={() => (currentUser ? setShareMode("email") : needAccount("email"))}>
-                  <Mail className="h-4 w-4" strokeWidth={1.75} />
-                  Email
-                </button>
-              </span>
-              {pages.length > 0 && (
-                <button type="button" onClick={() => showPanel("pdf")} aria-pressed={pagePanelOpen && panelTab === "pdf"} className={panelBtn("pdf")}>
-                  <FileText className="h-4 w-4" strokeWidth={1.75} />
-                  Original PDF
-                </button>
-              )}
-              <CompareButtons doc={doc} outgoing={relStatus?.outgoing ?? []} />
-              {canAddToRegister && (
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setAddOpen(true)}
-                  title="Add this circular's requirements to your bank's checklist, with owners, due dates and evidence"
-                  data-testid="add-to-register-button"
-                >
-                  <ListPlus className="h-4 w-4" strokeWidth={1.75} />
-                  Add to register
-                </button>
-              )}
-            </div>
-          )}
         </div>
+        {askOpen && currentUser && askBlock}
 
         {props.viewingVersionId && props.viewingVersionId !== doc.current_version_id && (
           <Notice kind="info">You are viewing an older version of this circular (the one the register item was built from).</Notice>

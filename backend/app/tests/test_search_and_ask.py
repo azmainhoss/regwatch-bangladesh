@@ -205,6 +205,19 @@ async def test_search_filters(client):
 
 
 @pytest.mark.asyncio
+async def test_search_with_filters_and_no_words_lists_matches_newest_first(client):
+    # Find a circular (17 Dec 2026): filters alone list circulars; no filter and no words still returns nothing.
+    tok = _tok()
+    a, _ = await make_real_doc([f"{tok} text"], reference=f"BRPD-{tok}", published=date(2031, 5, 1), doc_type="GUIDELINE")
+    b, _ = await make_real_doc([f"{tok} text"], reference=f"DOS-{tok}", published=date(2031, 6, 1), doc_type="GUIDELINE")
+    body = await search(client, doc_type="GUIDELINE", date_from="2031-01-01")
+    got = [r["document_id"] for r in body["results"]]
+    assert got[:2] == [str(b.id), str(a.id)] and body["total"] >= 2
+    assert all(r["snippets"] == [] for r in body["results"])
+    assert (await search(client))["total"] == 0
+
+
+@pytest.mark.asyncio
 async def test_search_returns_at_most_three_snippets_per_document(client):
     tok = _tok()
     doc, _ = await make_real_doc([f"Page {n} mentions {tok}." for n in range(1, 7)])

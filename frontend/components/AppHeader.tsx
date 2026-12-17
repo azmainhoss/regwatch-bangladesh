@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Activity, Briefcase, LayoutDashboard, Search, Shield, UserRound } from "lucide-react";
+import { Activity, Briefcase, LayoutDashboard, Search, Shield, Sparkles, UserRound } from "lucide-react";
 import AccountModal from "./AccountModal";
 import BellButton from "./alerts/BellButton";
 import GrowthHost from "./growth/GrowthHost";
@@ -68,11 +68,13 @@ export default function AppHeader() {
   };
 
   const nav = [
-    { href: "/dashboard", label: "Dashboard", Icon: LayoutDashboard, show: true },
-    { href: "/search", label: "Search", Icon: Search, show: true },
-    { href: "/workspace", label: "Workspace", Icon: Briefcase, show: !!currentUser },
-    { href: "/admin", label: "Admin", Icon: Shield, show: !!currentUser?.is_superuser },
-    { href: "/summary", label: "Status", Icon: Activity, show: !!currentUser?.is_superuser },
+    // Tabs (owner, 17 Dec 2026): Dashboard, Find a circular, Amar Circular AI (beta). Phones use the short names.
+    { href: "/dashboard", label: "Dashboard", short: "Dashboard", Icon: LayoutDashboard, show: true },
+    { href: "/search", label: "Find a circular", short: "Find", Icon: Search, show: true },
+    { href: "/ai", label: "Amar Circular AI", short: "AI", Icon: Sparkles, show: true, beta: true },
+    { href: "/workspace", label: "Workspace", short: "Workspace", Icon: Briefcase, show: !!currentUser },
+    { href: "/admin", label: "Admin", short: "Admin", Icon: Shield, show: !!currentUser?.is_superuser },
+    { href: "/summary", label: "Status", short: "Status", Icon: Activity, show: !!currentUser?.is_superuser },
   ].filter((n) => n.show);
 
   // A reader who skipped the name step is shown by the start of their email.
@@ -105,7 +107,11 @@ export default function AppHeader() {
                   aria-current={active ? "page" : undefined}
                   className={`relative flex min-h-[44px] items-center rounded-control px-2 transition-colors sm:min-h-0 sm:px-2.5 sm:py-1.5 ${active ? "text-ink" : "text-ink-3 hover:text-ink"}`}
                 >
-                  {item.label}
+                  <span className="whitespace-nowrap xl:hidden">{item.short}</span>
+                  <span className="hidden whitespace-nowrap xl:inline">{item.label}</span>
+                  {item.beta && (
+                    <span className="ml-1.5 hidden rounded-full bg-accent-soft px-1.5 py-px text-[11px] font-semibold text-accent xl:inline">Beta</span>
+                  )}
                   {active && (
                     <motion.span
                       layoutId="nav-underline"
@@ -193,7 +199,7 @@ export default function AppHeader() {
         className="hx-glass hx-glass-bottom fixed inset-x-0 bottom-0 z-40 border-t pb-[max(6px,env(safe-area-inset-bottom))] backdrop-blur-md sm:hidden"
       >
         <div className="flex items-stretch justify-around">
-          {nav.map(({ href, label, Icon }) => {
+          {nav.map(({ href, short, Icon }) => {
             const active = pathname.startsWith(href) || (href === "/dashboard" && pathname.startsWith("/circular"));
             return (
               <Link
@@ -205,7 +211,7 @@ export default function AppHeader() {
                 }`}
               >
                 <Icon className="h-6 w-6" strokeWidth={active ? 2.2 : 1.75} aria-hidden />
-                {label}
+                {short}
               </Link>
             );
           })}

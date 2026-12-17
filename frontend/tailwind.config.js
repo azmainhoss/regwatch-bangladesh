@@ -39,8 +39,9 @@ module.exports = {
       fontFamily: {
         sans: ["var(--font-latin)", "var(--font-bangla)", "system-ui", "sans-serif"],
         bangla: ["var(--font-bangla)", "var(--font-latin)", "sans-serif"],
-        serif: ["var(--font-serif)", "Georgia", "serif"],
-        mono: ["var(--font-mono)", "ui-monospace", "Consolas", "monospace"],
+        // Headings use Inter as well (owner, 17 Dec 2026); font-serif stays as a name so old classes keep working.
+        serif: ["var(--font-latin)", "var(--font-bangla)", "system-ui", "sans-serif"],
+        mono: ["var(--font-geist-mono)", "ui-monospace", "Consolas", "monospace"],
       },
       fontSize: {
         "2xs": ["0.6875rem", { lineHeight: "1rem" }],

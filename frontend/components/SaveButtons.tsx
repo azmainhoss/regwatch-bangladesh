@@ -47,7 +47,7 @@ export function QuickSave({ documentId, size = "md", onNeedSignIn }: { documentI
 }
 
 /** "Add to list": the person's own lists with a tick on the ones holding this circular, plus "New list". */
-export function AddToList({ documentId, onNeedSignIn }: { documentId: string; onNeedSignIn?: () => void }) {
+export function AddToList({ documentId, onNeedSignIn, iconOnly = false }: { documentId: string; onNeedSignIn?: () => void; iconOnly?: boolean }) {
   const s = useLists();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -84,15 +84,29 @@ export function AddToList({ documentId, onNeedSignIn }: { documentId: string; on
 
   return (
     <div className="relative" ref={ref}>
-      <button
-        type="button"
-        onClick={() => (s.userId ? setOpen((o) => !o) : onNeedSignIn?.())}
-        aria-expanded={open}
-        className="btn-secondary h-9 gap-1.5 px-3 text-[13.5px]"
-      >
-        <ListPlus className="h-4 w-4" strokeWidth={1.9} />
-        {count > 0 ? `In ${count} ${count === 1 ? "list" : "lists"}` : "Add to list"}
-      </button>
+      {iconOnly ? (
+        // Beside the circular's title (owner, 17 Dec 2026): an icon like Favourite and Read later.
+        <button
+          type="button"
+          onClick={() => (s.userId ? setOpen((o) => !o) : onNeedSignIn?.())}
+          aria-expanded={open}
+          aria-label={count > 0 ? `In ${count} ${count === 1 ? "list" : "lists"}` : "Add to list"}
+          title={count > 0 ? `In ${count} ${count === 1 ? "list" : "lists"}` : "Add to list"}
+          className={`grid h-9 w-9 place-items-center rounded-control transition-colors hover:bg-sunken ${count > 0 ? "text-accent" : "text-ink-3 hover:text-ink"}`}
+        >
+          <ListPlus className="h-4 w-4" strokeWidth={1.9} />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => (s.userId ? setOpen((o) => !o) : onNeedSignIn?.())}
+          aria-expanded={open}
+          className="btn-secondary h-9 gap-1.5 px-3 text-[13.5px]"
+        >
+          <ListPlus className="h-4 w-4" strokeWidth={1.9} />
+          {count > 0 ? `In ${count} ${count === 1 ? "list" : "lists"}` : "Add to list"}
+        </button>
+      )}
       {open && (
         <div className="absolute right-0 z-30 mt-1.5 w-64 rounded-panel border border-line bg-surface p-1.5 shadow-lg">
           {custom.length === 0 && <p className="px-2.5 py-2 text-[13px] text-ink-3">No lists yet. Name one below.</p>}

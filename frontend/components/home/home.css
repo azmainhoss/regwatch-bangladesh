@@ -2,7 +2,7 @@
 .hx-mono { font-family: var(--font-mono), ui-monospace, Menlo, monospace; }
 .hx-eyebrow { font: 600 12.5px var(--font-mono), ui-monospace, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--accent)); }
 .hx-eyebrow + .hx-h2 { margin-top: 22px; }
-.hx-h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 500; letter-spacing: -.015em; line-height: 1.04; font-size: clamp(32px, 4.6vw, 54px); color: rgb(var(--ink)); margin: 0; }
+.hx-h2 { font-family: var(--font-serif), system-ui, sans-serif; font-weight: 600; letter-spacing: -.025em; line-height: 1.04; font-size: clamp(32px, 4.6vw, 54px); color: rgb(var(--ink)); margin: 0; }
 .hx-lead { font-size: 18px; line-height: 1.6; color: rgb(var(--ink-2)); max-width: 620px; }
 .hx-reveal { opacity: 0; transform: translateY(22px); transition: opacity .8s ease, transform .8s ease; }
 .hx-reveal.hx-in { opacity: 1; transform: none; }
@@ -13,7 +13,7 @@
 .hx-st { background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); border-radius: 14px; padding: 14px 16px; text-align: left; transition: border-color .2s, box-shadow .2s; }
 .hx-st:hover { border-color: rgb(var(--accent) / .45); }
 .hx-st.on { border-color: rgb(var(--accent)); box-shadow: inset 0 0 0 1px rgb(var(--accent)); }
-.hx-st .v { font: 600 34px/1.1 var(--font-serif), Georgia, serif; color: rgb(var(--ink)); margin-top: 6px; }
+.hx-st .v { font: 600 34px/1.1 var(--font-serif), system-ui, sans-serif; color: rgb(var(--ink)); margin-top: 6px; }
 .hx-st .bar { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 10px; min-height: 7px; }
 .hx-st .bar i { width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--accent)); }
 .hx-st .bar i.dim { background: rgb(var(--line)); }
@@ -29,7 +29,7 @@
 .hx-cell.hot { background: rgb(34 94 72 / .12); outline: 2px solid #225E48; }
 .dark .hx-cell.hot { outline-color: rgb(var(--accent)); }
 .hx-cnt { position: absolute; top: 8px; right: 11px; font: 500 14px var(--font-mono), monospace; color: rgb(var(--ink-3)); }
-.hx-big { position: absolute; top: 10px; left: 13px; color: rgb(var(--accent)); font: 600 40px/1 var(--font-serif), Georgia, serif; }
+.hx-big { position: absolute; top: 10px; left: 13px; color: rgb(var(--accent)); font: 600 40px/1 var(--font-serif), system-ui, sans-serif; }
 .hx-big small { display: block; font: 600 14px var(--font-sans, system-ui); margin-top: 4px; }
 .hx-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; transition: left .6s, top .6s, opacity .3s; cursor: pointer; padding: 0; }
 .hx-dot.set { width: 5px; height: 5px; margin: -2.5px; background: rgb(var(--ink-3) / .55); }
