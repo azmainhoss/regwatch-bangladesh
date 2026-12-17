@@ -7,6 +7,17 @@ is in the commits (`git log`) and the linked documents.
 
 
 
+## 17 December 2026: Amar Circular sent to Google Play review
+
+- The Android app (1.2.1, version code 5) is on Google Play as a **closed test**, sent for Google's review on 17 Dec.
+  Package `com.amarcircular.app`, developer account "Splendid Chartered Advisory", available in Bangladesh only,
+  testers from the existing 16-person email list, feedback to privacy@amarcircular.com.
+- Store listing, images, category (Business), content rating (Everyone), privacy policy, Data safety, Target audience
+  (18 and over) and a reviewer account for Google were all filled in.
+- Play signs the app with its own key ("Releases are signed by Google Play"), not the key used for the GitHub APK. Someone
+  who installed the GitHub APK has to uninstall it before installing from Play.
+- Next: once Google approves, at least 12 testers stay opted in for 14 days, then apply for production access.
+
 ## 17 December 2026: Android 1.2.1, the star is for Favourites only
 
 - The phone app used a star for "For you" (circulars that apply to your institution type), while starring a circular
