@@ -133,6 +133,7 @@ export default function FindCircularPage() {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
+  const [moreFilters, setMoreFilters] = useState(false);
 
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [total, setTotal] = useState(0);
@@ -181,6 +182,7 @@ export default function FindCircularPage() {
       sort: p.get("sort") === "newest" ? "newest" : "",
     });
     setPage(Math.max(1, Number(p.get("page")) || 1));
+    if (p.get("doc_type") || p.get("status") || p.get("sort")) setMoreFilters(true);
     setReady(true);
   }, []);
 
@@ -287,14 +289,14 @@ export default function FindCircularPage() {
   const heading = words || hasFilter ? "Search results" : "Newest circulars";
 
   return (
-    <div className="grid gap-6 pb-10 pt-4 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8 lg:pt-6">
+    <div className="grid gap-8 pb-14 pt-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-12 lg:pt-10">
       {/* Filters */}
       <aside aria-label="Search filters" className="lg:sticky lg:top-[calc(var(--ticker-h,0px)+96px)] lg:self-start">
-        <h1 className="text-[24px] font-semibold tracking-[-0.015em] text-ink">Find a circular</h1>
+        <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-ink">Find a circular</h1>
         <p className="mt-1 text-[14px] leading-relaxed text-ink-3">
-          Search by circular number, title or any words inside it. Narrow it down with the filters.
+          By number, title or any words inside it.
         </p>
-        <div className="mt-5 space-y-4">
+        <div className="mt-7 space-y-5">
           <Field label="Words or circular number" htmlFor="find-q">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" aria-hidden />
@@ -305,7 +307,7 @@ export default function FindCircularPage() {
                   setQ(e.target.value);
                   setPage(1);
                 }}
-                placeholder="e.g. BRPD 15, remittance, SMA provision"
+                placeholder="e.g. BRPD 15 or remittance"
                 lang={hasBangla(q) ? "bn" : undefined}
                 className="field h-11 pl-9 pr-9"
                 autoComplete="off"
@@ -341,7 +343,7 @@ export default function FindCircularPage() {
             </span>
             <ChevronDown className={`h-4 w-4 transition-transform ${showFilters ? "rotate-180" : ""}`} />
           </button>
-          <div className={`${showFilters ? "grid" : "hidden"} grid-cols-2 gap-3 lg:grid lg:grid-cols-1 lg:gap-4`}>
+          <div className={`${showFilters ? "grid" : "hidden"} grid-cols-2 gap-4 lg:grid lg:grid-cols-1 lg:gap-5`}>
             <Field label="Issued by" htmlFor="find-reg">
               <select
                 id="find-reg"
@@ -389,6 +391,17 @@ export default function FindCircularPage() {
                 ))}
               </select>
             </Field>
+            <button
+              type="button"
+              onClick={() => setMoreFilters((v) => !v)}
+              aria-expanded={moreFilters}
+              className="col-span-2 flex items-center gap-1 text-left text-[13.5px] font-semibold text-accent hover:underline lg:col-span-1"
+            >
+              <ChevronDown className={`h-4 w-4 transition-transform ${moreFilters ? "rotate-180" : ""}`} />
+              {moreFilters ? "Fewer filters" : "More filters"}
+            </button>
+            {moreFilters && (
+              <>
             <Field label="Type" htmlFor="find-type">
               <select id="find-type" className="field h-11" value={filters.doc_type} onChange={(e) => setFilter("doc_type", e.target.value)}>
                 {DOC_TYPES.map((o) => (
@@ -413,6 +426,8 @@ export default function FindCircularPage() {
                 <option value="newest">Newest first</option>
               </select>
             </Field>
+              </>
+            )}
           </div>
           <button type="button" onClick={reset} disabled={!q && !hasFilter && !filters.sort} className={`${showFilters ? "flex" : "hidden"} btn-secondary h-11 w-full justify-center lg:flex`}>
             <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
@@ -424,7 +439,7 @@ export default function FindCircularPage() {
       {/* Results */}
       <section aria-label="Results" ref={tableTop} className="min-w-0 scroll-mt-[calc(var(--ticker-h,0px)+96px)]">
         <div className="overflow-hidden rounded-panel border border-line bg-surface shadow-panel">
-          <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+          <div className="flex items-center gap-2 border-b border-line px-6 py-4">
             <FileSearch className="h-4 w-4 text-ink-3" aria-hidden />
             <h2 className="text-[14.5px] font-semibold text-ink">{heading}</h2>
             <span className="rounded-full bg-sunken px-2 py-0.5 text-[12.5px] font-semibold tabular-nums text-ink-2">{loading && !hits.length ? "…" : total.toLocaleString("en")}</span>
@@ -452,27 +467,26 @@ export default function FindCircularPage() {
               {/* Wide screens: a table */}
               <table className="hidden w-full text-left md:table">
                 <thead>
-                  <tr className="border-b border-line bg-sunken/50 text-[12.5px] font-semibold text-ink-3">
-                    <th scope="col" className="px-4 py-2.5">Circular</th>
-                    <th scope="col" className="w-[120px] px-3 py-2.5">Issued</th>
-                    <th scope="col" className="w-[120px] px-3 py-2.5">Department</th>
-                    <th scope="col" className="w-[70px] px-3 py-2.5">Status</th>
-                    <th scope="col" className="w-[76px] px-4 py-2.5 text-right">
+                  <tr className="border-b border-line text-[12.5px] font-medium uppercase tracking-[0.04em] text-ink-3">
+                    <th scope="col" className="px-6 py-3">Circular</th>
+                    <th scope="col" className="w-[130px] px-4 py-3">Issued</th>
+                    <th scope="col" className="w-[90px] px-6 py-3 text-right">
                       <span className="sr-only">Open</span>
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   {hits.map((h) => (
-                    <tr key={h.document_id} className="group border-b border-line last:border-b-0 hover:bg-sunken/40">
-                      <td className="px-4 py-3 align-top">
+                    <tr key={h.document_id} className="group border-b border-line/70 last:border-b-0 hover:bg-sunken/40">
+                      <td className="px-6 py-4 align-top">
                         <Link href={openHref(h.document_id, h.snippets[0]?.page_number)} className="block">
-                          <span className="flex flex-wrap items-center gap-1.5">
+                          <span className="flex flex-wrap items-center gap-2">
                             {multiReg && <RegulatorTag code={h.issuer_code} />}
                             <span className="refno">{multiReg ? rowLabel(h) : h.reference_number || "Circular"}</span>
+                            <StatusBadge status={h.publication_status} size="sm" reader />
                             {h.is_private && <PrivateTag />}
                           </span>
-                          <span lang={hasBangla(h.title) ? "bn" : undefined} className="mt-0.5 line-clamp-2 text-[14.5px] font-medium leading-snug text-ink group-hover:text-accent">
+                          <span lang={hasBangla(h.title) ? "bn" : undefined} className="mt-1 line-clamp-2 text-[15px] font-medium leading-snug text-ink group-hover:text-accent">
                             {titleWithoutRef(h.title, h.reference_number)}
                           </span>
                           {h.snippets[0] && (
@@ -483,12 +497,8 @@ export default function FindCircularPage() {
                           )}
                         </Link>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3 align-top text-[13.5px] tabular-nums text-ink-2">{shortDate(h.publication_date)}</td>
-                      <td className="px-3 py-3 align-top text-[13.5px] text-ink-2">{h.department_code || "–"}</td>
-                      <td className="px-3 py-3 align-top">
-                        <StatusBadge status={h.publication_status} size="sm" reader />
-                      </td>
-                      <td className="px-4 py-3 text-right align-top">
+                      <td className="whitespace-nowrap px-4 py-4 align-top text-[13.5px] tabular-nums text-ink-3">{shortDate(h.publication_date)}</td>
+                      <td className="px-6 py-4 text-right align-top">
                         <Link href={openHref(h.document_id, h.snippets[0]?.page_number)} className="inline-flex items-center gap-0.5 text-[13.5px] font-semibold text-accent hover:underline">
                           View
                           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
@@ -503,7 +513,7 @@ export default function FindCircularPage() {
               <ul className="divide-y divide-line md:hidden">
                 {hits.map((h) => (
                   <li key={h.document_id}>
-                    <Link href={openHref(h.document_id, h.snippets[0]?.page_number)} className="block px-4 py-3 active:bg-sunken">
+                    <Link href={openHref(h.document_id, h.snippets[0]?.page_number)} className="block px-4 py-4 active:bg-sunken">
                       <span className="flex flex-wrap items-center gap-1.5">
                         {multiReg && <RegulatorTag code={h.issuer_code} />}
                         <span className="refno">{multiReg ? rowLabel(h) : h.reference_number || "Circular"}</span>
@@ -527,7 +537,7 @@ export default function FindCircularPage() {
           )}
 
           {lastPage > 1 && (
-            <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3">
+            <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-6 py-4">
               <button type="button" onClick={() => goPage(page - 1)} disabled={page <= 1} className="btn-secondary h-9 px-3 disabled:opacity-40">
                 <ChevronLeft className="h-4 w-4" />
                 Previous

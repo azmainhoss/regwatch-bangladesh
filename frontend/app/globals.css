@@ -286,3 +286,37 @@ html.dark {
 [role="dialog"][data-nudge="0"] { animation-name: modal-nudge-b; }
 @keyframes modal-nudge { 0%, 100% { translate: 0 0; } 20% { translate: -8px 0; } 40% { translate: 7px 0; } 60% { translate: -5px 0; } 80% { translate: 3px 0; } }
 @keyframes modal-nudge-b { 0%, 100% { translate: 0 0; } 20% { translate: -8px 0; } 40% { translate: 7px 0; } 60% { translate: -5px 0; } 80% { translate: 3px 0; } }
+
+/* Beta: a blue pill (owner, 17 Dec 2026). */
+.beta-pill { background: #C7DAFB; color: #2563EB; }
+.dark .beta-pill { background: rgba(59, 130, 246, 0.22); color: #93C5FD; }
+
+/* Ask circular (owner, 17 Dec 2026): a dark, glassy teal-black bar with a mint glow and a touch of lavender, after the
+   owner's reference card, so it never reads as the green Register / primary button. */
+.btn-ask {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem;
+  min-height: 42px; padding: 0.55rem 1.1rem; border-radius: 12px; overflow: hidden;
+  font-size: 14px; font-weight: 600; letter-spacing: 0.01em; color: #EAFBF6;
+  background:
+    radial-gradient(120% 220% at 100% 50%, rgba(86, 224, 194, 0.55) 0%, rgba(86, 224, 194, 0) 58%),
+    radial-gradient(70% 160% at 0% 110%, rgba(190, 172, 250, 0.40) 0%, rgba(190, 172, 250, 0) 62%),
+    linear-gradient(120deg, #081315 0%, #0E2427 55%, #12302F 100%);
+  border: 1px solid rgba(150, 240, 222, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 24px -12px rgba(16, 80, 72, 0.75);
+  transition: filter .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.btn-ask svg { color: #7EF0D6; }
+.btn-ask:hover { filter: brightness(1.12) saturate(1.05); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 28px -12px rgba(16, 80, 72, 0.85); }
+.btn-ask:active { transform: translateY(1px); }
+.btn-ask:focus-visible { outline: 2px solid #56E0C2; outline-offset: 2px; }
+.btn-ask[aria-expanded="true"] { border-color: rgba(150, 240, 222, 0.55); filter: brightness(1.15); }
+
+/* "Thinking…": light sweeping across the words while the answer is written (owner, 17 Dec 2026). */
+.thinking-text {
+  background: linear-gradient(90deg, rgb(var(--ink-3)) 0%, rgb(var(--ink-3)) 35%, rgb(var(--ink)) 50%, rgb(var(--ink-3)) 65%, rgb(var(--ink-3)) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: thinking-sweep 1.8s linear infinite;
+}
+@keyframes thinking-sweep { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@media (prefers-reduced-motion: reduce) { .thinking-text { animation: none; color: rgb(var(--ink-3)); background: none; } }

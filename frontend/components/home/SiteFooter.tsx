@@ -29,7 +29,8 @@ export default function SiteFooter({ links }: { links: [string, string][] }) {
             <h5 className="mb-3 text-[14px] font-semibold text-white">Product</h5>
             <nav className="grid gap-2 text-[14.5px]">
               <Link href="/dashboard">Dashboard</Link>
-              <Link href="/search">Search &amp; Ask</Link>
+              <Link href="/search">Find a circular</Link>
+              <Link href="/ai">Amar Circular AI</Link>
               <Link href="/guides">Guides</Link>
               <Link href="/privacy">Privacy</Link>
             </nav>

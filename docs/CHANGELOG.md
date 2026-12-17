@@ -5,6 +5,24 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+## 17 December 2026 (later): design pass on the new tabs and buttons
+
+Owner's review, approved from a preview before deploy:
+- **Find a circular** is calmer: words, issued by, department and published show; type, status and sort sit under
+  "More filters"; the table is Circular and Issued (the Department column repeated the circular number; Ready sits
+  beside the number), with more space.
+- **Regulator tags:** BB #9ED9DB (a lighter shade of the owner's #43ADB1, which no text read well on), NBR #DCD6F7,
+  BSEC #BCE784, each with dark text of its own hue. NBR no longer looks like the amber "Replaced by" badge.
+- **Beta** is a blue pill. **"Thinking…"** shimmers while Amar Circular AI or Ask circular writes an answer.
+- **Ask circular** is a dark, glassy teal-black bar with a mint glow and a touch of lavender (`.btn-ask`), so it
+  never reads as the green Register button. On phones it runs full width, with History & links / Assign to team and
+  Source pages / Original as two even pairs under it. The ↗ to the original has a tooltip naming the site.
+- **Phones:** the top bar is the logo with the account buttons in one row (the search icon went; Find and Ask AI are
+  in the bottom bar, now Dashboard · Find · Ask AI). The dashboard keeps only its list filter box (the Ask AI button
+  beside it went).
+- Footer and home page links say Find a circular and Amar Circular AI instead of Search & Ask; a short chat no
+  longer lets the footer ride up under it.
+
 ## 17 December 2026: new tabs (Find a circular, Amar Circular AI), circular page buttons, new fonts
 
 Owner's requests, on desktop and phone:

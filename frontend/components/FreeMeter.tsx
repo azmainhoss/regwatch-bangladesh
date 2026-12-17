@@ -61,7 +61,7 @@ export function FreeChip({ left }: { left: number }) {
       data-testid="free-chip"
       onClick={() => openRegister("register")}
       title={`Without an account you can read ${FREE_LIMIT} circulars in full.`}
-      className={`flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold tabular-nums ${tone}`}
+      className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[12.5px] font-semibold tabular-nums sm:h-9 sm:px-3 sm:text-[13px] ${tone}`}
     >
       <span className="hidden sm:inline">{text}</span>
       <span className="sm:hidden">{short}</span>

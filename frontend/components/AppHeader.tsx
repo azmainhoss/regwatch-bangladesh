@@ -21,9 +21,9 @@ function Lockup() {
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/lockup.svg" alt="" width={126} height={42} className="h-[42px] w-auto sm:h-[48px] dark:hidden" />
+      <img src="/brand/lockup.svg" alt="" width={126} height={42} className="h-[34px] w-auto sm:h-[48px] dark:hidden" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/lockup-dark.svg" alt="" width={126} height={42} className="hidden h-[42px] w-auto sm:h-[48px] dark:block" />
+      <img src="/brand/lockup-dark.svg" alt="" width={126} height={42} className="hidden h-[34px] w-auto sm:h-[48px] dark:block" />
     </>
   );
 }
@@ -71,7 +71,7 @@ export default function AppHeader() {
     // Tabs (owner, 17 Dec 2026): Dashboard, Find a circular, Amar Circular AI (beta). Phones use the short names.
     { href: "/dashboard", label: "Dashboard", short: "Dashboard", Icon: LayoutDashboard, show: true },
     { href: "/search", label: "Find a circular", short: "Find", Icon: Search, show: true },
-    { href: "/ai", label: "Amar Circular AI", short: "AI", Icon: Sparkles, show: true, beta: true },
+    { href: "/ai", label: "Amar Circular AI", short: "Ask AI", Icon: Sparkles, show: true, beta: true },
     { href: "/workspace", label: "Workspace", short: "Workspace", Icon: Briefcase, show: !!currentUser },
     { href: "/admin", label: "Admin", short: "Admin", Icon: Shield, show: !!currentUser?.is_superuser },
     { href: "/summary", label: "Status", short: "Status", Icon: Activity, show: !!currentUser?.is_superuser },
@@ -92,8 +92,10 @@ export default function AppHeader() {
     <>
       <header className="hx-glass sticky top-0 z-40 border-b backdrop-blur-md">
         {/* Phones: the full logo centred on its own row, then search and account on the row below. */}
-        <div className="mx-auto flex max-w-[1480px] flex-wrap items-center gap-x-2 gap-y-1.5 px-4 pb-2 pt-1.5 relative sm:h-[78px] sm:flex-nowrap sm:gap-8 sm:px-6 sm:py-0 lg:px-8">
-          <Link href="/" className="flex min-h-[44px] w-full shrink-0 items-center justify-center sm:w-auto sm:justify-start" aria-label="Amar Circular home">
+        <div className="relative mx-auto flex max-w-[1480px] items-center gap-x-2 px-4 py-1.5 sm:h-[78px] sm:gap-8 sm:px-6 sm:py-0 lg:px-8">
+          {/* Phones (owner, 17 Dec 2026): the logo shares the row with the account buttons; no search icon here,
+              since Find and Ask AI sit in the bottom bar. */}
+          <Link href="/" className="flex min-h-[44px] shrink-0 items-center" aria-label="Amar Circular home">
             <Lockup />
           </Link>
 
@@ -110,7 +112,7 @@ export default function AppHeader() {
                   <span className="whitespace-nowrap xl:hidden">{item.short}</span>
                   <span className="hidden whitespace-nowrap xl:inline">{item.label}</span>
                   {item.beta && (
-                    <span className="ml-1.5 hidden rounded-full bg-accent-soft px-1.5 py-px text-[11px] font-semibold text-accent xl:inline">Beta</span>
+                    <span className="ml-1.5 hidden beta-pill rounded-full px-1.5 py-px text-[11px] font-semibold xl:inline">Beta</span>
                   )}
                   {active && (
                     <motion.span
@@ -124,29 +126,7 @@ export default function AppHeader() {
             })}
           </nav>
 
-          {/* Phones: the free space in the bar is a search field that opens the Search screen. Signed-out
-              visitors also have the free-reads pill, Sign in and Register on this row, which squeezed the field
-              to "S…" (16 Dec 2026), so for them it is a search button instead. */}
-          {pathname !== "/search" && ready && !currentUser && (
-            <Link
-              href="/search"
-              aria-label="Search circulars"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-control border border-line bg-surface text-ink-3 sm:hidden"
-            >
-              <Search className="h-[18px] w-[18px]" strokeWidth={1.75} />
-            </Link>
-          )}
-          {pathname !== "/search" && !(ready && !currentUser) && (
-            <Link
-              href="/search"
-              className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-control border border-line bg-surface px-3 text-[14px] text-ink-3 sm:hidden"
-            >
-              <Search className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">Search circulars</span>
-            </Link>
-          )}
-
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
 
             {currentUser && <BellButton />}
             {currentUser && !currentUser.is_superuser && <GrowthHost key={currentUser.id} />}
@@ -172,7 +152,7 @@ export default function AppHeader() {
                   type="button"
                   data-free-click
                   onClick={() => openRegister("signin")}
-                  className="flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2.5 text-[15px] font-semibold text-ink-2 transition-colors hover:bg-sunken hover:text-ink sm:h-10"
+                  className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-2 text-[14px] font-semibold text-ink-2 transition-colors hover:bg-sunken hover:text-ink sm:h-10 sm:px-2.5 sm:text-[15px]"
                 >
                   <UserRound className="hidden h-4 w-4 sm:block" strokeWidth={1.75} />
                   Sign in
@@ -181,7 +161,7 @@ export default function AppHeader() {
                   type="button"
                   data-free-click
                   onClick={() => openRegister("register")}
-                  className="btn-primary h-11 shrink-0 whitespace-nowrap px-4 text-[15px] sm:h-10"
+                  className="btn-primary h-10 shrink-0 whitespace-nowrap px-3 text-[14px] sm:h-10 sm:px-4 sm:text-[15px]"
                 >
                   Register
                 </button>

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUp, ChevronRight, Loader2, RotateCcw } from "lucide-react";
+import { ArrowUp, ChevronRight, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import {
   AUTH_CHANGED_EVENT,
   AuthUser,
@@ -214,7 +214,7 @@ export default function AmarCircularAI() {
         <div className="mb-5 text-center">
           <h1 className="inline-flex flex-wrap items-center justify-center gap-2 text-[28px] font-semibold tracking-[-0.02em] text-ink sm:text-[36px]">
             Amar Circular AI
-            <span className="rounded-full bg-accent-soft px-2.5 py-0.5 align-middle text-[12.5px] font-semibold tracking-normal text-accent">Beta</span>
+            <span className="beta-pill rounded-full px-2.5 py-0.5 align-middle text-[12.5px] font-semibold tracking-normal">Beta</span>
           </h1>
           <p className="mx-auto mt-2 max-w-[560px] text-[15px] leading-relaxed text-ink-3">
             Ask about any Bangladesh Bank, BSEC or NBR circular. Every answer shows the page it comes from.
@@ -247,11 +247,11 @@ export default function AmarCircularAI() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[860px] pt-6">
+    <div className="mx-auto flex min-h-[calc(100dvh-220px)] w-full max-w-[860px] flex-col pt-6">
       <div className="mb-4 flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-[15px] font-semibold text-ink">
           Amar Circular AI
-          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11.5px] font-semibold text-accent">Beta</span>
+          <span className="beta-pill rounded-full px-2 py-0.5 text-[11.5px] font-semibold">Beta</span>
         </p>
         <button type="button" onClick={() => setTurns([])} className="btn-ghost h-9 px-2.5 text-[13.5px]" disabled={busy}>
           <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
@@ -259,7 +259,7 @@ export default function AmarCircularAI() {
         </button>
       </div>
 
-      <div className="space-y-8 pb-6" aria-live="polite">
+      <div className="flex-1 space-y-8 pb-6" aria-live="polite">
         {turns.map((t) => (
           <article key={t.id} className="space-y-4">
             <div className="flex justify-end">
@@ -275,9 +275,9 @@ export default function AmarCircularAI() {
 
             {!t.answer && !t.error && (
               <div className="space-y-3">
-                <p className="flex items-center gap-2 text-[14px] text-ink-2">
-                  <Loader2 className="h-4 w-4 animate-spin text-accent" />
-                  Reading the circulars…
+                <p className="flex items-center gap-2 text-[15px] font-medium">
+                  <Sparkles className="h-4 w-4 animate-pulse text-accent" aria-hidden />
+                  <span className="thinking-text">Thinking…</span>
                 </p>
                 {t.matches && t.matches.length > 0 && (
                   <div>
@@ -336,7 +336,7 @@ export default function AmarCircularAI() {
           status={
             busy ? (
               <>
-                <span className="h-2 w-2 animate-pulse rounded-full bg-[rgb(var(--warn))]" /> Writing the answer
+                <span className="h-2 w-2 animate-pulse rounded-full bg-[rgb(var(--warn))]" /> <span className="thinking-text">Thinking…</span>
               </>
             ) : last?.error ? (
               <>

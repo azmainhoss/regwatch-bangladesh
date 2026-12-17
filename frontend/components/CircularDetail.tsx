@@ -977,9 +977,10 @@ export default function CircularDetail(props: Props) {
 
             {qaLoading && !qaResponse && (
               <div className="mt-4 space-y-3 rounded-panel border border-line bg-sunken/50 p-4" aria-live="polite">
-                <p className="flex items-center gap-2 text-[14px] text-ink-2">
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                  Writing the answer. The matching lines are below already.
+                <p className="flex items-center gap-2 text-[14.5px] font-medium">
+                  <Sparkles className="h-4 w-4 animate-pulse text-accent" aria-hidden />
+                  <span className="thinking-text">Thinking…</span>
+                  <span className="text-[13px] font-normal text-ink-3">matching lines below</span>
                 </p>
                 {!qaMatches ? (
                   <SkeletonLine />
@@ -1045,6 +1046,13 @@ export default function CircularDetail(props: Props) {
     return [{ id: i.id, docId: i.link?.target_document_id ?? null, label: short, quote: short !== name ? `${name}\n\n${i.quote ?? ""}` : i.quote }];
   });
   const originalUrl = doc.source_url || null;
+  const originalHost = (() => {
+    try {
+      return originalUrl ? new URL(originalUrl).hostname.replace(/^www\./, "") : "";
+    } catch {
+      return "the regulator's website";
+    }
+  })();
   const panelBtn = (tab: "pdf" | "pages") =>
     pagePanelOpen && panelTab === tab ? "btn-secondary border-accent/50 bg-accent-soft text-accent hover:bg-accent-soft" : "btn-secondary";
 
@@ -1136,63 +1144,77 @@ export default function CircularDetail(props: Props) {
         {/* Actions (owner, 17 Dec 2026): Ask circular, History & links, Assign to team on the left; Source pages and
             the original circular on bb.org.bd (or the regulator's site) on the right. No "More": save, lists and email
             sit beside the title. Compare and Add to register show only when they apply. */}
-        <div className="flex flex-wrap items-center gap-2 pt-1">
+        {/* Phones: Ask circular across the top, then the other four as an even 2 x 2 grid (owner, 17 Dec 2026).
+            Wider screens: one row, Source pages and the original on the right. */}
+        <div className="grid grid-cols-2 gap-2 pt-1 sm:flex sm:flex-wrap sm:items-center">
           <button
             type="button"
             onClick={() => (currentUser ? setAskOpen((o) => !o) : needAccount("ask"))}
             aria-expanded={askOpen}
-            className={askOpen ? "btn-primary" : "btn-secondary border-accent/40 text-accent"}
+            className="btn-ask col-span-2 sm:col-span-1"
             data-testid="ask-circular-button"
           >
-            <Sparkles className="h-4 w-4" strokeWidth={1.75} />
+            <Sparkles className="h-4 w-4" strokeWidth={1.9} />
             Ask circular
           </button>
-          <Link href={`/circular/${doc.id}/links`} className="btn-secondary" data-testid="history-links-button">
+          <Link href={`/circular/${doc.id}/links`} className="btn-secondary justify-center" data-testid="history-links-button">
             <GitBranch className="h-4 w-4" strokeWidth={1.75} />
             History &amp; links
           </Link>
-          <button type="button" className="btn-secondary" onClick={() => (currentUser ? setShareMode("assign") : needAccount("assign"))}>
+          <button type="button" className="btn-secondary justify-center" onClick={() => (currentUser ? setShareMode("assign") : needAccount("assign"))}>
             <UserPlus className="h-4 w-4" strokeWidth={1.75} />
             Assign to team
           </button>
-          <CompareButtons doc={doc} outgoing={relStatus?.outgoing ?? []} />
-          {canAddToRegister && (
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setAddOpen(true)}
-              title="Add this circular's requirements to your bank's checklist, with owners, due dates and evidence"
-              data-testid="add-to-register-button"
-            >
-              <ListPlus className="h-4 w-4" strokeWidth={1.75} />
-              Add to register
-            </button>
-          )}
-          <span className="ml-auto flex items-center gap-2">
+          <span className="col-span-2 flex flex-wrap gap-2 empty:hidden sm:contents">
+            <CompareButtons doc={doc} outgoing={relStatus?.outgoing ?? []} />
+            {canAddToRegister && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setAddOpen(true)}
+                title="Add this circular's requirements to your bank's checklist, with owners, due dates and evidence"
+                data-testid="add-to-register-button"
+              >
+                <ListPlus className="h-4 w-4" strokeWidth={1.75} />
+                Add to register
+              </button>
+            )}
+          </span>
+          <span className="col-span-2 grid grid-cols-2 gap-2 sm:ml-auto sm:flex sm:items-center">
             {pages.length > 0 ? (
-              <button type="button" onClick={() => showPanel("pages")} aria-pressed={pagePanelOpen && panelTab === "pages"} className={panelBtn("pages")}>
+              <button type="button" onClick={() => showPanel("pages")} aria-pressed={pagePanelOpen && panelTab === "pages"} className={`${panelBtn("pages")} justify-center`}>
                 <BookOpenText className="h-4 w-4" strokeWidth={1.75} />
                 Source pages
               </button>
             ) : (
               // No readable pages yet: the PDF is the only way to the original.
-              <button type="button" onClick={() => showPanel("pdf")} aria-pressed={pagePanelOpen && panelTab === "pdf"} className={panelBtn("pdf")}>
+              <button type="button" onClick={() => showPanel("pdf")} aria-pressed={pagePanelOpen && panelTab === "pdf"} className={`${panelBtn("pdf")} justify-center`}>
                 <FileText className="h-4 w-4" strokeWidth={1.75} />
                 Original PDF
               </button>
             )}
             {originalUrl && (
-              <a
-                href={originalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => { if (!currentUser) { e.preventDefault(); needAccount("pdf"); } }}
-                aria-label="Open the original circular on the regulator's website"
-                title="Original circular (opens the regulator's website)"
-                className="grid h-9 w-9 place-items-center rounded-control text-ink-2 ring-1 ring-inset ring-line transition-colors hover:bg-sunken hover:text-ink"
-              >
-                <ArrowUpRight className="h-4 w-4" strokeWidth={1.9} />
-              </a>
+              <span className="group relative flex">
+                <a
+                  href={originalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => { if (!currentUser) { e.preventDefault(); needAccount("pdf"); } }}
+                  aria-label={`Open the original circular on ${originalHost}`}
+                  aria-describedby={`orig-tip-${doc.id}`}
+                  className="btn-secondary w-full justify-center sm:h-9 sm:w-9 sm:px-0"
+                >
+                  <ArrowUpRight className="h-4 w-4" strokeWidth={1.9} />
+                  <span className="sm:hidden">Original</span>
+                </a>
+                <span
+                  id={`orig-tip-${doc.id}`}
+                  role="tooltip"
+                  className="pointer-events-none absolute bottom-full right-0 z-30 mb-2 hidden whitespace-nowrap rounded-control bg-ink px-2.5 py-1.5 text-[12.5px] font-medium text-canvas shadow-lg group-focus-within:block group-hover:block"
+                >
+                  Open the original on {originalHost}
+                </span>
+              </span>
             )}
           </span>
         </div>

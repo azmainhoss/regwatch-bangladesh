@@ -23,7 +23,7 @@ export default function ClosingCTA({ signedIn }: { signedIn: boolean }) {
           {signedIn ? (
             <>
               <Link href="/dashboard" className={primary}>Open the dashboard</Link>
-              <Link href="/search" className={secondary}>Search &amp; Ask</Link>
+              <Link href="/ai" className={secondary}>Ask Amar Circular AI</Link>
             </>
           ) : (
             <>

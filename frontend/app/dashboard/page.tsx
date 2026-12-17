@@ -3,8 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { FileSearch, Search, Sparkles, X } from "lucide-react";
-import Link from "next/link";
+import { FileSearch, Search, X } from "lucide-react";
 import {
   AUTH_CHANGED_EVENT,
   AuthUser,
@@ -681,10 +680,6 @@ function CircularsPageInner() {
               </button>
             )}
           </div>
-          <Link href="/ai" className="btn-secondary h-11 shrink-0 rounded-full border-accent/40 px-4 text-accent">
-            <Sparkles className="h-4 w-4" strokeWidth={1.75} />
-            <span className="hidden sm:inline">Ask AI</span>
-          </Link>
         </div>
         <RegulatorOffer signedIn={!!currentUser} />
         <div aria-label="Filter by category and department" className="mx-auto mt-4 flex max-w-[760px] flex-wrap items-center justify-center gap-1.5">
