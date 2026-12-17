@@ -21,14 +21,20 @@ import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.SupportAgent
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /** One drawn icon and one hue per Bangladesh Bank department, so a list can be scanned without reading. */
 data class DeptLook(val icon: ImageVector, val hue: Color, val name: String)
 
-fun deptLook(code: String?): DeptLook {
+fun deptLook(code: String?, issuer: String? = null): DeptLook {
     val c = (code ?: "").uppercase().substringBefore('-')
+    // BSEC and NBR documents get their regulator's own look; their department codes are not Bangladesh Bank's.
+    when (issuer?.uppercase()) {
+        "BSEC" -> return DeptLook(Icons.Outlined.ShowChart, Color(0xFF4C7A1E), "BSEC")
+        "NBR" -> return DeptLook(Icons.Outlined.ReceiptLong, Color(0xFF5B4BA8), "NBR")
+    }
     return when (c) {
         "FEPD", "FE" -> DeptLook(Icons.Outlined.CurrencyExchange, Color(0xFF2F7D6B), "Foreign exchange")
         "BRPD" -> DeptLook(Icons.Outlined.AccountBalance, Color(0xFF225E48), "Banking regulation")
@@ -51,4 +57,20 @@ fun deptLook(code: String?): DeptLook {
         "IBRPD" -> DeptLook(Icons.Outlined.Balance, Color(0xFF2E7060), "Islamic banking")
         else -> DeptLook(Icons.Outlined.Article, Color(0xFF5A6B64), "Bangladesh Bank")
     }
+}
+
+/** "Bangladesh Bank", "BSEC", "NBR" for a document's issuer code (null is Bangladesh Bank). */
+fun regulatorName(code: String?): String = when (code?.uppercase()) {
+    null, "", "BB" -> "Bangladesh Bank"
+    else -> code.uppercase()
+}
+
+/** The website's row label for a document with no number: "Directive · SRMIC", else the reference. */
+fun rowRef(reference: String?, dept: String?, issuer: String?, docType: String): String {
+    if (!reference.isNullOrBlank()) return shortRef(reference, dept)
+    if (issuer != null && issuer.uppercase() != "BB") {
+        val kind = docType.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }.ifBlank { "Document" }
+        return listOfNotNull(kind, dept?.takeIf { it.isNotBlank() }).joinToString(" · ")
+    }
+    return dept ?: "Circular"
 }

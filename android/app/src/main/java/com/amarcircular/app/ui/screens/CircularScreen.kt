@@ -72,6 +72,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amarcircular.app.BuildConfig
 import com.amarcircular.app.data.ApiError
 import com.amarcircular.app.ui.AppModel
+import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.AssignmentInd
+import androidx.compose.material.icons.automirrored.outlined.CompareArrows
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import com.amarcircular.app.ui.rowRef
+import com.amarcircular.app.ui.components.RegulatorTag
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material3.OutlinedButton
 import com.amarcircular.app.ui.LocalSnack
 import com.amarcircular.app.ui.LocalStatus
 import com.amarcircular.app.ui.Nav
@@ -102,6 +114,8 @@ fun CircularScreen(model: AppModel, go: Nav, id: String) {
     val snack = LocalSnack.current
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
+    /** Which panel is open: email, assign, lists or compare. */
+    var panel by remember { mutableStateOf<String?>(null) }
     val st = settings ?: return
     val signedIn = st.token != null
     // Visitors: AppModel.FREE_LIMIT circulars in full, then the Register wall. Read from shared state, so signing in
@@ -145,6 +159,26 @@ fun CircularScreen(model: AppModel, go: Nav, id: String) {
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "More") }
                         DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Add to list") }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.PlaylistAdd, null) },
+                                onClick = { menu = false; if (signedIn) panel = "lists" else go.needAccount("lists") },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Email") }, leadingIcon = { Icon(Icons.Outlined.Email, null) },
+                                onClick = { menu = false; if (signedIn) panel = "email" else go.needAccount("email") },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Assign to team") }, leadingIcon = { Icon(Icons.Outlined.AssignmentInd, null) },
+                                onClick = { menu = false; if (signedIn) panel = "assign" else go.needAccount("assign") },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Add to register") }, leadingIcon = { Icon(Icons.Outlined.Checklist, null) },
+                                onClick = { menu = false; if (signedIn) panel = "register" else go.needAccount("assign") },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Compare") }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.CompareArrows, null) },
+                                onClick = { menu = false; panel = "compare" },
+                            )
                             DropdownMenuItem(
                                 text = { Text("Original PDF") },
                                 leadingIcon = { Icon(Icons.Outlined.PictureAsPdf, null) },
@@ -207,8 +241,25 @@ fun CircularScreen(model: AppModel, go: Nav, id: String) {
                         Spacer(Modifier.width(10.dp))
                         Text("Ask about this circular")
                     }
+                    NewerOlder(model, id, go)
                 }
             }
+        }
+    }
+    l?.let { CircularPanels(model, go, it, panel, onClose = { panel = null }) { msg -> scope.launch { snack.currentSnackbarData?.dismiss(); snack.showSnackbar(msg) } } }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CircularPanels(model: AppModel, go: Nav, l: Loaded, panel: String?, onClose: () -> Unit, say: (String) -> Unit) {
+    if (panel == null) return
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        when (panel) {
+            "email" -> EmailSheet(model, l) { onClose(); say(it) }
+            "assign" -> AssignSheet(model, l, onWorkspace = { onClose(); go.workspace() }) { onClose(); say(it) }
+            "lists" -> ListsSheet(model, l.doc.id, say)
+            "register" -> RegisterSheet(model, l.doc.id, onDone = { onClose(); say(it) }, onWorkspace = { onClose(); go.workspace() })
+            "compare" -> CompareSheet(model, l, onPick = { left, right -> onClose(); go.compare(left, right) })
         }
     }
 }
@@ -257,10 +308,15 @@ private fun Header(l: Loaded, showPills: Boolean = true) {
     val force = forceLook(l.doc.in_force_status)
     Column(Modifier.padding(horizontal = 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            DeptBadge(l.doc.department_code, 40.dp)
+            DeptBadge(l.doc.department_code, 40.dp, issuer = l.doc.issuer_code)
             Spacer(Modifier.width(12.dp))
             Column {
-                Text(ref ?: deptLook(l.doc.department_code).name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RegulatorTag(l.doc.issuer_code)
+                    if ((l.doc.issuer_code ?: "BB") != "BB") Spacer(Modifier.width(6.dp))
+                    Text(ref ?: rowRef(null, l.doc.department_code, l.doc.issuer_code, l.doc.document_type).ifBlank { deptLook(l.doc.department_code).name },
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.CalendarToday, null, Modifier.size(13.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(4.dp))
@@ -380,5 +436,36 @@ private fun DetailSkeleton() {
         Box(Modifier.fillMaxWidth(0.6f).height(22.dp).clip(MaterialTheme.shapes.small).background(c))
         Spacer(Modifier.height(40.dp))
         Box(Modifier.size(200.dp).align(Alignment.CenterHorizontally).clip(CircleShape).background(c))
+    }
+}
+
+/**
+ * Newer / Older: the circular above and below this one in the list it was opened from (the website's K / J).
+ * Hidden when it was opened from elsewhere (a link, an alert, Ask).
+ */
+@Composable
+private fun NewerOlder(model: AppModel, id: String, go: Nav) {
+    val list by model.browse.collectAsStateWithLifecycle()
+    val i = list.indexOfFirst { it.id == id }
+    if (i < 0 || list.size < 2) return
+    val newer = list.getOrNull(i - 1)
+    val older = list.getOrNull(i + 1)
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton(onClick = { newer?.let { go.swapCircular(it.id) } }, enabled = newer != null, modifier = Modifier.weight(1f).height(56.dp)) {
+            Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Newer", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(newer?.label ?: "None", style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        OutlinedButton(onClick = { older?.let { go.swapCircular(it.id) } }, enabled = older != null, modifier = Modifier.weight(1f).height(56.dp)) {
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                Text("Older", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(older?.label ?: "None", style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.width(6.dp))
+            Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(18.dp))
+        }
     }
 }

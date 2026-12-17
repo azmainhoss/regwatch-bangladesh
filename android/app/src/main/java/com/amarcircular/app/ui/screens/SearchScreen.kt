@@ -58,6 +58,26 @@ import androidx.compose.ui.unit.dp
 import com.amarcircular.app.data.ApiError
 import com.amarcircular.app.data.SearchHit
 import com.amarcircular.app.ui.AppModel
+import com.amarcircular.app.ui.BrowseItem
+import com.amarcircular.app.ui.rowRef
+import com.amarcircular.app.ui.components.RegulatorTag
+import com.amarcircular.app.data.SearchFilters
+import com.amarcircular.app.data.FeedCounts
+import com.amarcircular.app.data.Choice
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import com.amarcircular.app.ui.Nav
 import com.amarcircular.app.ui.components.DeptBadge
 import com.amarcircular.app.ui.components.EmptyState
@@ -75,6 +95,7 @@ private fun looksLikeQuestion(q: String): Boolean {
         listOf("what", "how", "when", "who", "which", "is ", "can ", "does ", "do ", "কী", "কি ", "কিভাবে", "কখন").any { t.startsWith(it) }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 /** One box: words find circulars, a question gets an answer from the circulars with the pages it came from. */
 @Composable
 fun SearchScreen(model: AppModel, go: Nav) {
@@ -83,15 +104,24 @@ fun SearchScreen(model: AppModel, go: Nav) {
     var total by remember { mutableStateOf(0) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var filters by remember { mutableStateOf(SearchFilters()) }
+    var sheet by remember { mutableStateOf(false) }
+    var counts by remember { mutableStateOf<FeedCounts?>(null) }
+    // Regulators come from the all-regulator counts; the department list is Bangladesh Bank's own.
+    var bbDepts by remember { mutableStateOf<List<Choice>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        runCatching { counts = model.api.counts() }
+        runCatching { bbDepts = model.api.counts("BB").departments }
+    }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
 
-    LaunchedEffect(q) {
+    LaunchedEffect(q, filters) {
         val t = q.trim()
         if (t.length < 2) { hits = null; error = null; return@LaunchedEffect }
         delay(350)
         loading = true; error = null
-        try { model.api.search(t).let { hits = it.results; total = it.total } } catch (e: ApiError) { error = e.message }
+        try { model.api.search(t, f = filters).let { hits = it.results; total = it.total } } catch (e: ApiError) { error = e.message }
         loading = false
     }
 
@@ -107,7 +137,16 @@ fun SearchScreen(model: AppModel, go: Nav) {
             modifier = Modifier.weight(1f).focusRequester(focus),
             placeholder = { Text("Search or ask a question") },
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
-            trailingIcon = { if (q.isNotEmpty()) IconButton(onClick = { q = "" }) { Icon(Icons.Outlined.Close, "Clear") } },
+            trailingIcon = {
+                Row {
+                    if (q.isNotEmpty()) IconButton(onClick = { q = "" }) { Icon(Icons.Outlined.Close, "Clear") }
+                    IconButton(onClick = { keyboard?.hide(); sheet = true }) {
+                        BadgedBox(badge = { if (filters.active > 0) Badge { Text("${filters.active}") } }) {
+                            Icon(Icons.Outlined.Tune, "Filters", tint = if (filters.active > 0) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                        }
+                    }
+                }
+            },
             singleLine = true, shape = CircleShape,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = {
@@ -133,7 +172,7 @@ fun SearchScreen(model: AppModel, go: Nav) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(12.dp))
-                        Text("Ask: “$t”", style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("Ask Amar Circular AI: “$t”", style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -151,25 +190,98 @@ fun SearchScreen(model: AppModel, go: Nav) {
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                     }
                     items(hits.orEmpty(), key = { it.document_id }) { h ->
-                        HitRow(h) { go.circular(h.document_id) }
+                        HitRow(h) {
+                            model.setBrowse(hits.orEmpty().map { BrowseItem(it.document_id, rowRef(it.reference_number, it.department_code, it.issuer_code, it.document_type)) })
+                            go.circular(h.document_id)
+                        }
                         HorizontalDivider(Modifier.padding(start = 74.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                     }
                 }
             }
         }
     }
+    if (sheet) {
+        ModalBottomSheet(onDismissRequest = { sheet = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            FiltersSheet(filters, counts, bbDepts, onChange = { filters = it }, onDone = { sheet = false })
+        }
+    }
 }
+
+/** The website's search filters: who issued it or department, when, type, status and order. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FiltersSheet(f: SearchFilters, counts: FeedCounts?, bbDepts: List<Choice>, onChange: (SearchFilters) -> Unit, onDone: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Filter results", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            if (f.active > 0) TextButton(onClick = { onChange(SearchFilters()) }) { Text("Clear") }
+            TextButton(onClick = onDone) { Text("Done") }
+        }
+        Label("Issued by")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(f.regulator == null && f.department == null, { onChange(f.copy(regulator = null, department = null)) }, label = { Text("All") })
+            val regs = counts?.regulators.orEmpty().ifEmpty { listOf(Choice("BB", "Bangladesh Bank"), Choice("BSEC", "BSEC"), Choice("NBR", "NBR")) }
+            regs.forEach { r ->
+                FilterChip(f.regulator == r.code, { onChange(f.copy(regulator = if (f.regulator == r.code) null else r.code, department = null)) },
+                    label = { Text(if (r.code == "BB") "Bangladesh Bank" else r.label.ifBlank { r.code }) })
+            }
+        }
+        val depts = bbDepts
+        if (depts.isNotEmpty()) {
+            Label("Bangladesh Bank department")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                depts.take(24).forEach { d ->
+                    FilterChip(f.department == d.code, { onChange(f.copy(department = if (f.department == d.code) null else d.code, regulator = null)) },
+                        label = { Text(d.code) })
+                }
+            }
+        }
+        Label("Published")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(null to "Any time", "30d" to "Last 30 days", "12m" to "Last 12 months", "3y" to "Last 3 years", "year" to "This year").forEach { (k, l) ->
+                FilterChip(f.`when` == k, { onChange(f.copy(`when` = k)) }, label = { Text(l) })
+            }
+        }
+        Label("Type")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(null to "All", "CIRCULAR" to "Circular", "CIRCULAR_LETTER" to "Circular letter", "GUIDELINE" to "Guideline",
+                "NOTIFICATION" to "Notification", "POLICY" to "Policy").forEach { (k, l) ->
+                FilterChip(f.docType == k, { onChange(f.copy(docType = k)) }, label = { Text(l) })
+            }
+        }
+        Label("Status")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(null to "All", "PUBLISHED_MACHINE_VERIFIED" to "Ready").forEach { (k, l) ->
+                FilterChip(f.status == k, { onChange(f.copy(status = k)) }, label = { Text(l) })
+            }
+        }
+        Label("Sort by")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("relevance" to "Best match", "newest" to "Newest first").forEach { (k, l) ->
+                FilterChip(f.sort == k, { onChange(f.copy(sort = k)) }, label = { Text(l) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun Label(text: String) = Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = Modifier.padding(top = 6.dp))
 
 @Composable
 private fun HitRow(h: SearchHit, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)) {
-        DeptBadge(h.department_code)
+        DeptBadge(h.department_code, issuer = h.issuer_code)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(shortTitle(h.title, h.reference_number), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(shortRef(h.reference_number, h.department_code) + "  ·  " + niceDate(h.publication_date),
+                RegulatorTag(h.issuer_code)
+                Text(rowRef(h.reference_number, h.department_code, h.issuer_code, h.document_type) + "  ·  " + niceDate(h.publication_date),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 ReadyMark(h.publication_status, 14.dp)
             }

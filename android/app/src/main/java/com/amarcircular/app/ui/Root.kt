@@ -9,6 +9,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -30,6 +31,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -66,6 +69,15 @@ import androidx.navigation.navArgument
 import com.amarcircular.app.ui.screens.AskScreen
 import com.amarcircular.app.ui.screens.AuthScreen
 import com.amarcircular.app.ui.screens.CircularScreen
+import com.amarcircular.app.ui.screens.CompareScreen
+import com.amarcircular.app.ui.screens.WorkspaceScreen
+import com.amarcircular.app.ui.screens.NewsScreen
+import com.amarcircular.app.ui.screens.InboxScreen
+import com.amarcircular.app.ui.screens.EmailSettingsScreen
+import com.amarcircular.app.ui.screens.NewsPopup
+import com.amarcircular.app.ui.screens.GuidesScreen
+import com.amarcircular.app.ui.screens.GuideScreen
+import com.amarcircular.app.ui.screens.WsScreen
 import com.amarcircular.app.ui.screens.HomeScreen
 import com.amarcircular.app.ui.screens.InstitutionScreen
 import com.amarcircular.app.ui.screens.MeScreen
@@ -77,12 +89,15 @@ import com.amarcircular.app.ui.screens.SectionScreen
 
 val LocalSnack = staticCompositionLocalOf { SnackbarHostState() }
 
-private data class Tab(val route: String, val label: String, val on: ImageVector, val off: ImageVector)
+private data class Tab(val route: String, val label: String, val on: ImageVector, val off: ImageVector, val beta: Boolean = false)
 
-private val tabs = listOf(
+private val teamTab = Tab("workspace", "Team", Icons.Filled.Groups, Icons.Outlined.Groups)
+
+private val baseTabs = listOf(
     Tab("home", "Home", Icons.Filled.Home, Icons.Outlined.Home),
-    Tab("askai", "Ask AI", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
-    Tab("saved", "Saved", Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder),
+    // Owner, 17 Dec 2026: the AI is always "Amar Circular AI", with a Beta tag (as on the website).
+    Tab("askai", "Amar Circular AI", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome, beta = true),
+    Tab("saved", "Lists", Icons.Filled.Bookmark, Icons.Outlined.BookmarkBorder),
     Tab("me", "Profile", Icons.Filled.Person, Icons.Outlined.Person),
 )
 
@@ -91,6 +106,8 @@ fun enc(s: String): String = android.net.Uri.encode(s)
 /** Where each screen goes. Keeps route strings in one place. */
 class Nav(private val nav: NavHostController) {
     fun circular(id: String) = nav.navigate("circular/$id")
+    /** Newer / Older: the next circular takes this one's place, so Back still returns to the list. */
+    fun swapCircular(id: String) = nav.navigate("circular/$id") { popUpTo("circular/{id}") { inclusive = true } }
     fun section(id: String, name: String) = nav.navigate("section/$id/$name")
     fun page(id: String, version: String, page: Int, count: Int) = nav.navigate("page/$id/$version/$page/$count")
     fun auth(mode: String = "signin") = nav.navigate("auth/$mode")
@@ -100,12 +117,28 @@ class Nav(private val nav: NavHostController) {
         nav.navigate("ask?doc=${docId.orEmpty()}&ref=${enc(ref.orEmpty())}&q=${enc(q.orEmpty())}")
     fun institution() = nav.navigate("institution")
     fun search() = nav.navigate("search")
+    fun compare(left: String, right: String) = nav.navigate("compare/$left/$right")
+    fun workspace() = nav.navigate("workspace")
+    fun ws(path: String) = nav.navigate("ws/$path")
+    fun inbox() = nav.navigate("inbox")
+    fun emailSettings() = nav.navigate("emailsettings")
+    fun news() = nav.navigate("news")
+    fun guides() = nav.navigate("guides")
+    fun guide(slug: String) = nav.navigate("guide/$slug")
     fun back() = nav.popBackStack()
     fun tab(route: String) = nav.navigate(route) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
+}
+
+@Composable
+private fun TabIcon(t: Tab, selected: Boolean) {
+    if (!t.beta) { Icon(if (selected) t.on else t.off, contentDescription = t.label); return }
+    androidx.compose.material3.BadgedBox(badge = {
+        Box(Modifier.offset(x = 14.dp, y = (-2).dp)) { com.amarcircular.app.ui.components.BetaPill(small = true) }
+    }) { Icon(if (selected) t.on else t.off, contentDescription = t.label + " (Beta)") }
 }
 
 @Composable
@@ -133,9 +166,12 @@ private fun MainNav(model: AppModel, openId: String?, onOpened: () -> Unit, snac
     val go = remember(nav) { Nav(nav) }
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
-    // The bar steps aside while the keyboard is up (typing a question on Ask AI).
+    // The bar steps aside while the keyboard is up (typing a question to Amar Circular AI).
     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     val ime = WindowInsets.isImeVisible
+    val orgs by model.orgs.collectAsStateWithLifecycle()
+    // Readers in a team workspace get a Team tab (the website's Workspace), between Lists and Profile.
+    val tabs = if (orgs.isNotEmpty()) baseTabs.take(3) + teamTab + baseTabs.drop(3) else baseTabs
     val showBar = route in tabs.map { it.route }
 
     LaunchedEffect(openId) {
@@ -157,8 +193,8 @@ private fun MainNav(model: AppModel, openId: String?, onOpened: () -> Unit, snac
                         NavigationBarItem(
                             selected = selected,
                             onClick = { go.tab(t.route) },
-                            icon = { Icon(if (selected) t.on else t.off, contentDescription = t.label) },
-                            label = { Text(t.label) },
+                            icon = { TabIcon(t, selected) },
+                            label = { Text(t.label, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) },
                             alwaysShowLabel = true,
                         )
                     }
@@ -178,8 +214,8 @@ private fun MainNav(model: AppModel, openId: String?, onOpened: () -> Unit, snac
                         val selected = route == t.route
                         NavigationRailItem(
                             selected = selected, onClick = { go.tab(t.route) },
-                            icon = { Icon(if (selected) t.on else t.off, contentDescription = t.label) },
-                            label = { Text(t.label) }, alwaysShowLabel = true,
+                            icon = { TabIcon(t, selected) },
+                            label = { Text(t.label, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) }, alwaysShowLabel = true,
                         )
                     }
                     Spacer(Modifier.weight(1f))
@@ -228,6 +264,17 @@ private fun MainNav(model: AppModel, openId: String?, onOpened: () -> Unit, snac
                         a.getString("q").orEmpty())
                 }
                 composable("institution") { InstitutionScreen(model, go) }
+                composable("workspace") { WorkspaceScreen(model, go) }
+                composable("news") { NewsScreen(model, go) }
+                composable("inbox") { InboxScreen(model, go) }
+                composable("emailsettings") { EmailSettingsScreen(model, go) }
+                composable("guides") { GuidesScreen(go) }
+                composable("guide/{slug}") { GuideScreen(model, go, it.arguments!!.getString("slug")!!) }
+                composable("ws/{kind}/{org}/{x}") {
+                    val a = it.arguments!!
+                    WsScreen(model, go, a.getString("kind")!!, a.getString("org")!!, a.getString("x")!!)
+                }
+                composable("compare/{left}/{right}") { CompareScreen(model, go, it.arguments!!.getString("left")!!, it.arguments!!.getString("right")!!) }
             }
             }
             }

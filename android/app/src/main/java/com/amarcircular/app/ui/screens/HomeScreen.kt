@@ -31,6 +31,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Inbox
@@ -88,6 +91,10 @@ import com.amarcircular.app.data.FeedCounts
 import com.amarcircular.app.data.GridCircular
 import com.amarcircular.app.notify.Alerts
 import com.amarcircular.app.ui.AppModel
+import com.amarcircular.app.ui.BrowseItem
+import com.amarcircular.app.ui.rowRef
+import com.amarcircular.app.ui.shortTitle
+import com.amarcircular.app.ui.components.RegulatorTag
 import com.amarcircular.app.ui.LocalStatus
 import com.amarcircular.app.ui.Nav
 import com.amarcircular.app.ui.components.DocRow
@@ -115,6 +122,8 @@ fun HomeScreen(model: AppModel, go: Nav) {
     var view by rememberSaveable { mutableStateOf(View.ALL) }
     var dept by rememberSaveable { mutableStateOf<String?>(null) }
     var topic by rememberSaveable { mutableStateOf<String?>(null) }
+    /** BB, BSEC or NBR; null shows every regulator (the website's regulator switch). */
+    var reg by rememberSaveable { mutableStateOf<String?>(null) }
     if (view == View.FOR_YOU && !canForYou) view = View.ALL
 
     var counts by remember { mutableStateOf<FeedCounts?>(null) }
@@ -142,19 +151,22 @@ fun HomeScreen(model: AppModel, go: Nav) {
         runCatching { model.api.flags(docs.map { it.id }) }.getOrNull()?.forEach { (k, v) -> flags[k] = v.for_you }
     }
 
-    LaunchedEffect(view, dept, topic, reload, signedIn, institution) {
+    LaunchedEffect(view, dept, topic, reg, reload, signedIn, institution) {
         if (view == View.DEADLINES) { loading = false; refreshing = false; return@LaunchedEffect }
         if (!refreshing) loading = true
         error = null
         try {
-            val page = model.api.feed(period, dept, view == View.FOR_YOU, limit = 30, topic = topic)
+            val page = model.api.feed(period, dept, view == View.FOR_YOU, limit = 30, topic = topic, regulator = reg)
             items.clear(); items.addAll(page.items); total = page.total
             list.scrollToItem(0)
             loadFlags(page.items)
         } catch (e: ApiError) { error = e.message }
         loading = false; refreshing = false
     }
-    LaunchedEffect(reload) { runCatching { counts = model.api.counts() } }
+    LaunchedEffect(reload, reg) { runCatching { counts = model.api.counts(reg) } }
+    /** Every regulator with its count; always over all of them, whatever is picked (as the API gives it). */
+    var regulators by remember { mutableStateOf<List<Choice>>(emptyList()) }
+    LaunchedEffect(counts) { counts?.regulators?.takeIf { it.isNotEmpty() }?.let { regulators = it } }
     LaunchedEffect(reload, canForYou, institution) {
         forYouCount = if (canForYou) runCatching { model.api.feed(forYou = true, limit = 1).total }.getOrNull() else null
     }
@@ -175,7 +187,7 @@ fun HomeScreen(model: AppModel, go: Nav) {
         snapshotFlow { nearEnd }.collect { end ->
             if (end && view != View.DEADLINES && !loading && !more && items.size < total) {
                 more = true
-                runCatching { model.api.feed(period, dept, view == View.FOR_YOU, limit = 30, offset = items.size, topic = topic) }
+                runCatching { model.api.feed(period, dept, view == View.FOR_YOU, limit = 30, offset = items.size, topic = topic, regulator = reg) }
                     .onSuccess { p -> items.addAll(p.items.filter { n -> items.none { it.id == n.id } }); loadFlags(p.items) }
                 more = false
             }
@@ -190,7 +202,16 @@ fun HomeScreen(model: AppModel, go: Nav) {
         topic = code
         if (code != null) { model.noteTopics(listOf(code)); if (view == View.DEADLINES) view = View.ALL }
     }
-    fun open(d: Doc) { model.noteTopics(d.topics); go.circular(d.id) }
+    fun open(d: Doc) {
+        model.noteTopics(d.topics)
+        model.setBrowse(items.map { BrowseItem(it.id, rowRef(it.reference_number, it.department_code, it.issuer_code, it.document_type)) })
+        go.circular(d.id)
+    }
+    fun pickReg(code: String?) {
+        if (reg == code) return
+        reg = code; dept = null; topic = null
+        if (view == View.DEADLINES) view = View.ALL
+    }
 
     val topicChoices = remember(counts, settings?.topicHits) {
         val hits = settings?.topicHits.orEmpty()
@@ -207,7 +228,10 @@ fun HomeScreen(model: AppModel, go: Nav) {
         LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item(key = "head") {
                 val alertsOn = settings?.alerts == true && Alerts.allowed(context)
+                val unread by model.unread.collectAsStateWithLifecycle()
                 Header(
+                    newsDot = unreadNews(model) > 0, unread = if (signedIn) unread else 0,
+                    onNews = { go.news() },
                     pill = when {
                         canForYou -> shortInstitution(institution!!, audience?.institution_label)
                         else -> "Your institution type"
@@ -216,13 +240,17 @@ fun HomeScreen(model: AppModel, go: Nav) {
                     alertsOn = alertsOn,
                     onPill = { if (signedIn) go.institution() else go.auth("signin") },
                     onSearch = { go.search() },
-                    onBell = { go.tab("me") },
+                    // Signed in: the bell opens the alerts inbox (the website's bell); the phone-alert switch stays in Profile.
+                    onBell = { if (signedIn) go.inbox() else go.tab("me") },
                 )
+            }
+            if (regulators.size > 1) item(key = "regs") {
+                RegulatorRow(regulators, reg, ::pickReg)
             }
             item(key = "tiles") {
                 FilterTiles(
                     view = view, canForYou = canForYou, counts = counts, forYouCount = forYouCount,
-                    deadlineCount = deadlines?.size, moreLabel = moreLabel(view, dept, topic.takeIf { t -> topicChoices.none { it.code == t } }, counts),
+                    deadlineCount = deadlines?.size, showDeadlines = reg == null || reg == "BB", moreLabel = moreLabel(view, dept, topic.takeIf { t -> topicChoices.none { it.code == t } }, counts),
                     onPick = ::pickTile, onMore = { sheet = true },
                 )
             }
@@ -251,7 +279,10 @@ fun HomeScreen(model: AppModel, go: Nav) {
                     }
                     else -> items(ds, key = { it.id }) { g ->
                         val d = g.asDoc()
-                        DocRow(d, forYou = canForYou, due = g.deadline) { go.circular(d.id) }
+                        DocRow(d, forYou = canForYou, due = g.deadline) {
+                            model.setBrowse(ds.map { BrowseItem(it.id, it.ref ?: shortTitle(it.title, null)) })
+                            go.circular(d.id)
+                        }
                     }
                 }
             } else when {
@@ -260,7 +291,7 @@ fun HomeScreen(model: AppModel, go: Nav) {
                 items.isEmpty() -> item {
                     EmptyState(Icons.Outlined.Inbox, "Nothing here yet",
                         if (view == View.TODAY && dept == null && topic == null) "No new circulars today." else "No circulars match this filter.",
-                        action = "Show all", onAction = { view = View.ALL; dept = null; topic = null })
+                        action = "Show all", onAction = { view = View.ALL; dept = null; topic = null; reg = null })
                 }
                 else -> {
                     items(items, key = { it.id }) { d ->
@@ -276,6 +307,8 @@ fun HomeScreen(model: AppModel, go: Nav) {
         }
     }
 
+    NewsPopup(model, go)
+
     if (sheet) {
         ModalBottomSheet(onDismissRequest = { sheet = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             MoreSheet(
@@ -284,6 +317,7 @@ fun HomeScreen(model: AppModel, go: Nav) {
                 onDept = { dept = if (dept == it) null else it; if (view == View.DEADLINES) view = View.ALL; sheet = false },
                 onTopic = { pickTopic(if (topic == it) null else it); sheet = false },
                 onClear = { view = View.ALL; dept = null; topic = null; sheet = false },
+                onGuides = { sheet = false; go.guides() },
             )
         }
     }
@@ -324,6 +358,7 @@ private fun moreLabel(view: String, dept: String?, topic: String?, counts: FeedC
 private fun Header(
     pill: String, deadlineCount: Int?, alertsOn: Boolean,
     onPill: () -> Unit, onSearch: () -> Unit, onBell: () -> Unit,
+    newsDot: Boolean, unread: Int, onNews: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
@@ -345,7 +380,7 @@ private fun Header(
                 if (deadlineCount != null && deadlineCount > 0) {
                     Text("  ·  ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.outline)
                     Text(
-                        if (deadlineCount == 1) "1 deadline" else "$deadlineCount deadlines",
+                        "$deadlineCount due",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                         color = LocalStatus.current.warn, maxLines = 1,
                     )
@@ -355,12 +390,17 @@ private fun Header(
         }
         Spacer(Modifier.weight(0.001f))
         IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, "Search") }
+        IconButton(onClick = onNews) {
+            BadgedBox(badge = { if (newsDot) Badge() }) { Icon(Icons.Outlined.Campaign, "What's new") }
+        }
         IconButton(onClick = onBell) {
+            BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 99) "99+" else "$unread") } }) {
             Icon(
                 if (alertsOn) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff,
                 contentDescription = if (alertsOn) "Alerts on" else "Alerts off",
                 tint = if (alertsOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
             )
+            }
         }
     }
 }
@@ -370,7 +410,7 @@ private class Tile(val view: String?, val label: String, val count: Int?, val ti
 /** One row: Today · This week · For you · Deadlines · More. Each filters the list; tapping the chosen one again shows all. */
 @Composable
 private fun FilterTiles(
-    view: String, canForYou: Boolean, counts: FeedCounts?, forYouCount: Int?, deadlineCount: Int?, moreLabel: String?,
+    view: String, canForYou: Boolean, counts: FeedCounts?, forYouCount: Int?, deadlineCount: Int?, showDeadlines: Boolean, moreLabel: String?,
     onPick: (String) -> Unit, onMore: () -> Unit,
 ) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
@@ -379,7 +419,7 @@ private fun FilterTiles(
         add(Tile(View.TODAY, "Today", counts?.today, c(0xFFFCE9E7, 0xFF381A19), c(0xFFB02626, 0xFFEE8078)))
         add(Tile(View.WEEK, "This week", counts?.week, c(0xFFE5F4EB, 0xFF172C20), c(0xFF157345, 0xFF6EC48E)))
         if (canForYou) add(Tile(View.FOR_YOU, "For you", forYouCount, c(0xFFE8EFFB, 0xFF182339), c(0xFF2456A6, 0xFF84ACEC), Icons.Filled.Star))
-        add(Tile(View.DEADLINES, "Deadlines", deadlineCount, c(0xFFFBF2DC, 0xFF322711), c(0xFF925C00, 0xFFE4B058)))
+        if (showDeadlines) add(Tile(View.DEADLINES, "Deadlines", deadlineCount, c(0xFFFBF2DC, 0xFF322711), c(0xFF925C00, 0xFFE4B058)))
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         tiles.forEach { t -> TileBox(t, view == t.view, Modifier.weight(1f)) { onPick(t.view!!) } }
@@ -430,6 +470,7 @@ private fun TileBox(t: Tile, selected: Boolean, modifier: Modifier, onClick: () 
 private fun MoreSheet(
     view: String, dept: String?, topic: String?, counts: FeedCounts?,
     onPeriod: (String) -> Unit, onDept: (String) -> Unit, onTopic: (String) -> Unit, onClear: () -> Unit,
+    onGuides: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
@@ -461,6 +502,8 @@ private fun MoreSheet(
                 }
             }
         }
+        SheetLabel("Read")
+        FilterChip(false, onGuides, label = { Text("Guides: loan rescheduling and more") })
         val topics = counts?.topics.orEmpty().filter { it.code != "OTHER" }.sortedByDescending { it.count }
         if (topics.isNotEmpty()) {
             SheetLabel("Topic")
@@ -475,3 +518,24 @@ private fun MoreSheet(
 private fun SheetLabel(text: String) =
     Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 6.dp))
+
+/** All · Bangladesh Bank · BSEC · NBR, each with its count (the website's regulator switch). */
+@Composable
+private fun RegulatorRow(regs: List<Choice>, picked: String?, onPick: (String?) -> Unit) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(top = 4.dp),
+    ) {
+        item(key = "all") {
+            FilterChip(picked == null, { onPick(null) },
+                label = { Text("All  " + "%,d".format(regs.sumOf { it.count }), maxLines = 1) })
+        }
+        items(regs, key = { it.code }) { r ->
+            FilterChip(
+                selected = picked == r.code, onClick = { onPick(if (picked == r.code) null else r.code) },
+                label = { Text((if (r.code == "BB") "Bangladesh Bank" else r.label.ifBlank { r.code }) + "  " + "%,d".format(r.count), maxLines = 1) },
+                leadingIcon = { RegulatorTag(r.code, always = true) },
+            )
+        }
+    }
+}

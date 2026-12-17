@@ -59,7 +59,7 @@ fun LockCard(text: String, onRegister: () -> Unit, modifier: Modifier = Modifier
     }
 }
 
-/** A whole screen that needs an account (Ask AI, Saved): Register first, Sign in second. */
+/** A whole screen that needs an account (Amar Circular AI, Lists): Register first, Sign in second. */
 @Composable
 fun RegisterState(
     accent: ImageVector?, title: String, body: String, onRegister: () -> Unit, onSignIn: () -> Unit, modifier: Modifier = Modifier,

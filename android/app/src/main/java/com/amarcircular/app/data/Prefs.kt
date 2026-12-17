@@ -25,6 +25,10 @@ data class Settings(
     val topicHits: Map<String, Int> = emptyMap(),
     /** Circulars opened in full without an account on this phone (the free ones; see AppModel.FREE_LIMIT). */
     val freeViews: Set<String> = emptySet(),
+    /** What's new items the reader has read or closed (the website's growth feed / seen). */
+    val newsRead: Set<String> = emptySet(),
+    /** How many times the app has been opened; no news popup on the very first one. */
+    val launches: Int = 0,
 )
 
 /** What the app remembers on the phone: the sign-in, alert choices, theme, and the newest circular already seen. */
@@ -40,6 +44,8 @@ class Prefs(private val context: Context) {
         val lastSeen = stringPreferencesKey("last_seen_created")
         val topicHits = stringPreferencesKey("topic_hits")
         val freeViews = stringSetPreferencesKey("free_views_v1")
+        val newsRead = stringSetPreferencesKey("news_read")
+        val launches = androidx.datastore.preferences.core.intPreferencesKey("launches")
     }
 
     val settings: Flow<Settings> = context.store.data.map { p: Preferences ->
@@ -49,6 +55,8 @@ class Prefs(private val context: Context) {
             theme = p[K.theme] ?: "system", onboarded = p[K.onboarded] ?: false,
             topicHits = readHits(p[K.topicHits]),
             freeViews = p[K.freeViews] ?: emptySet(),
+            newsRead = p[K.newsRead] ?: emptySet(),
+            launches = p[K.launches] ?: 0,
         )
     }
 
@@ -84,6 +92,9 @@ class Prefs(private val context: Context) {
 
     private fun readHits(raw: String?): Map<String, Int> =
         raw.orEmpty().split(',').mapNotNull { e -> e.split(':').takeIf { it.size == 2 }?.let { (k, v) -> v.toIntOrNull()?.let { k to it } } }.toMap()
+
+    suspend fun markNews(ids: Collection<String>) = context.store.edit { it[K.newsRead] = (it[K.newsRead] ?: emptySet()) + ids }
+    suspend fun countLaunch() = context.store.edit { it[K.launches] = (it[K.launches] ?: 0) + 1 }
 
     suspend fun lastSeen(): String? = context.store.data.first()[K.lastSeen]
     suspend fun setLastSeen(v: String) = context.store.edit { it[K.lastSeen] = v }

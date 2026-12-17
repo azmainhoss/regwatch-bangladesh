@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -69,6 +70,8 @@ import com.amarcircular.app.data.ApiError
 import com.amarcircular.app.data.Flag
 import com.amarcircular.app.data.Point
 import com.amarcircular.app.data.Timeline
+import com.amarcircular.app.data.LinkStatus
+import com.amarcircular.app.data.Series
 import com.amarcircular.app.ui.AppModel
 import com.amarcircular.app.ui.LocalSnack
 import com.amarcircular.app.ui.LocalStatus
@@ -273,16 +276,27 @@ private fun WhoPage(model: AppModel, go: Nav, id: String, points: List<Point>, l
 @Composable
 private fun HistoryPage(model: AppModel, go: Nav, id: String) {
     var t by remember { mutableStateOf<Timeline?>(null) }
+    var links by remember { mutableStateOf<LinkStatus?>(null) }
+    var series by remember { mutableStateOf<Series?>(null) }
     var error by remember { mutableStateOf<ApiError?>(null) }
     var retry by remember { mutableStateOf(0) }
-    LaunchedEffect(retry) { error = null; try { t = model.api.timeline(id) } catch (e: ApiError) { error = e } }
+    LaunchedEffect(retry) {
+        error = null
+        try { t = model.api.timeline(id) } catch (e: ApiError) { error = e }
+        links = runCatching { model.api.linkStatus(id) }.getOrNull()
+        series = runCatching { model.api.series(id) }.getOrNull()
+    }
     val tl = t
+    // What this circular changes, and what changed or cited it (the website's History & links and "Changed by" trail).
+    val out = links?.outgoing.orEmpty().filter { it.target != null || !it.target_reference_hint.isNullOrBlank() }
+    val inc = links?.verified_incoming.orEmpty().filter { it.source != null && it.source.id != id }
+    val yearly = series?.takeIf { it.series != null && (it.previous != null || it.next != null) }
     when {
         tl == null && error?.status == 402 -> LockedState(error!!.message.orEmpty())
         tl == null && error != null -> ErrorState(error!!.message.orEmpty(), onRetry = { retry++ })
         tl == null -> Box(Modifier.fillMaxSize())
-        tl.items.size <= 1 && tl.in_force_by == null ->
-            EmptyState(Icons.Outlined.Timeline, "No earlier or later versions", "Nothing has changed or replaced this circular.")
+        tl.items.size <= 1 && tl.in_force_by == null && out.isEmpty() && inc.isEmpty() && yearly == null ->
+            EmptyState(Icons.Outlined.Timeline, "No links yet", "Nothing has changed or replaced this circular, and it cites no other circular.")
         else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 16.dp)) {
             tl.in_force_by?.let { by ->
                 item {
@@ -304,7 +318,33 @@ private fun HistoryPage(model: AppModel, go: Nav, id: String) {
                     }
                 }
             }
-            itemsIndexed(tl.items) { i, it ->
+            links?.current_version?.takeIf { it.id != id && it.id != tl.in_force_by?.id }?.let { cv ->
+                item { LinkRow("Now in force", cv.reference_number ?: shortTitle(cv.title, null), null) { go.circular(cv.id) } }
+            }
+            yearly?.let { y ->
+                item { HistoryLabel("${y.series} · ${y.year ?: ""}") }
+                y.previous?.let { p -> item { LinkRow("Previous year", p.reference_number ?: "${p.year}", null) { go.circular(p.id) } } }
+                y.next?.let { n -> item { LinkRow("Next year", n.reference_number ?: "${n.year}", null) { go.circular(n.id) } } }
+            }
+            if (out.isNotEmpty()) {
+                item { HistoryLabel("This circular") }
+                items(out, key = { "o" + it.id }) { l ->
+                    val tgt = l.target
+                    LinkRow(outVerb(l.relationship_type), tgt?.reference_number ?: l.target_reference_hint ?: shortTitle(tgt?.title.orEmpty(), null),
+                        if (tgt == null) "Not in the library yet" else shortTitle(tgt.title, tgt.reference_number),
+                        onClick = tgt?.let { { go.circular(it.id) } })
+                }
+            }
+            if (inc.isNotEmpty()) {
+                item { HistoryLabel("Changed or cited by") }
+                items(inc, key = { "i" + it.id }) { l ->
+                    val src = l.source!!
+                    LinkRow(inVerb(l.relationship_type), src.reference_number ?: shortTitle(src.title, null),
+                        shortTitle(src.title, src.reference_number)) { go.circular(src.id) }
+                }
+            }
+            if (tl.items.size > 1) item { HistoryLabel("Timeline") }
+            if (tl.items.size > 1) itemsIndexed(tl.items) { i, it ->
                 val d = it.document
                 val f = forceLook(d.in_force_status)
                 val dot = when { it.is_selected -> MaterialTheme.colorScheme.primary; f != null -> f.color; else -> LocalStatus.current.ok }
@@ -330,6 +370,36 @@ private fun HistoryPage(model: AppModel, go: Nav, id: String) {
                 }
             }
         }
+    }
+}
+
+private fun outVerb(type: String) = when (type) {
+    "AMENDS" -> "Amends"; "SUPERSEDES", "REPLACES" -> "Replaces"; "REPEALS" -> "Repeals"; "CLARIFIES" -> "Clarifies"
+    "IMPLEMENTS" -> "Implements"; else -> "Refers to"
+}
+private fun inVerb(type: String) = when (type) {
+    "AMENDS" -> "Amended by"; "SUPERSEDES", "REPLACES" -> "Replaced by"; "REPEALS" -> "Repealed by"; "CLARIFIES" -> "Clarified by"
+    else -> "Cited by"
+}
+
+@Composable
+private fun HistoryLabel(text: String) = Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 4.dp))
+
+@Composable
+private fun LinkRow(verb: String, ref: String, sub: String?, onClick: (() -> Unit)?) {
+    Row(
+        Modifier.fillMaxWidth().clickable(enabled = onClick != null) { onClick?.invoke() }.padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(verb, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(ref, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            sub?.takeIf { it.isNotBlank() && it != ref }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (onClick != null) Icon(Icons.Outlined.ArrowOutward, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

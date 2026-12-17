@@ -25,6 +25,8 @@ import kotlinx.coroutines.launch
  * dates, the source pages, the PDF, saving and the "applies to me" marks need an account from the start. Lists stay
  * open. Every screen reads the count and the sign-in from [settings], so signing in unlocks them all at once.
  */
+data class BrowseItem(val id: String, val label: String)
+
 class AppModel : ViewModel() {
     companion object {
         const val FREE_LIMIT = 2
@@ -43,18 +45,57 @@ class AppModel : ViewModel() {
     private val _me = MutableStateFlow<User?>(null)
     val me = _me.asStateFlow()
 
+    /** Read later, Favourites and the reader's own lists, shared with the website. */
+    private val _lists = MutableStateFlow<List<com.amarcircular.app.data.SavedList>>(emptyList())
+    val lists = _lists.asStateFlow()
+
+    /** Puts a circular in or out of any list. Returns an error message, or null when saved. */
+    suspend fun setInList(listId: String, docId: String, inList: Boolean): String? = try {
+        val all = api.setInList(listId, docId, inList)
+        _lists.value = all
+        all.firstOrNull { it.kind == "READ_LATER" }?.let { _saved.value = it.document_ids.toSet() }
+        savedVersion.value++
+        null
+    } catch (e: ApiError) { e.message }
+
+    suspend fun createList(name: String): String? = try { _lists.value = api.createList(name.trim()); savedVersion.value++; null } catch (e: ApiError) { e.message }
+    suspend fun renameList(id: String, name: String): String? = try { _lists.value = api.renameList(id, name.trim()); null } catch (e: ApiError) { e.message }
+    suspend fun deleteList(id: String): String? = try { _lists.value = api.deleteList(id); savedVersion.value++; null } catch (e: ApiError) { e.message }
+
+    /** The reader's team workspaces (the website's /workspace); empty when they belong to none. */
+    private val _orgs = MutableStateFlow<List<com.amarcircular.app.data.MyOrg>>(emptyList())
+    val orgs = _orgs.asStateFlow()
+    fun loadOrgs() = viewModelScope.launch { runCatching { _orgs.value = api.myOrgs() } }
+
     private val _readLaterId = MutableStateFlow<String?>(null)
     private val _saved = MutableStateFlow<Set<String>>(emptySet())
     val saved = _saved.asStateFlow()
 
+    /**
+     * The list the reader opened a circular from (Home, Search, Saved), newest first, for the Newer / Older arrows
+     * on the circular (the website's J / K). Only the rows already loaded; nothing more is fetched at the end.
+     */
+    val browse = MutableStateFlow<List<BrowseItem>>(emptyList())
+    fun setBrowse(items: List<BrowseItem>) { browse.value = items }
+
     /** Bumped when Saved should reload. */
     val savedVersion = MutableStateFlow(0)
 
+    /** Unread alerts in the inbox, for the bell's badge. */
+    val unread = MutableStateFlow(0)
+    fun loadUnread() = viewModelScope.launch { runCatching { unread.value = api.alertSummary().unread_count } }
+
+    /** One news popup per app session at most (the website: one per browser session). */
+    var popupShown = false
+
+    fun markNews(ids: Collection<String>) = viewModelScope.launch { prefs.markNews(ids) }
+
     init {
+        viewModelScope.launch { prefs.countLaunch() }
         viewModelScope.launch {
             prefs.settings.map { it.token }.distinctUntilChanged().collect { t ->
                 app.token = t
-                if (t != null) loadAccount() else { _audience.value = null; _me.value = null; _saved.value = emptySet(); _readLaterId.value = null }
+                if (t != null) loadAccount() else { _audience.value = null; _me.value = null; _saved.value = emptySet(); _readLaterId.value = null; _lists.value = emptyList(); _orgs.value = emptyList() }
             }
         }
     }
@@ -62,8 +103,12 @@ class AppModel : ViewModel() {
     fun loadAccount() = viewModelScope.launch {
         try {
             launch { runCatching { _me.value = api.me() } }
+            launch { runCatching { _orgs.value = api.myOrgs() } }
+            launch { runCatching { unread.value = api.alertSummary().unread_count } }
             _audience.value = api.audience()
-            val rl = api.lists().firstOrNull { it.kind == "READ_LATER" }
+            val all = api.lists()
+            _lists.value = all
+            val rl = all.firstOrNull { it.kind == "READ_LATER" }
             _readLaterId.value = rl?.id
             _saved.value = rl?.document_ids?.toSet() ?: emptySet()
         } catch (e: ApiError) {
@@ -101,6 +146,7 @@ class AppModel : ViewModel() {
         _saved.value = if (inList) _saved.value + docId else _saved.value - docId
         return try {
             val lists = api.setInList(id, docId, inList)
+            _lists.value = lists
             _saved.value = lists.firstOrNull { it.id == id }?.document_ids?.toSet() ?: _saved.value
             savedVersion.value++
             true

@@ -70,7 +70,9 @@ import com.amarcircular.app.ui.components.EmptyState
 import com.amarcircular.app.ui.shortRef
 import kotlinx.coroutines.launch
 
-private data class Turn(val q: String, val a: Answer? = null, val error: String? = null)
+/** One question: the matching page lines arrive at once (/research/matches), the written answer after. */
+private data class Turn(val q: String, val a: Answer? = null, val error: String? = null,
+                        val matches: List<com.amarcircular.app.data.Citation> = emptyList())
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,8 +90,15 @@ fun AskScreen(model: AppModel, go: Nav, docId: String?, ref: String?, initial: S
         keyboard?.hide()
         turns.add(Turn(q)); input = ""; busy = true
         val i = turns.lastIndex
+        // Both at once, as on the website: the lines show while the answer is being written; a failed match is ignored.
         scope.launch {
-            turns[i] = try { Turn(q, model.api.ask(q, docId)) } catch (e: ApiError) { Turn(q, error = e.message) }
+            runCatching { model.api.matches(q, docId) }.getOrNull()?.matches?.let { m ->
+                if (i < turns.size && turns[i].a == null && turns[i].error == null) turns[i] = turns[i].copy(matches = m)
+            }
+        }
+        scope.launch {
+            val done = try { Turn(q, model.api.ask(q, docId)) } catch (e: ApiError) { Turn(q, error = e.message) }
+            turns[i] = done.copy(matches = turns[i].matches)
             busy = false
         }
     }
@@ -97,7 +106,17 @@ fun AskScreen(model: AppModel, go: Nav, docId: String?, ref: String?, initial: S
 
     Column(Modifier.fillMaxSize().imePadding()) {
         TopAppBar(
-            title = { Text(if (ref != null) "Ask · ${shortRef(ref, null)}" else "Ask AI", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            title = {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Amar Circular AI", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.width(8.dp))
+                        com.amarcircular.app.ui.components.BetaPill()
+                    }
+                    if (ref != null) Text("About " + shortRef(ref, null), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            },
             navigationIcon = { if (!asTab) IconButton(onClick = { go.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         )
@@ -150,7 +169,14 @@ private fun TurnView(t: Turn, go: Nav) {
         Spacer(Modifier.height(10.dp))
         when {
             t.error != null -> Text(t.error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-            t.a == null -> Thinking()
+            t.a == null -> {
+                Thinking()
+                if (t.matches.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text("Matching lines", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    t.matches.take(6).forEach { c -> CitationCard(c, go) }
+                }
+            }
             else -> {
                 Row {
                     Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
@@ -159,26 +185,31 @@ private fun TurnView(t: Turn, go: Nav) {
                 }
                 if (t.a.citations.isNotEmpty()) {
                     Spacer(Modifier.height(10.dp))
-                    t.a.citations.distinctBy { (it.document_id ?: it.document_title) + it.page_number }.take(6).forEach { c ->
-                        Surface(
-                            shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(MaterialTheme.shapes.small)
-                                .clickable(enabled = c.document_id != null) { c.document_id?.let { go.circular(it) } },
-                        ) {
-                            Row(Modifier.padding(12.dp)) {
-                                Icon(Icons.Outlined.Description, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                                Spacer(Modifier.width(10.dp))
-                                Column {
-                                    Text("${c.reference_number ?: c.document_title} · p. ${c.page_number}",
-                                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
-                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(c.verbatim_excerpt.replace(Regex("\\s+"), " ").trim(), style = MaterialTheme.typography.bodySmall, maxLines = 3,
-                                        overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
+                    if (!t.a.is_grounded) Text("Could not confirm this from the circulars. Check the pages below.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    t.a.citations.distinctBy { (it.document_id ?: it.document_title) + it.page_number }.take(6).forEach { c -> CitationCard(c, go) }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CitationCard(c: com.amarcircular.app.data.Citation, go: Nav) {
+    Surface(
+        shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(MaterialTheme.shapes.small)
+            .clickable(enabled = c.document_id != null) { c.document_id?.let { go.circular(it) } },
+    ) {
+        Row(Modifier.padding(12.dp)) {
+            Icon(Icons.Outlined.Description, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text("${c.reference_number ?: c.document_title} · p. ${c.page_number}",
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(c.verbatim_excerpt.replace(Regex("\\s+"), " ").trim(), style = MaterialTheme.typography.bodySmall, maxLines = 3,
+                    overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

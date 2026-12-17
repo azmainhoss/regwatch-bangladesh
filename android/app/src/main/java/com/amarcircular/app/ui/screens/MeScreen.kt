@@ -31,6 +31,12 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Business
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.NotificationAdd
@@ -80,6 +86,8 @@ fun MeScreen(model: AppModel, go: Nav) {
     val snack = LocalSnack.current
     val scope = rememberCoroutineScope()
     var permTick by remember { mutableIntStateOf(0) }
+    var invite by remember { mutableStateOf(false) }
+    if (invite) InviteDialog(model, go) { invite = false }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         permTick++
         if (ok) { model.setAlerts(true); Alerts.checkNow(context) }
@@ -125,6 +133,9 @@ fun MeScreen(model: AppModel, go: Nav) {
                 Row_(Icons.Outlined.Badge, "Finish your details", "Your name, phone and company", onClick = { go.auth("details") })
             }
             Row_(Icons.Outlined.Business, "Institution type", audience?.institution_label ?: "Not set", onClick = { go.institution() })
+            Row_(Icons.Outlined.Groups, "Team workspace", "Registers, tasks, sign-off and reports", onClick = { go.workspace() })
+            Row_(Icons.Outlined.Email, "Email settings", "Daily summary, regulators and departments you follow", onClick = { go.emailSettings() })
+            Row_(Icons.Outlined.PersonAdd, "Invite colleagues", "Share Amar Circular with your team", onClick = { invite = true })
         }
         HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
@@ -154,6 +165,8 @@ fun MeScreen(model: AppModel, go: Nav) {
             }
         }
         HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        Row_(Icons.Outlined.Campaign, "What's new", null, onClick = { go.news() })
+        Row_(Icons.AutoMirrored.Outlined.MenuBook, "Guides", "Rules explained in plain words", onClick = { go.guides() })
         Row_(Icons.AutoMirrored.Outlined.OpenInNew, "amarcircular.com", null, onClick = {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.WEB_BASE)))
         })

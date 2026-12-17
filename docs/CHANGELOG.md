@@ -5,6 +5,35 @@ is in the commits (`git log`) and the linked documents.
 
 ---
 
+
+## 17 December 2026: Android app 1.2.0 has the website's features
+
+The phone app ([GitHub release android-v1.2.0](https://github.com/azmainhoss/regwatch-bangladesh/releases/tag/android-v1.2.0))
+now matches the website. Each feature was checked on a Samsung phone over USB, except the inside of a team workspace
+(the test account has none yet) and actually sending an email or an assignment (the panels were checked, nothing
+was sent).
+
+- **Bangladesh Bank, BSEC and NBR side by side:** a regulator row on Home, and a regulator tag on every BSEC and NBR document, in the website's colours.
+- **Search filters:** regulator or Bangladesh Bank department, date, type, status and sort order.
+- **Email, Assign to team, Add to list and Add to register** in each circular's ⋮ menu, with your own lists and the Assigned list in the Lists tab.
+- **Compare** two circulars word by word.
+- **History & links:** what a circular amends or repeals, what changed or cited it, and the yearly series.
+- **Newer / Older** buttons to step through the list a circular was opened from.
+- **Team workspace:** registers, duties, tasks, evidence upload, sign-off, report, audit log and team.
+- **Alerts inbox** behind the bell, and **Email settings**: daily summary, regulators followed, departments and keywords.
+- **What's new**, **Invite colleagues** and **Guides** (loan rescheduling).
+- **Amar Circular AI (Beta)**, as the tab is now called. It shows the matching page lines at once while the answer is being written.
+
+Bugs found while testing on the phone:
+- A crash when switching to one of your own lists.
+- The institution name was squeezed out of the Home header pill (it now reads, for example, "Bank · 18 due").
+- The Bangladesh Bank department filter showed NBR and BSEC codes.
+- Email settings showed junk department codes such as "CANCELLATION OF BFIU".
+
+Google Play: a signed App Bundle and the whole store listing are ready in `android/play-store/` (texts, icon, feature
+graphic, six screenshots, Data safety and content rating answers). What is left is what needs the owner's Google
+account and the $25 developer fee; `android/play-store/README.md` lists the clicks.
+
 ## 17 December 2026 (evening): AI tab name, Beta contrast, moving Ask circular glow
 
 - The AI tab is called **Amar Circular AI** at every width, with its Beta tag (phones: on the icon in the bottom

@@ -65,12 +65,13 @@ import com.amarcircular.app.ui.dueLabel
 import com.amarcircular.app.ui.isFresh
 import com.amarcircular.app.ui.niceDate
 import com.amarcircular.app.ui.shortRef
+import com.amarcircular.app.ui.rowRef
 import com.amarcircular.app.ui.shortTitle
 
 /** The department's icon on its own tinted disc. */
 @Composable
-fun DeptBadge(code: String?, size: Dp = 44.dp) {
-    val look = deptLook(code)
+fun DeptBadge(code: String?, size: Dp = 44.dp, issuer: String? = null) {
+    val look = deptLook(code, issuer)
     Box(
         Modifier.size(size).clip(CircleShape).background(look.hue.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center,
@@ -122,7 +123,7 @@ fun DocRow(doc: Doc, forYou: Boolean = false, due: String? = null, onClick: () -
         verticalAlignment = Alignment.Top,
     ) {
         Box {
-            DeptBadge(doc.department_code)
+            DeptBadge(doc.department_code, issuer = doc.issuer_code)
             if (isFresh(doc.created_at)) {
                 Box(Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-2).dp).size(12.dp).clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surface).padding(2.dp).clip(CircleShape).background(BrandGold)
@@ -139,8 +140,9 @@ fun DocRow(doc: Doc, forYou: Boolean = false, due: String? = null, onClick: () -
             )
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                RegulatorTag(doc.issuer_code)
                 Text(
-                    shortRef(doc.reference_number, doc.department_code) +
+                    rowRef(doc.reference_number, doc.department_code, doc.issuer_code, doc.document_type) +
                         (if (doc.publication_date.isNotBlank()) "  ·  " + niceDate(doc.publication_date) else ""),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
@@ -243,5 +245,36 @@ fun SkeletonRows(n: Int = 7) {
                 }
             }
         }
+    }
+}
+
+/**
+ * A small "BSEC" or "NBR" tag; nothing for Bangladesh Bank unless [always] (as on the website, which tags the other
+ * regulators). Colours are the website's (frontend/components/RegulatorTag.tsx, owner's choice 17 Dec): a solid fill
+ * with dark text of the same hue, the same in light and dark mode.
+ */
+@Composable
+fun RegulatorTag(code: String?, always: Boolean = false) {
+    val c = code?.uppercase()?.ifBlank { null } ?: "BB"
+    if (c == "BB" && !always) return
+    val (bg, fg) = when (c) {
+        "BSEC" -> Color(0xFFBCE784) to Color(0xFF24470A)
+        "NBR" -> Color(0xFFDCD6F7) to Color(0xFF3B2A86)
+        else -> Color(0xFF9ED9DB) to Color(0xFF0A4A4D)
+    }
+    Box(Modifier.clip(RoundedCornerShape(4.dp)).background(bg).padding(horizontal = 5.dp, vertical = 1.dp)) {
+        Text(c, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = fg, maxLines = 1)
+    }
+}
+
+/** The website's blue "Beta" pill (frontend/app/globals.css .beta-pill), worn by Amar Circular AI. */
+@Composable
+fun BetaPill(small: Boolean = false) {
+    val dark = MaterialTheme.colorScheme.surface.luminanceApprox() < 0.5f
+    val bg = if (dark) Color(0x3D3B82F6) else Color(0xFFDBEAFE)
+    val fg = if (dark) Color(0xFFBFDBFE) else Color(0xFF1E40AF)
+    Box(Modifier.clip(CircleShape).background(bg).padding(horizontal = if (small) 4.dp else 6.dp, vertical = if (small) 0.dp else 1.dp)) {
+        Text("Beta", style = (if (small) MaterialTheme.typography.labelSmall.copy(fontSize = androidx.compose.ui.unit.TextUnit(9f, androidx.compose.ui.unit.TextUnitType.Sp))
+            else MaterialTheme.typography.labelSmall).copy(fontWeight = FontWeight.Bold), color = fg, maxLines = 1)
     }
 }

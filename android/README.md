@@ -5,16 +5,37 @@ Native Android app (Kotlin, Jetpack Compose, Material 3) for the same API the we
 
 ## What it does
 
-- **Home**: a header with the institution type pill (with its deadline count), Search and the alerts bell; one row of
-  filter tiles (Today · This week · For you · Deadlines · More, where More opens a sheet with month, all, departments
-  and topics); a quick topics row; then every circular, newest first, with its due date when it has one.
-- **Circular**: a map of the circular (Gist, To do, Dates, Who, Changes, Exempt, History, Pages). Tap a node to read
-  that section; swipe between sections. Every point links to the page it came from (page viewer with zoom).
-- **Search** (header icon) with highlighted matches; **Ask AI** tab (answer with the circulars it used).
-- **Saved**: the Read later list, shared with the website.
-- **Profile**: register / sign in, "Finish your details" (when sign-up details were skipped), institution type,
-  alerts, theme.
+Version 1.2.0 (17 Dec 2026) brings the website's features to the phone.
+
+- **Home**:
+  - A header with the institution type pill and its deadline count ("18 due"), Search, What's new (red dot until read) and the alerts bell. The bell opens the alerts inbox when signed in.
+  - A regulator row: All · Bangladesh Bank · BSEC · NBR, with counts.
+  - Filter tiles: Today · This week · For you · Deadlines · More. More opens a sheet with month, all, departments, topics and Guides.
+  - Then every circular, newest first. BSEC and NBR rows carry their regulator tag, in the website's colours.
+- **Circular**:
+  - A map of the circular: Gist, To do, Dates, Who, Changes, Exempt, History, Pages. Tap a part to read it, and swipe between parts. Every point links to the page it came from.
+  - The ⋮ menu has Add to list, Email, Assign to team, Add to register, Compare, Original PDF and Open on the web.
+  - Newer / Older buttons step through the list the circular was opened from.
+- **History**: in force by, now in force, the yearly series (previous / next year), what this circular amends, replaces or repeals, what changed or cited it, and the timeline.
+- **Compare**: two versions word by word (changes only, or the whole text). It offers the circulars this one replaces or amends, its earlier version, or any circular found by search.
+- **Search**: highlighted matches, with filters for regulator or department, date, type, status and sort order.
+- **Amar Circular AI (Beta)** tab: the matching page lines show at once while the answer is written, then the answer with the circulars it used.
+- **Lists**: Read later, Favourites and your own lists (new, rename, delete), shared with the website. Assigned shows circulars sent to you or by you, which you can mark done.
+- **Team workspace** (Profile, or a Team tab for members):
+  - Registers, duties, tasks and evidence upload.
+  - Sign-off, a report, the audit log, and team members and departments.
+  - With no workspace yet, a screen to create one.
+- **Alerts inbox and Email settings**:
+  - The daily summary, right away or off, per alert group, plus the master switch for all email.
+  - Which regulators you follow, a departments filter, keywords, and topics marked not for me.
+- **What's new**: the website's news items. A popup shows at most once per app session and never on the first launch.
+- **Invite colleagues**: WhatsApp, email, other apps or copy the link (`utm_source=invite`).
+- **Guides**: the website's guides, rebuilt in the app. Circular links in a guide open in the app.
+- **Profile**: register / sign in, "Finish your details", institution type, Team workspace, Email settings, Invite colleagues, phone alerts, theme, What's new and Guides.
 - **Alerts**: a phone notification when a new circular is published (see below).
+
+Google Play: everything for the listing (App Bundle notes, texts, icon, feature graphic, screenshots, Data safety and
+content rating answers, and the clicks left for the owner) is in `play-store/`.
 
 ## Reading without an account
 
