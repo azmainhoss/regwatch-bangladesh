@@ -10,7 +10,7 @@ need the owner's Google account and the one-time $25 developer fee.
 | `data-safety-and-rating.md` | Answers for Data safety, content rating and the other declarations |
 | `icon-512.png` | Store icon, 512 × 512 |
 | `feature-graphic-1024x500.png` | Feature graphic |
-| `screenshots/` | Six phone screenshots, 1080 × 1920: each screen in a phone frame on the dark green and yellow gradient |
+| `screenshots/` | Eight 1080 × 1920 images, in this order: the Bangladesh Bank / BSEC / NBR Venn, six app screens in a phone frame (each with one part shown zoomed in), and a features grid |
 
 Facts checked for the build:
 - Package name: `com.amarcircular.app`. It cannot be changed after the first upload.
