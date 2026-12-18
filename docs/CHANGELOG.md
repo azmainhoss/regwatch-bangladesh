@@ -7,6 +7,16 @@ is in the commits (`git log`) and the linked documents.
 
 
 
+## 18 December 2026: NBR Income Tax Return Audit Guideline 2026 analysed
+
+- NBR's "আয়কর রিটার্ন অডিট নির্দেশিকা, ২০২৬" (17 Dec, 18 pages) is analysed and shows Ready: 107 duties for tax
+  officials (selecting returns, running the audit, testing company accounts, settling cases), all 119 points passed.
+- The page-image reading had cut pages 4 and 5 short (items 5(ঝ)–(ঢ) and sections 6.1–6.3 were missing), put the
+  wrong year on the cover, and left typos and stray letters from other scripts on pages 2, 3, 7, 9, 12 and 14. Pages
+  1, 3, 4, 5 and 12 now use the PDF's own text layer (with the split Bangla vowel signs joined), and the typos on the
+  other pages were fixed against it. Old texts are kept in /tmp/p145-before.json, p12-before.json, p3-before.json and
+  typos-before.json on the server.
+
 ## 17 December 2026: Amar Circular sent to Google Play review
 
 - The Android app (1.2.1, version code 5) is on Google Play as a **closed test**, sent for Google's review on 17 Dec.
