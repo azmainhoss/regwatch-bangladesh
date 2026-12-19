@@ -223,7 +223,10 @@ function CircularsPageInner() {
       const wrongRegulator = !!selectedDoc && reg !== "ALL" && (selectedDoc.issuer_code || "BB") !== reg;
       const wide = typeof window !== "undefined" && window.innerWidth >= 1024;
       if (wrongRegulator && !wide) setSelectedDoc(null);
-      if ((wrongRegulator || (!selectedDoc && !deepLinkRequested.current)) && docs.length > 0 && wide) {
+      // A filter or search that leaves the open circular out of the list opens the first match instead (owner, 19 Dec).
+      const filterOn = !!(box || search || dept !== "ALL" || topic !== "ALL");
+      const outOfList = filterOn && !!selectedDoc && !docs.some((d) => d.id === selectedDoc.id);
+      if ((wrongRegulator || outOfList || (!selectedDoc && !deepLinkRequested.current)) && docs.length > 0 && wide) {
         handleSelectDoc(docs[0], null, true);
       }
     } catch (err: any) {
@@ -387,6 +390,16 @@ function CircularsPageInner() {
     } catch {
       /* ignore */
     }
+  }, [loading]);
+
+  // While the filtered list loads the page is briefly short and the browser pulls the view back up; once the results
+  // are in, put the filter box back under the header (owner, 19 Dec).
+  const filterScroll = useRef(false);
+  useEffect(() => {
+    if (loading || !filterScroll.current) return;
+    filterScroll.current = false;
+    const box = document.getElementById("filter-box");
+    if (box && box.getBoundingClientRect().top > 150) box.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [loading]);
 
   // Phone width: after a circular opens (from a list tap or a link), bring its detail into view.
@@ -658,7 +671,12 @@ function CircularsPageInner() {
 
       {/* A slim box that filters this list, with the filters centred under it. Questions moved to the Amar Circular AI
           tab and the full search to Find a circular (owner, 17 Dec 2026). */}
-      <section className="pt-5 sm:pt-7" aria-label="Filter the list">
+      <section
+        id="filter-box"
+        className="pt-5 sm:pt-7"
+        style={{ scrollMarginTop: "calc(78px + var(--ticker-h, 0px) + 8px)" }}
+        aria-label="Filter the list"
+      >
         <div className="mx-auto flex max-w-[760px] items-center gap-2">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" aria-hidden />
@@ -668,7 +686,23 @@ function CircularsPageInner() {
             <input
               id={SEARCH_INPUT_ID}
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                // Typing filters the list below: bring the box up under the header so the results show (owner, 19 Dec).
+                const box = document.getElementById("filter-box");
+                if (next && box && box.getBoundingClientRect().top > 150) {
+                  box.scrollIntoView({ behavior: "smooth", block: "start" });
+                  filterScroll.current = true;
+                }
+                setSearch(next);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  document.getElementById("circular-list-heading")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+              }}
+              enterKeyHint="search"
               placeholder={askPlaceholder}
               lang={/[\u0980-\u09FF]/.test(search) ? "bn" : undefined}
               className="field h-11 rounded-full pl-10 pr-10"

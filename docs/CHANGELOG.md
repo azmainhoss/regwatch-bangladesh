@@ -26,6 +26,15 @@ is in the commits (`git log`) and the linked documents.
 - The note for Google's reviewer, explaining the Bangladesh Bank image check, is in
   `android/play-store/review-note.md`. Upload `android/dist/AmarCircular-1.2.2.aab`.
 
+## 19 December 2026: Dashboard filter shows its results
+
+- Typing in the Dashboard's filter box filtered the list, but the box sits under the five tiles, so the results started
+  below the screen and nothing seemed to happen. Now the first letter brings the box up under the header with the
+  results right below it (again once the results load, since the list is briefly short while loading), and Enter goes
+  to the list.
+- When a filter or search leaves the open circular out of the list, the panel on the right opens the first match
+  instead of keeping the old one.
+
 ## 18 December 2026: NBR Income Tax Return Audit Guideline 2026 analysed
 
 - NBR's "আয়কর রিটার্ন অডিট নির্দেশিকা, ২০২৬" (17 Dec, 18 pages) is analysed and shows Ready: 107 duties for tax
