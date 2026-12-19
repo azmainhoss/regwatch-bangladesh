@@ -47,7 +47,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
         Spacer(Modifier.weight(1f))
         Illustration(Icons.Outlined.NotificationsActive, size = 210.dp)
         Spacer(Modifier.height(28.dp))
-        Text("Every Bangladesh Bank circular, the day it lands", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+        Text("Every Bangladesh Bank, BSEC and NBR circular, the day it lands", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -65,6 +65,9 @@ fun OnboardingScreen(onDone: () -> Unit) {
             Icon(Icons.Outlined.NotificationsActive, null, Modifier.size(20.dp)); Spacer(Modifier.size(10.dp)); Text("Turn on alerts")
         }
         TextButton(onClick = onDone, modifier = Modifier.padding(top = 4.dp)) { Text("Not now") }
+        // Google Play, government information: say plainly, before anything else, that this is not a government app.
+        Text(DISCLAIMER + " Each circular links to its official source.", style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
     }
 }
 

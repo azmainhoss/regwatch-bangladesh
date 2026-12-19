@@ -5,7 +5,8 @@ need the owner's Google account and the one-time $25 developer fee.
 
 | File | What it is |
 |---|---|
-| `AmarCircular-1.2.1.aab` (in `../dist/`, not in git) | The signed App Bundle to upload (version 1.2.1, code 5) |
+| `AmarCircular-1.2.2.aab` (in `../dist/`, not in git) | The signed App Bundle to upload (version 1.2.2, code 6) |
+| `review-note.md` | After the 19 Dec rejection (government information): what changed and the note to paste for Google's reviewer |
 | `listing.md` | App name, short and full description, category, release notes |
 | `data-safety-and-rating.md` | Answers for Data safety, content rating and the other declarations |
 | `icon-512.png` | Store icon, 512 × 512 |
@@ -48,7 +49,7 @@ Facts checked for the build:
 5. **Grow users → Store presence → Main store listing**: paste the texts from `listing.md`, then upload `icon-512.png`,
    `feature-graphic-1024x500.png` and the screenshots in `screenshots/`. Set the category and contact details in
    **Store settings**.
-6. **Test and release → Production → Create new release**. Upload `AmarCircular-1.2.1.aab`, paste the release
+6. **Test and release → Production → Create new release**. Upload `AmarCircular-1.2.2.aab`, paste the release
    notes from `listing.md` and click **Next**. Fix anything it flags (I can help), then click **Save** and **Send for
    review**. On a personal account, do this under **Closed testing** first, as in step 1.
 7. **Countries:** under **Production → Countries/regions**, add Bangladesh (and any others you want).

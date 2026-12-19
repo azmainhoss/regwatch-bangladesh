@@ -7,6 +7,25 @@ is in the commits (`git log`) and the linked documents.
 
 
 
+
+## 19 December 2026: Android 1.2.2 answers Google Play's government-information rejection
+
+- Google Play rejected the app under its Misleading Claims policy: "Broken or Inaccessible Source Link". Apps that
+  show government information must name an official source a reviewer can open, and must say plainly they are not
+  government apps.
+- Cause: the listing named the sources only as bare domains, at the end. Also, bb.org.bd shows an image check
+  (captcha) to browsers it does not know, including from abroad, so a reviewer sees a check page instead of the
+  circulars. sec.gov.bd and nbr.gov.bd open normally from abroad (tested from the Singapore server).
+- The store description now opens with the disclaimer and the three official source pages
+  (`android/play-store/listing.md`).
+- New in the app:
+  - An "About and sources" screen (Profile).
+  - A source card on every circular: the regulator, "Official source", "Original PDF" (Amar Circular's exact copy,
+    which opens anywhere) and "Independent app, not a government app".
+  - The disclaimer on the first-run screen, which now names all three regulators.
+- The note for Google's reviewer, explaining the Bangladesh Bank image check, is in
+  `android/play-store/review-note.md`. Upload `android/dist/AmarCircular-1.2.2.aab`.
+
 ## 18 December 2026: NBR Income Tax Return Audit Guideline 2026 analysed
 
 - NBR's "আয়কর রিটার্ন অডিট নির্দেশিকা, ২০২৬" (17 Dec, 18 pages) is analysed and shows Ready: 107 duties for tax

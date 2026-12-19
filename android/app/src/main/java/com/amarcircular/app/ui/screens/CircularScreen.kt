@@ -222,7 +222,11 @@ fun CircularScreen(model: AppModel, go: Nav, id: String) {
 
         when {
             !canRead -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-                if (l != null) Header(l, showPills = false)
+                if (l != null) {
+                    Header(l, showPills = false)
+                    SourceCard(l, signedIn, onPdf = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
+                        onNeedAccount = { go.needAccount("pdf") }, onAbout = { go.about() }, pdfUrl = model.api.pdf(id))
+                }
                 RegisterWall(
                     onRegister = { go.auth("register") }, onSignIn = { go.auth("signin") }, onBack = { go.back() },
                 )
@@ -233,6 +237,8 @@ fun CircularScreen(model: AppModel, go: Nav, id: String) {
                 val sections = sectionsOf(l)
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
                     Header(l)
+                    SourceCard(l, signedIn, onPdf = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
+                        onNeedAccount = { go.needAccount("pdf") }, onAbout = { go.about() }, pdfUrl = model.api.pdf(id))
                     if (!signedIn) FreeBar(model.freeLeft(st), onRegister = { go.auth("register") }, Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp))
                     Spacer(Modifier.height(8.dp))
                     if (signedIn) MindMap(l, sections) { go.section(id, it) }
@@ -485,6 +491,35 @@ private fun NewerOlder(model: AppModel, id: String, go: Nav) {
             }
             Spacer(Modifier.width(6.dp))
             Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(18.dp))
+        }
+    }
+}
+
+/**
+ * Where this circular comes from (Google Play, government information): the regulator, a link to its official
+ * source, the original PDF (Amar Circular's exact copy, which also opens where the regulator's site blocks
+ * visitors from abroad), and the note that the app is independent.
+ */
+@Composable
+private fun SourceCard(l: Loaded, signedIn: Boolean, onPdf: (String) -> Unit, onNeedAccount: () -> Unit, onAbout: () -> Unit, pdfUrl: String) {
+    val src = officialPage(l.doc.issuer_code)
+    val official = l.doc.source_url?.takeIf { it.startsWith("http") } ?: l.circular?.source_url?.takeIf { it.startsWith("http") } ?: src.url
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Source: ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(src.name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 4.dp)) {
+                Text("Official source", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable { onPdf(official) })
+                Text("Original PDF", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable { if (signedIn) onPdf(pdfUrl) else onNeedAccount() })
+            }
+            Text("Independent app, not a government app. About and sources",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp).clickable(onClick = onAbout))
         }
     }
 }

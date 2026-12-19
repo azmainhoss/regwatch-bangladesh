@@ -19,6 +19,14 @@ Bangladesh Bank, BSEC and NBR circulars, summarised: what changed and what to do
 ## Full description (4,000 characters max)
 
 ```
+DISCLAIMER: Amar Circular is an independent app. It is not a government app and does not represent Bangladesh Bank, BSEC, NBR or any government body.
+
+OFFICIAL SOURCES of the information in this app:
+• Bangladesh Bank circulars: https://www.bb.org.bd/en/index.php/mediaroom/circular
+• Bangladesh Securities and Exchange Commission (BSEC): https://www.sec.gov.bd/act-rules-and-regulations
+• National Board of Revenue (NBR): https://nbr.gov.bd/regulations/sros/income-tax-sros/eng
+Every circular in the app links to its official source and the original PDF.
+
 Amar Circular reads every new circular from Bangladesh Bank, the Bangladesh Securities and Exchange Commission (BSEC) and the National Board of Revenue (NBR), and tells you in plain English what changed, what you must do and by when.
 
 Built for people in banks, finance companies, brokerages and companies who have to keep up with regulators: compliance teams, branch managers, treasury, trade finance, credit, audit and tax staff.
@@ -48,7 +56,7 @@ GUIDES
 Plain-language guides to rules that change often, starting with loan rescheduling and restructuring.
 
 PLEASE NOTE
-Amar Circular is an independent service. It is not affiliated with, endorsed by or run by Bangladesh Bank, BSEC, NBR or any government body. Circulars are taken from the regulators' own public websites (bb.org.bd, sec.gov.bd, nbr.gov.bd), and every summary links to the original document. The summaries help you find and read circulars faster; they are not legal advice and not an official reference. Always check the original circular before making a decision.
+The summaries are written by Amar Circular to help you find and read circulars faster. They are not legal advice and not an official reference. Always check the original circular before making a decision.
 
 Website: https://amarcircular.com
 Privacy policy: https://amarcircular.com/privacy
@@ -57,6 +65,9 @@ Privacy policy: https://amarcircular.com/privacy
 ## Category and contact details
 
 - **App category:** Business (alternative: Finance; pick Business, since the app does not handle money)
+- **Google Play, government information (rejection of 19 Dec 2026, Misleading Claims policy):** the disclaimer and
+  the official source links must stay at the very top of the full description, as above, and match the app's
+  About and sources screen (`ui/screens/AboutScreen.kt`).
 - **Tags (pick up to 5 in Console):** Business, Productivity, Reference, Finance, News & magazines are offered; pick what Console lists closest to "regulation", "compliance", "banking"
 - **Email:** privacy@amarcircular.com, or another address the owner reads (Play shows it publicly)
 - **Website:** https://amarcircular.com

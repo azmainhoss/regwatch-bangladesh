@@ -23,8 +23,8 @@ android {
         applicationId = "com.amarcircular.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.2.1"
+        versionCode = 6
+        versionName = "1.2.2"
         buildConfigField("String", "API_BASE", "\"$apiBase\"")
         buildConfigField("String", "WEB_BASE", "\"https://amarcircular.com\"")
     }

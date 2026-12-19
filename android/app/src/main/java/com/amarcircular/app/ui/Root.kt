@@ -72,6 +72,7 @@ import com.amarcircular.app.ui.screens.CircularScreen
 import com.amarcircular.app.ui.screens.CompareScreen
 import com.amarcircular.app.ui.screens.WorkspaceScreen
 import com.amarcircular.app.ui.screens.NewsScreen
+import com.amarcircular.app.ui.screens.AboutScreen
 import com.amarcircular.app.ui.screens.InboxScreen
 import com.amarcircular.app.ui.screens.EmailSettingsScreen
 import com.amarcircular.app.ui.screens.NewsPopup
@@ -124,6 +125,7 @@ class Nav(private val nav: NavHostController) {
     fun emailSettings() = nav.navigate("emailsettings")
     fun news() = nav.navigate("news")
     fun guides() = nav.navigate("guides")
+    fun about() = nav.navigate("about")
     fun guide(slug: String) = nav.navigate("guide/$slug")
     fun back() = nav.popBackStack()
     fun tab(route: String) = nav.navigate(route) {
@@ -266,6 +268,7 @@ private fun MainNav(model: AppModel, openId: String?, onOpened: () -> Unit, snac
                 composable("institution") { InstitutionScreen(model, go) }
                 composable("workspace") { WorkspaceScreen(model, go) }
                 composable("news") { NewsScreen(model, go) }
+                composable("about") { AboutScreen(go) }
                 composable("inbox") { InboxScreen(model, go) }
                 composable("emailsettings") { EmailSettingsScreen(model, go) }
                 composable("guides") { GuidesScreen(go) }

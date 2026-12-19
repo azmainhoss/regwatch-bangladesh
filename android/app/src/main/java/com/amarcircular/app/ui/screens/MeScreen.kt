@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.Business
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material.icons.outlined.Groups
@@ -166,6 +167,7 @@ fun MeScreen(model: AppModel, go: Nav) {
             }
         }
         HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        Row_(Icons.Outlined.Info, "About and sources", "Independent app · official sources", onClick = { go.about() })
         Row_(Icons.Outlined.Campaign, "What's new", null, onClick = { go.news() })
         Row_(Icons.AutoMirrored.Outlined.MenuBook, "Guides", "Rules explained in plain words", onClick = { go.guides() })
         Row_(Icons.AutoMirrored.Outlined.OpenInNew, "amarcircular.com", null, onClick = {
